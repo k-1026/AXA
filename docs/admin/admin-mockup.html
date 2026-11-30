@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관리자 페이지 시안</title>
+<link rel="stylesheet" href="../../apps/web-platform/src/dashboard/analytics.css">
+<style>
+  body { margin: 0; }
+  .hd .brand-tag.admin { background: #1f2933; }
+  .hd .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+  .hd .mini { padding: 14px 16px; gap: 6px; }
+  .hd .mini .num { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .hd .mini .num small { font-size: .85rem; color: var(--text-muted); font-weight: 600; margin-left: 4px; }
+  .hd .mini .sub { font-size: .8rem; color: var(--text-muted); display: flex; gap: 12px; }
+  .hd .mini .up { color: var(--good); font-weight: 700; }
+  .hd .stack { display: flex; flex-direction: column; gap: 16px; }
+  .hd table.t { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  .hd table.t th { text-align: left; font-size: .75rem; color: var(--text-muted); font-weight: 700; padding: 8px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .hd table.t td { padding: 10px 8px; border-bottom: 1px solid var(--surface-muted); vertical-align: middle; }
+  .hd table.t td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .hd .btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 5px 10px; font-size: .8rem; font-weight: 700; cursor: pointer; }
+  .hd .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .hd .btn.warn { color: var(--bad); }
+  .hd .pill { display: inline-block; font-size: .72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+  .hd .pill.prem { background: #efe7ff; color: #5b34c7; }
+  .hd .pill.basic { background: var(--surface-muted); color: var(--text-muted); }
+  .hd .pill.ok { background: #e3f5ea; color: var(--good); }
+  .hd .pill.wait { background: var(--example-soft); color: var(--example); }
+  .hd .pill.stop { background: #fde8e0; color: var(--bad); }
+  .hd .muted { color: var(--text-muted); font-size: .78rem; }
+  .hd .filters { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .hd .chip { border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-size: .8rem; font-weight: 700; color: var(--text-muted); background: var(--surface); }
+  .hd .chip.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-soft); }
+  .hd .search { margin-left: auto; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: .82rem; width: 220px; color: var(--text-muted); }
+  .hd .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .hd .bar { height: 6px; background: var(--surface-muted); border-radius: 999px; overflow: hidden; width: 90px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .hd .bar > i { display: block; height: 100%; background: var(--good); }
+  .hd .bar.hot > i { background: var(--bad); }
+  .hd tr.open td { background: #f8faff; }
+  .hd .detail { background: #f8faff; border-bottom: 1px solid var(--border); }
+  .hd .detail td { padding: 0 8px 14px; }
+  .hd .detail-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 14px; }
+  .hd .box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: .82rem; display: flex; flex-direction: column; gap: 8px; }
+  .hd .box h4 { margin: 0; font-size: .85rem; }
+  .hd .row { display: flex; justify-content: space-between; gap: 8px; }
+  .hd select.s { border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; font-size: .8rem; background: #fff; }
+  .hd .note { font-size: .74rem; color: var(--text-muted); }
+  .hd .mockup-flag { position: absolute; top: 14px; right: 24px; }
+</style>
+</head>
+<body>
+<div class="hd app">
+  <header class="top" style="position:relative">
+    <div class="brand-wrap">
+      <span class="brand">MediDaegu<span class="brand-tag admin">관리자</span></span>
+      <p class="brand-tagline">메디대구 운영 관리</p>
+    </div>
+    <div class="hospital"><b>운영 관리자</b><span>정해진 관리자 계정으로 로그인 · 마지막 접속 11/30 09:12</span></div>
+    <button type="button" class="btn-ghost">로그아웃</button>
+  </header>
+
+  <main class="main">
+    <div class="tab-head">
+      <h1>운영 현황 <span class="badge badge-example" style="vertical-align:4px">시안 · 가상 숫자</span></h1>
+      <p>오늘 새로 들어온 회원과 접속, 입점 신청 승인, 병원 등급·수수료를 한 화면에서 관리해요.</p>
+    </div>
+
+    <!-- 1. 작은 카드 3개 -->
+    <section class="kpis">
+      <div class="card mini">
+        <div class="card-head"><h3>새로 가입한 환자</h3><span class="badge badge-live">실제</span></div>
+        <div class="num">7<small>명 · 오늘</small></div>
+        <div class="sub"><span>최근 7일 <b>38</b>명</span><span>누적 <b>412</b>명</span><span class="up">▲ 어제보다 +2</span></div>
+      </div>
+      <div class="card mini">
+        <div class="card-head"><h3>새로 가입한 병원</h3><span class="badge badge-live">실제</span></div>
+        <div class="num">2<small>곳 · 오늘</small></div>
+        <div class="sub"><span>최근 7일 <b>5</b>곳</span><span>승인 대기 <b style="color:var(--example)">3</b>곳</span><span>입점 <b>27</b>곳</span></div>
+      </div>
+      <div class="card mini">
+        <div class="card-head"><h3>오늘 접속자</h3><span class="badge badge-live">실제</span></div>
+        <div class="num">164<small>명</small></div>
+        <div class="sub"><span>환자 로그인 <b>41</b></span><span>병원 직원 <b>12</b></span><span class="up">▲ 어제보다 +18</span></div>
+      </div>
+    </section>
+
+    <div class="stack">
+      <!-- 2. 입점 신청 승인 -->
+      <section class="card card-wide">
+        <div class="card-head"><h3>병원 입점 신청 — 승인 대기 3곳</h3><span class="badge badge-live">실제</span></div>
+        <table class="t">
+          <thead><tr><th>신청일</th><th>병원</th><th>유치의료기관 등록번호</th><th>등록 명단 대조</th><th>신청자</th><th>희망 등급</th><th style="text-align:right">처리</th></tr></thead>
+          <tbody>
+            <tr><td>11/30 08:41</td><td><b>가상 수성피부과의원</b><div class="muted">수성구 · 피부과</div></td><td>A-2024-0x-xxxx</td><td><span class="pill ok">✓ 메디컬코리아 명단 일치</span></td><td>ow***@example.com<div class="muted">대표(owner)</div></td><td><span class="pill prem">프리미엄</span></td><td style="text-align:right"><button class="btn pri">승인</button> <button class="btn warn">반려</button></td></tr>
+            <tr><td>11/29 17:05</td><td><b>가상 중구성형외과의원</b><div class="muted">중구 · 성형외과</div></td><td>A-2023-0x-xxxx</td><td><span class="pill ok">✓ 명단 일치</span></td><td>ma***@example.com<div class="muted">직원(staff)</div></td><td><span class="pill basic">기본</span></td><td style="text-align:right"><button class="btn pri">승인</button> <button class="btn warn">반려</button></td></tr>
+            <tr><td>11/29 10:22</td><td><b>가상 달서안과의원</b><div class="muted">달서구 · 안과</div></td><td>(입력 안 함)</td><td><span class="pill wait">! 등록번호 없음</span></td><td>dr***@example.com<div class="muted">대표(owner)</div></td><td><span class="pill basic">기본</span></td><td style="text-align:right"><button class="btn">보완 요청</button> <button class="btn warn">반려</button></td></tr>
+          </tbody>
+        </table>
+        <p class="card-source">승인하면 병원 대시보드가 열리고 환자 상담 요청을 받을 수 있어요. 반려·보완 요청은 사유를 골라 병원에 알림 · 등록 명단 대조는 진흥원 공공데이터(유치의료기관 161곳) 기준</p>
+      </section>
+
+      <!-- 3. 등급·수수료 관리 (큰 카드) -->
+      <section class="card card-wide">
+        <div class="card-head"><h3>입점 병원 · 회원 등급과 수수료 관리 (11월)</h3><span class="badge badge-live">실제</span></div>
+        <div class="summary">
+          <div class="kpi"><span class="kpi-label">입점 병원</span><span class="kpi-val">27<small>곳</small></span><span class="muted">기본 23 · 프리미엄 4</span></div>
+          <div class="kpi"><span class="kpi-label">이번 달 결제 확인 진료비</span><span class="kpi-val">2,190<small>만 원</small></span><span class="muted">방문 완료·결제 확인 30건</span></div>
+          <div class="kpi"><span class="kpi-label">이번 달 수수료 + 회원비</span><span class="kpi-val">287<small>만 원</small></span><span class="muted">수수료 227만 · 회원비 60만</span></div>
+          <div class="kpi"><span class="kpi-label">확인할 것</span><span class="kpi-val" style="color:var(--bad)">2<small>건</small></span><span class="muted">상한 근접 1 · 프리미엄 만료 임박 1</span></div>
+        </div>
+        <div class="filters">
+          <span class="chip on">전체 27</span><span class="chip">기본 23</span><span class="chip">프리미엄 4</span><span class="chip">일시정지 0</span><span class="chip">확인할 것 2</span>
+          <span class="search">병원 이름·등록번호 검색</span>
+        </div>
+        <table class="t">
+          <thead><tr><th>병원</th><th>등급</th><th>프리미엄 기간</th><th>수수료율</th><th style="text-align:right">결제 확인 진료비</th><th style="text-align:right">수수료</th><th style="text-align:right">회원비(월)</th><th>상한 대비</th><th>상태</th><th style="text-align:right">관리</th></tr></thead>
+          <tbody>
+            <tr class="open"><td><b>가상 동성로피부과의원</b><div class="muted">중구 · 입점 9/14</div></td><td><span class="pill prem">프리미엄</span></td><td>2026-09-14 ~ 2027-09-13<div class="muted">연회비 결제 확인</div></td><td>8%</td><td class="num">8,760,000</td><td class="num">700,800</td><td class="num">150,000</td><td><span class="bar"><i style="width:32%"></i></span>9.7% / 30%</td><td><span class="pill ok">운영</span></td><td style="text-align:right"><button class="btn">접기 ▲</button></td></tr>
+            <tr class="detail"><td colspan="10">
+              <div class="detail-grid">
+                <div class="box"><h4>등급·기간 바꾸기</h4>
+                  <div class="row"><span>등급</span><select class="s"><option>프리미엄 (연 180만 원 + 8%)</option><option>기본 (0원 + 13%)</option></select></div>
+                  <div class="row"><span>기간</span><span>2026-09-14 ~ 2027-09-13 <button class="btn">1년 연장</button></span></div>
+                  <div class="row"><span>연회비</span><span><span class="pill ok">결제 확인</span> <button class="btn">미확인으로</button></span></div>
+                  <div class="row"><span>상태</span><span><button class="btn warn">일시정지</button></span></div>
+                  <button class="btn pri" style="align-self:flex-end">변경 저장</button>
+                  <span class="note">바꾼 내용은 변경 이력에 남고 병원 '마이 병원' 탭에도 보여요</span>
+                </div>
+                <div class="box"><h4>11월 정산 내역</h4>
+                  <div class="row"><span>방문 완료·결제 확인</span><b>12건</b></div>
+                  <div class="row"><span>진료비 합계</span><b>8,760,000원</b></div>
+                  <div class="row"><span>수수료 (× 8%)</span><b>700,800원</b></div>
+                  <div class="row"><span>회원비 (월 환산)</span><b>150,000원</b></div>
+                  <div class="row"><span>청구 예정 합계</span><b>850,800원</b></div>
+                  <div class="row"><span>상한 (의원 30%)</span><span>2,628,000원 안 ✓</span></div>
+                  <button class="btn" style="align-self:flex-start">건별 내역 보기</button>
+                </div>
+                <div class="box"><h4>변경 이력 · 메모</h4>
+                  <div class="muted">11/02 기본 → 프리미엄 (관리자)</div>
+                  <div class="muted">09/14 입점 승인 (관리자)</div>
+                  <div class="muted">메모: 12월 첫 주 방문 미팅</div>
+                  <span class="search" style="margin:0;width:100%">메모 남기기…</span>
+                </div>
+              </div>
+            </td></tr>
+            <tr><td><b>가상 범어성형외과의원</b><div class="muted">수성구 · 입점 10/02</div></td><td><span class="pill prem">프리미엄</span></td><td>2025-12-05 ~ 2026-12-04<div class="muted" style="color:var(--bad)">5일 뒤 만료</div></td><td>8%</td><td class="num">5,110,000</td><td class="num">408,800</td><td class="num">150,000</td><td><span class="bar"><i style="width:36%"></i></span>10.9% / 30%</td><td><span class="pill wait">만료 임박</span></td><td style="text-align:right"><button class="btn">관리 ▼</button></td></tr>
+            <tr><td><b>가상 반월당내과의원</b><div class="muted">중구 · 입점 10/20</div></td><td><span class="pill basic">기본</span></td><td class="muted">—</td><td>13%</td><td class="num">1,460,000</td><td class="num">189,800</td><td class="num">0</td><td><span class="bar"><i style="width:43%"></i></span>13.0% / 30%</td><td><span class="pill ok">운영</span></td><td style="text-align:right"><button class="btn">관리 ▼</button></td></tr>
+            <tr><td><b>가상 칠곡안과병원</b><div class="muted">북구 · 입점 11/03 · 병원급</div></td><td><span class="pill prem">프리미엄</span></td><td>2026-11-03 ~ 2027-11-02</td><td>8%</td><td class="num">730,000</td><td class="num">58,400</td><td class="num">150,000</td><td><span class="bar hot"><i style="width:100%"></i></span><b style="color:var(--bad)">28.5% / 20%</b></td><td><span class="pill stop">상한 넘음</span></td><td style="text-align:right"><button class="btn">관리 ▼</button></td></tr>
+          </tbody>
+        </table>
+        <p class="card-source">수수료 = 병원이 '결제 확인'한 진료비 × 등급 요율(기본 13% / 프리미엄 8%, 요금안 v4 가정값) · 상한 = (수수료 + 회원비) ÷ 결제 확인 진료비, 의원 30% · 병원 20% · 상급종합 15% — 넘으면 넘는 만큼 회원비에서 빼요 · 실제 결제·청구는 하지 않고 계산·기록만</p>
+      </section>
+    </div>
+  </main>
+  <footer class="foot">관리자 페이지 시안 · 병원 이름과 숫자는 모두 가상</footer>
+</div>
+</body>
+</html>
