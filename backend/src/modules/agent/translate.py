@@ -17,7 +17,8 @@ import uuid
 from datetime import timedelta
 from functools import lru_cache
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from core.db import utcnow
@@ -37,6 +38,8 @@ MAX_CHARS = 4000
 ATTEMPTS = 2  # 실패하면 그 자리에서 한 번 더 (LLM 제공자 일시 오류·빈 답)
 RETRY_WAIT = 0.6
 RETRY_DAYS = 30  # 나중에 다시 번역하는 범위 (이보다 오래된 글은 그대로)
+MAX_RETRIES = 3  # 나중에 다시 번역은 글마다 3번까지 (11/30 — 계속 실패하는 글이 LLM을 끝없이 부르지 않게)
+RETRY_GAP = timedelta(minutes=10)  # 같은 글은 10분에 한 번만 (대시보드가 1분마다 불러도 3번을 금방 다 쓰지 않게)
 
 SYSTEM = (
     "You translate messages between a foreign patient and a Korean hospital's staff. "
@@ -110,13 +113,17 @@ def retry_missing(db: Session, tenant_id: uuid.UUID | None = None, limit: int = 
     """번역이 빠진 글을 다시 번역 (최근 RETRY_DAYS일, 번역 동의가 있는 요청서만, 최대 limit번 LLM 호출).
 
     tenant_id가 None이면 모든 병원 (1시간마다 정리 작업). 동의가 없는 글은 건드리지 않음 → 화면은 "동의 없음"으로 구분.
+    또 실패한 글은 `translation_attempts`에 셈 → 글마다 MAX_RETRIES번까지, RETRY_GAP 간격으로만 (11/30). 성공하면 기록을 지움
     → {"translated": 번역함, "failed": 또 실패, "left": 아직 남은 것(다음에)}
     """
     from modules.aftercare.models import AftercareMessage, AftercareThread
+    from modules.agent.models import TranslationAttempt
     from modules.booking.models import BookingRequest, Reply
     from modules.question.models import BookingQuestion
 
-    since = utcnow() - timedelta(days=RETRY_DAYS)
+    now = utcnow()
+    since = now - timedelta(days=RETRY_DAYS)
+    db.execute(delete(TranslationAttempt).where(TranslationAttempt.last_tried_at < since))  # 다시 번역 범위를 지난 기록
     scope = [BookingRequest.created_at >= since] + ([BookingRequest.tenant_id == tenant_id] if tenant_id else [])
     # (행, 원문 칸, 번역 칸, 요청서) — 환자 글은 한국어로, 병원 글은 환자 언어로
     jobs: list[tuple[object, str, str, BookingRequest, str]] = []
@@ -142,14 +149,34 @@ def retry_missing(db: Session, tenant_id: uuid.UUID | None = None, limit: int = 
             return False  # 동의 없음 · 사진만(📷) · 모르는 언어
         return not (target == "ko" and _is_korean(text))  # 한국어로 쓴 글을 한국어로는 안 함
 
-    todo = [j for j in jobs if needs(j[0], j[1], j[3], j[4])]
+    # 다시 시도 기록 (표 이름, id) → 3번 실패했거나 10분 안에 시도한 글은 이번에 건너뜀
+    tried = {(a.source, a.row_id): a for a in db.scalars(select(TranslationAttempt))}
+    key = lambda row: (type(row).__tablename__, str(row.id))  # noqa: E731
+    def resting(row: object) -> bool:
+        a = tried.get(key(row))
+        return a is not None and (a.attempts >= MAX_RETRIES or a.last_tried_at > now - RETRY_GAP)
+
+    todo = [j for j in jobs if needs(j[0], j[1], j[3], j[4]) and not resting(j[0])]
     done = failed = 0
     for row, src, dst, req, target in todo[:limit]:
         out = translate(getattr(row, src), target, tenant_id=req.tenant_id)
+        a = tried.get(key(row))
         if out:
             setattr(row, dst, out)
             done += 1
+            if a is not None:
+                db.delete(a)
         else:
             failed += 1
-    db.commit()
+            if a is None:
+                a = tried[key(row)] = TranslationAttempt(source=key(row)[0], row_id=key(row)[1], attempts=0)
+                db.add(a)
+            a.attempts += 1
+            a.last_tried_at = now
+    try:
+        db.commit()
+    except IntegrityError:  # 다른 요청이 같은 글의 시도 기록을 먼저 만듦 (대시보드 두 개 동시에) → 이번 것은 버리고 다음에
+        db.rollback()
+        log.warning("번역 다시 시도 기록이 겹쳐 이번 결과를 저장하지 않음")
+        return {"translated": 0, "failed": 0, "left": len(todo)}
     return {"translated": done, "failed": failed, "left": max(0, len(todo) - limit)}

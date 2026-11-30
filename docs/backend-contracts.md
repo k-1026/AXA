@@ -256,6 +256,7 @@
 
 | 날짜 | 절 | 바뀐 것 | 누가 (A/B) | PR |
 |---|---|---|---|---|
+| 2026-11-30 | 6-2 | 번역 다시 시도에 상한: 또 실패한 글은 `translation_attempts`(0019)에 셈 → 글마다 3번까지, 같은 글은 10분에 한 번만. 성공하면 기록을 지움, 30일 지난 기록도 지움. 응답 `{translated, failed, left}` 모양은 그대로 (결정 40) | A가 B 모듈 수정 (**사용자 지시**, B 확인 필요) | `backend-A-translate-retry-cap` → `backend` |
 | 2026-11-27 | 6-2 | 번역 실패 다시 시도: 번역은 실패하면 그 자리에서 한 번 더, 그래도 빠진 글은 `POST /tenant/translations/retry`(직원, 최대 10개)·`/internal/translations`(1시간마다, 최대 50개)가 다시 번역 (최근 30일·동의 있는 것만). 병원 예약 응답에 `translation_allowed`(번역 동의 여부) 추가 | A가 B 파일 수정 (**사용자 지시**) | `backend-A-translate-retry` → `backend` |
 | 2026-11-27 | 6-2 | `GET /tenant/analytics/series`에 `daily=true` (하루 = 한 점, 최대 62일) — 홈 "방문자 수 일별" 카드 | A가 B 파일 수정 (**사용자 지시**) | `backend-A-views-daily` → `backend` |
 | 2026-11-27 | 2 | 상태 `paid`(결제 확인) 추가: `visited → paid`, `POST /tenant/booking-requests/{id}/paid {amount, method}`, 응답에 `paid_amount`·`paid_method`, 알림 상태 `paid`, 사후관리는 `paid`도 (결정 38, 마이그레이션 0018) | A가 B 파일 수정 (**사용자 지시**) | `backend-A-paid` → `backend` |

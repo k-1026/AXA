@@ -17,6 +17,14 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-translate-retry-cap · Claude (번역 다시 시도 상한)
+- 한 일: 새 표 `translation_attempts` (마이그레이션 0019, 모델 `modules/agent/models.py`, RLS 켬). **B 모듈 `agent/translate.py` 수정 (사용자 지시)** — `retry_missing()`이 또 실패한 글을 (표 이름, id)로 셈 → `MAX_RETRIES`(3)번 실패했거나 `RETRY_GAP`(10분) 안에 시도한 글은 건너뜀, 성공하면 기록 삭제, 30일 지난 기록 삭제. 대시보드 두 개가 동시에 같은 글 기록을 만들면(유일 제약) 이번 결과는 버리고 다음에. 응답 모양 그대로 → 화면 수정 없음
+- 바뀐 계약: contracts 6-2 변경 이력, 결정 40 (39는 `backend-A-ko-no-translate`)
+- 마이그레이션: 0019 (새 표만, 기존 표 변경 없음)
+- 테스트: 백엔드·AI 594개 통과 (새 2개: 3번·10분 간격 뒤 LLM을 더 안 부름 / 성공하면 기록 삭제)
+- 다음 할 일: 공용 DB에 0019 적용 (사용자 확인 받음, 11/30)
+- B에게 요청: `translate.py` 변경·새 표 확인
+- 막힌 것·질문: 대시보드 문구 "번역 실패 · 다시 번역하는 중…"은 3번 뒤에도 그대로 (화면이 상한을 모름) — 필요하면 응답에 표시 추가
 ### 2026-11-27 · backend-A-translate-retry · Claude (번역 실패는 다시 시도)
 - 한 일: **B 파일 `agent/translate.py`·`booking/router_tenant.py`·`booking/schemas.py` 수정 (사용자 지시)** — `translate()`가 실패·빈 답이면 0.6초 뒤 한 번 더. `retry_missing()`: 최근 30일 요청서 글·방문 전 질문·병원 답장·사후관리 글 중 번역이 빠지고 동의가 있는 것을 다시 번역. 직원 `POST /tenant/translations/retry`(최대 10), 정리 `/internal/translations`(최대 50, GitHub Actions 1시간마다 — reminders.yml에 한 단계). 병원 예약 응답에 `translation_allowed` → 대시보드가 "동의 없음"과 "번역 실패(다시 시도)"를 나눠 보임
 - 바뀐 계약: contracts 변경 이력 1줄
