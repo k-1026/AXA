@@ -45,7 +45,7 @@ def test_same_visitor_same_day_counts_once(db):
 
 def test_no_personal_data_columns():
     cols = {c.name for c in PageEvent.__table__.columns}
-    assert cols == {"id", "hospital_id", "type", "visitor_key", "day", "lang", "created_at"}  # 환자 id·IP·기기 없음
+    assert cols == {"id", "hospital_id", "type", "target", "visitor_key", "day", "lang", "created_at"}  # 환자 id·IP·기기 없음 (target = 버튼·진료항목 코드, 0021)
 
 
 def test_api_records_without_login_and_validates(client, db):
