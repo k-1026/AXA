@@ -17,6 +17,13 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-cleanup-1130 · Claude (코드 점검 9번 작은 정리)
+- 한 일: **공통 파일 `backend/AGENTS.md` 6절 수정** — "결제·건당 수수료·…·추천 기능 X"가 결정 38(`paid`)·요금안 v4(요율 수수료)·조건 맞춤 제안과 안 맞아서 "환자 결제 처리·정액 건당 수수료·순위·"추천"·후기·이벤트 할인가 X + 되는 것(결제 확인·요율 수수료·조건 맞춤 제안)"으로. **B 파일 `booking/service.py`** — 처리 전 요청 수를 행을 다 가져와 세던 것을 `select(func.count())`로 (동작 같음)
+- 바뀐 계약: 없음 · 공통 파일 변경 → **B 승인 필요**
+- 테스트: 백엔드·AI 전체 통과 (예약 테스트 55개에 처리 전 5건 제한 포함)
+- 다음 할 일: 없음
+- B에게 요청: `AGENTS.md` 6절 문구 확인
+- 막힌 것·질문: `compliance.md` 2-3절은 "병원에서 받는 결제 정보는 예약번호·방문일·진료비(완납 여부)만"인데 결정 38은 결제 **수단**도 받음 → 규제 담당 확인 (문서 하나를 맞춰야 함)
 ### 2026-11-27 · backend-A-translate-retry · Claude (번역 실패는 다시 시도)
 - 한 일: **B 파일 `agent/translate.py`·`booking/router_tenant.py`·`booking/schemas.py` 수정 (사용자 지시)** — `translate()`가 실패·빈 답이면 0.6초 뒤 한 번 더. `retry_missing()`: 최근 30일 요청서 글·방문 전 질문·병원 답장·사후관리 글 중 번역이 빠지고 동의가 있는 것을 다시 번역. 직원 `POST /tenant/translations/retry`(최대 10), 정리 `/internal/translations`(최대 50, GitHub Actions 1시간마다 — reminders.yml에 한 단계). 병원 예약 응답에 `translation_allowed` → 대시보드가 "동의 없음"과 "번역 실패(다시 시도)"를 나눠 보임
 - 바뀐 계약: contracts 변경 이력 1줄
