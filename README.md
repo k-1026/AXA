@@ -62,7 +62,7 @@ AX Native Bootcamp Local 모듈 · **AXA (데이터 2팀)** · 트랙 AX 데이�
 
 - 수수료는 고시 상한 안에서만: 진료비의 의원 30%·병원 20%·상급종합병원 15% 이하
 - 기본 13%는 상한 안. 프리미엄은 월 1건(73만 원)이면 8% + 회원비 20.5% = 28.5%라 의원 30% 안 → **환자 0명인 달의 프리미엄 회원비가 상한 계산에 합산되는지는 미확인** → 합산된다고 보고 넘는 만큼 회원비에서 빼는 안전장치를 두고(0건인 달은 회신 전까지 받지 않음), 출시 전 복지부·진흥원 질의로 확인
-- 상세: [bm/요금안-or-검토.md](bm/요금안-or-검토.md) 결정 v4 · [bm/revenue_platform.md](bm/revenue_platform.md) (1건 73만 원 기준 손익분기: 기본만 월 31건 · 프리미엄만 7곳) · [docs/subscription-plans.md](docs/subscription-plans.md), [valuechain/step0_대상정의.md](valuechain/step0_대상정의.md), [research/company/병원과금-비교.md](research/company/병원과금-비교.md)
+- 상세: [bm/요금안-or-검토.md](bm/요금안-or-검토.md) 결정 v4 · [bm/revenue_platform.md](bm/revenue_platform.md) (1건 73만 원 기준 손익분기: 기본만 월 31건 · 프리미엄만 7곳 / 팀 4명 파트타임 인건비 포함 시 41건 · 9곳 — [기준 정리](bm/손익분기-기준-정리-2026-11-30.md)) · [docs/subscription-plans.md](docs/subscription-plans.md), [valuechain/step0_대상정의.md](valuechain/step0_대상정의.md), [research/company/병원과금-비교.md](research/company/병원과금-비교.md)
 
 ## 5. 왜 대구인가
 
