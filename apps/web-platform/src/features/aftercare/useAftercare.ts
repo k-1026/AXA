@@ -5,7 +5,7 @@ import { useAuth } from '../../components/auth';
 import { uid } from '../../lib/common';
 import { useConsultThreads } from '../consult/useConsultThreads';
 import { SAMPLE_AFTERCARE } from './sampleAftercare';
-import { displayStatus } from '../consult/types';
+import { displayStatus, isVisitDone } from '../consult/types';
 import { getAftercare, listAftercare, PHOTO_ONLY, sendAftercare, toLocalMessage, uploadAftercare, type ServerThread } from './aftercareApi';
 import type { AftercareMessage, Attachment } from './types';
 
@@ -68,7 +68,7 @@ export function useAftercare() {
 
   // 실제 회원: 방문 완료 예약의 서버 대화를 불러옴 (요청서 id = booking.serverId)
   const visitedIds = consult.bookings
-    .filter((b) => displayStatus(b.booking) === 'visited' && b.booking.serverId)
+    .filter((b) => isVisitDone(displayStatus(b.booking)) && b.booking.serverId)
     .map((b) => `${b.message.id}:${b.booking.serverId}`)
     .join(',');
   useEffect(() => {
@@ -100,7 +100,7 @@ export function useAftercare() {
   const visits = useMemo(
     () =>
       consult.bookings
-        .filter((b) => displayStatus(b.booking) === 'visited') // 병원이 방문 완료 표시한 예약 (데모 계정은 확정 + 방문 일시 지남, consult/types.ts)
+        .filter((b) => isVisitDone(displayStatus(b.booking))) // 병원이 방문 완료(또는 결제 확인) 표시한 예약 (데모 계정은 확정 + 방문 일시 지남, consult/types.ts)
         .map((b) => ({ id: b.message.id, thread: b.thread, booking: b.booking, ...(store[b.message.id] ?? { messages: [], unread: 0 }) }))
         .sort((a, b) => `${b.booking.date}T${b.booking.time}`.localeCompare(`${a.booking.date}T${a.booking.time}`)),
     [consult.bookings, store],

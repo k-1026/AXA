@@ -18,6 +18,9 @@ export function displayStatus(b: Pick<BookingRequest, 'status' | 'date' | 'time'
   return b.status;
 }
 
+/** 방문을 마친 예약 (방문 완료 · 결제 확인). 결제 확인은 방문 완료 다음 단계라 방문 기록·사후관리·예약번호에서 똑같이 본다 (11/30 검증) */
+export const isVisitDone = (s: DisplayStatus) => s === 'visited' || s === 'paid';
+
 export interface BookingRequest {
   date: string; // YYYY-MM-DD (한국 시간)
   time: string; // HH:mm

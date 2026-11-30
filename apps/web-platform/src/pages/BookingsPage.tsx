@@ -10,7 +10,7 @@ import { bookingDateFull } from '../features/consult/format';
 import { useConsultThreads } from '../features/consult/useConsultThreads';
 import { useHospitals } from '../features/hospital/useHospitals';
 import { bookingErrorKey } from '../features/consult/bookingErrors';
-import { displayStatus, type BookingRequest, type DisplayStatus } from '../features/consult/types';
+import { displayStatus, isVisitDone, type BookingRequest, type DisplayStatus } from '../features/consult/types';
 import { LegalLinks } from '../features/legal/LegalLinks';
 import { useMarkSeenOn } from '../features/notifications/NotificationsProvider';
 
@@ -113,7 +113,7 @@ export function BookingsPage() {
           const key = message.id;
           const status = displayStatus(booking);
           const cancelled = GROUP[status] === 'cancelled';
-          const done = status === 'visited' || status === 'paid';
+          const done = isVisitDone(status);
           // 변경·취소는 병원이 확정하기 전(대기·다른 시간 제안)에만 (계약 2절: 환자 취소는 pending·proposed에서만)
           const editable = status === 'pending' || status === 'proposed';
           return (

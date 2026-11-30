@@ -1,7 +1,7 @@
 // 예약 요청 API (docs/backend-contracts.md 6·6-1절). 흐름: 환자 예약 요청(대기) → 병원 확정 → 내 예약에 "확정"
 // 화면의 병원 id는 심평원 요양기관 기호(ykiho), 백엔드 경로는 숫자 병원 id → 등록 병원 목록으로 바꿔서 부른다
 import { api } from '../../components/api';
-import type { BookingRequest, BookingStatus, RejectReason } from './types';
+import { isVisitDone, type BookingRequest, type BookingStatus, type RejectReason } from './types';
 
 export const KST_OFFSET = '+09:00';
 // 동의 문구 버전. privacy = 개인정보 처리방침 개정일, overseas_transfer = 번역(해외 AI) 안내 문구 날짜
@@ -62,7 +62,7 @@ export function toLocal(s: ServerBooking): BookingRequest {
     serverId: s.id,
     rejectReason: s.reject_reason ?? undefined,
     satisfactionDone: s.satisfaction_done ?? false,
-    bookingNo: s.status === 'confirmed' || s.status === 'visited' ? s.id.slice(0, 8).toUpperCase() : undefined,
+    bookingNo: s.status === 'confirmed' || isVisitDone(s.status) ? s.id.slice(0, 8).toUpperCase() : undefined, // 결제 확인(paid)도 예약번호 유지 (11/30 검증)
   };
 }
 
