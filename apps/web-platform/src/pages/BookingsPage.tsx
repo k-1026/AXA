@@ -121,7 +121,7 @@ export function BookingsPage() {
               <HospitalThumb photo={thread.photo} size="lg" />
               <div className="bk-hospital">
                 <h2>{text(thread.name)}</h2>
-                <span className={`mp-tag dept-${thread.dept}`}>{t(`dept.${thread.dept}`)}</span>
+                <span className={`mp-tag dept-${booking.dept ?? thread.dept}`}>{t(`dept.${booking.dept ?? thread.dept}`)}</span>
                 <span className="bk-place">
                   <PinIcon />
                   {t(`district.${thread.district}`)}

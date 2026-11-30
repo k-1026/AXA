@@ -78,7 +78,7 @@ export function VisitsPage() {
                     <time dateTime={booking.date}>{bookingDateFull(booking.date, booking.time, i18n.language)}</time>
                   </p>
                   <p className="visit-meta">
-                    <span className={`mp-tag dept-${thread.dept}`}>{t(`dept.${thread.dept}`)}</span>
+                    <span className={`mp-tag dept-${booking.dept ?? thread.dept}`}>{t(`dept.${booking.dept ?? thread.dept}`)}</span>
                     {booking.treatment && (
                       <span>
                         {t('mypage.visits.treatment')}: {text(booking.treatment)}

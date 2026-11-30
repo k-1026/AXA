@@ -2,6 +2,7 @@
 // 화면의 병원 id는 심평원 요양기관 기호(ykiho), 백엔드 경로는 숫자 병원 id → 등록 병원 목록으로 바꿔서 부른다
 import { api } from '../../components/api';
 import { isVisitDone, type BookingRequest, type BookingStatus, type RejectReason } from './types';
+import type { DepartmentKey } from '../hospital/types';
 
 export const KST_OFFSET = '+09:00';
 // 동의 문구 버전. privacy = 개인정보 처리방침 개정일, overseas_transfer = 번역(해외 AI) 안내 문구 날짜
@@ -16,6 +17,7 @@ interface ServerBooking {
   lang: string;
   preferred_slots: string[];
   department_code: string;
+  treatment?: string | null; // 관심 진료항목 코드 (11/30)
   message_original: string | null;
   confirmed_slot: string | null;
   created_at: string;
@@ -62,6 +64,8 @@ export function toLocal(s: ServerBooking): BookingRequest {
     serverId: s.id,
     rejectReason: s.reject_reason ?? undefined,
     satisfactionDone: s.satisfaction_done ?? false,
+    dept: s.department_code as DepartmentKey,
+    treatmentCode: s.treatment ?? undefined,
     bookingNo: s.status === 'confirmed' || isVisitDone(s.status) ? s.id.slice(0, 8).toUpperCase() : undefined, // 결제 확인(paid)도 예약번호 유지 (11/30 검증)
   };
 }

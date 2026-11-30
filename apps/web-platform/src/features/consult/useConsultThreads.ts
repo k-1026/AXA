@@ -160,7 +160,9 @@ export function useConsultThreads() {
       if (old?.serverId) await cancelMine(token, old.serverId);
       let next: BookingRequest;
       try {
-        next = await toServer(thread, b, extra, messageId);
+        // 바꿀 때도 그 요청서의 진료과·관심 진료항목 그대로 (변경 폼에는 진료항목 칸이 없음, 11/30 검증)
+        next = await toServer({ ...thread, dept: old?.dept ?? thread.dept }, b,
+          extra && { ...extra, treatment: extra.treatment ?? old?.treatmentCode }, messageId);
       } catch (e) {
         if (!old?.serverId) throw e;
         // 기존 요청은 이미 취소됨 → 카드도 취소로 바꾸고 알림 (전에는 "확인 대기"로 남아 다시 누르면 409, 11/30 검증)
