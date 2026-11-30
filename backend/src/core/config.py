@@ -58,6 +58,16 @@ class Settings(BaseSettings):
     # (11/25: 확인 없이 남의 병원 주인으로 가입해 그 병원 환자 요청서를 받을 수 있었음). 로컬 개발에서만 .env로 켬
     staff_signup_real_hospitals: bool = False
 
+    # 관리자 계정 (관리자 페이지 /admin, 11/30). 환자 로그인 칸에 이 이메일·비밀번호를 넣으면 관리자 토큰.
+    # 비밀번호는 원문이 아니라 argon2 해시만 .env에 (`backend/scripts/make_admin_hash.py`로 만듦). 둘 중 하나라도 없으면 관리자 로그인 꺼짐
+    admin_email: str | None = None
+    admin_password_hash: str | None = None
+
+    @field_validator("admin_email", "admin_password_hash", mode="before")
+    @classmethod
+    def _empty_admin_is_none(cls, v: str | None) -> str | None:
+        return (v or "").strip() or None
+
     # 프론트 주소 (CORS). 배포 시 .env에 CORS_ORIGINS=["https://…vercel.app"] 처럼 JSON 목록
     cors_origins: list[str] = ["http://localhost:5403", "http://localhost:5173"]
 

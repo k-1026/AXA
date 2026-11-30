@@ -4,6 +4,7 @@
   → current_patient()가 요청마다 DB에서 세션을 확인 (로그아웃하면 바로 401)
 - 직원 토큰: sub=staff id, role=staff, tenant_id=병원 tenant id
 - 병원 API는 current_staff()의 tenant_id로만 조회한다 (tenant 격리)
+- 관리자 토큰: sub="admin", role=admin (11/30 관리자 페이지). 관리자 API는 current_admin()으로만
 """
 
 import uuid
@@ -21,7 +22,7 @@ from core.config import JWT_ALGORITHM, get_settings
 from core.db import get_db
 from core.errors import AppError
 
-Role = Literal["patient", "staff"]
+Role = Literal["patient", "staff", "admin"]
 
 
 class TokenData(BaseModel):
@@ -44,7 +45,7 @@ class StaffPrincipal(BaseModel):
 def token_expires_at(role: Role) -> datetime:
     settings = get_settings()
     minutes = (
-        settings.jwt_staff_expire_minutes if role == "staff" else settings.jwt_patient_expire_minutes
+        settings.jwt_patient_expire_minutes if role == "patient" else settings.jwt_staff_expire_minutes
     )
     return datetime.now(timezone.utc) + timedelta(minutes=minutes)
 
@@ -62,6 +63,8 @@ def create_access_token(
         raise ValueError("환자 토큰에는 tenant_id를 넣지 않습니다")
     if role == "patient" and not session_id:
         raise ValueError("환자 토큰에는 session_id가 필요합니다 (modules/auth/sessions.py)")
+    if role == "admin" and (tenant_id or session_id):
+        raise ValueError("관리자 토큰에는 tenant_id·session_id를 넣지 않습니다")
 
     settings = get_settings()
     now = datetime.now(timezone.utc)
@@ -124,3 +127,13 @@ def current_staff(token: Annotated[TokenData, Depends(current_token)]) -> StaffP
     if token.role != "staff" or not token.tenant_id:
         raise AppError(403, "auth.forbidden", "병원 직원 계정만 사용할 수 있습니다")
     return StaffPrincipal(staff_id=token.sub, tenant_id=token.tenant_id)
+
+
+def current_admin(token: Annotated[TokenData, Depends(current_token)]) -> TokenData:
+    """관리자 API 전용. 환자·직원 토큰은 403. 관리자 계정이 .env에서 빠지면 예전 관리자 토큰도 막음."""
+    if token.role != "admin":
+        raise AppError(403, "auth.forbidden", "관리자 계정만 사용할 수 있습니다")
+    settings = get_settings()
+    if not (settings.admin_email and settings.admin_password_hash):
+        raise AppError(401, "auth.required", "로그인이 필요합니다")
+    return token

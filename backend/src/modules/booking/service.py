@@ -4,21 +4,22 @@
   A의 `router_patient.py`가 부른다 (docs/backend-contracts.md 5절)
 - 병원 쪽 함수(`staff_*`)는 `router_tenant.py`(B)가 부른다. tenant_id로만 조회 → 남의 병원 요청은 404
 - 모든 상태 변경은 `booking_events`에 1건씩 남긴다 (지우지 않음)
-- TODO(A 함수 생기면): 상태 변경마다 `notification.service.notify()` 호출, 생성 시 `consent.service.require()`
+- 상태 변경마다 알림(`notification.notify`·`notify_staff`)을 같은 commit에. 생성 때 동의는 `router_patient`가
+  `create_request(commit=False)` 뒤 기록하고 한 번에 commit (11/30)
 """
 
 import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from core.db import utcnow
 from core.errors import AppError
 from modules.agent import translate
 from modules.notification import service as notification
-from modules.booking.models import CANCEL_REASONS, REJECT_REASONS, BookingEvent, BookingRequest, Reply
+from modules.booking.models import CANCEL_REASONS, PAY_METHODS, REJECT_REASONS, BookingEvent, BookingRequest, Reply
 from modules.hospital.models import HospitalHours
 from modules.tenant.models import StaffUser, Tenant
 
@@ -32,12 +33,13 @@ TRANSITIONS: dict[tuple[str, str], str] = {
     ("proposed", "propose"): "proposed",  # 다른 시간으로 다시 제안
     ("confirmed", "visited"): "visited",
     ("confirmed", "no_show"): "no_show",
+    ("visited", "paid"): "paid",  # 결제 확인: 실제 결제 금액·수단 입력 (11/27)
     # 환자
     ("proposed", "patient_accept"): "confirmed",
     ("pending", "patient_cancel"): "cancelled",
     ("proposed", "patient_cancel"): "cancelled",  # 제안 거절 = 취소 (B 결정 2026-11-17)
 }
-STAFF_ACTIONS = ("confirm", "reject", "propose", "visited", "no_show")
+STAFF_ACTIONS = ("confirm", "reject", "propose", "visited", "no_show", "paid")
 
 
 def _not_found() -> AppError:
@@ -150,15 +152,20 @@ def _check_patient_slots(
                                 "slot": near.isoformat().replace("+00:00", "Z"), "buffer_minutes": 60})
 
 
-def create_request(db: Session, patient_id: uuid.UUID, tenant_id: uuid.UUID, data: dict) -> BookingRequest:
+def create_request(
+    db: Session, patient_id: uuid.UUID, tenant_id: uuid.UUID, data: dict, *, commit: bool = True
+) -> BookingRequest:
     """요청서 생성. 상태는 항상 pending. 등록 유치의료기관(requests_enabled)만 받음.
-    같은 병원에 처리 전 요청이 있어도 날짜가 다르면 받는다 (11/26 결정 — 예전 booking.duplicate 대신 시간 규칙)."""
+    같은 병원에 처리 전 요청이 있어도 날짜가 다르면 받는다 (11/26 결정 — 예전 booking.duplicate 대신 시간 규칙).
+
+    commit=False면 저장(commit)은 부르는 쪽이 함 → 동의 기록처럼 요청서 id가 필요한 것을 **같은 처리 안에서** 같이 저장
+    (환자 예약 API, 11/30: 전에는 요청서·병원 알림을 먼저 commit해서 동의 기록이 실패하면 동의 없는 요청서가 병원에 보였음)."""
     tenant = db.get(Tenant, tenant_id)
     if tenant is None or not tenant.requests_enabled:
         raise _not_found()
-    # 처리 전 요청 수 제한 (예전 '같은 병원 처리 전 1건'은 풀음, e9f282c)
-    open_count = len(list(db.scalars(select(BookingRequest.id).where(
-        BookingRequest.patient_id == patient_id, BookingRequest.status.in_(("pending", "proposed"))))))
+    # 처리 전 요청 수 제한 (예전 '같은 병원 처리 전 1건'은 풀음, e9f282c). 행을 다 가져오지 않고 DB에서 셈 (11/30)
+    open_count = db.scalar(select(func.count()).select_from(BookingRequest).where(
+        BookingRequest.patient_id == patient_id, BookingRequest.status.in_(("pending", "proposed")))) or 0
     if open_count >= MAX_OPEN:
         raise AppError(409, "booking.too_many", f"처리 전 요청은 {MAX_OPEN}건까지 보낼 수 있습니다", {"max": MAX_OPEN})
     slots = [datetime.fromisoformat(str(s).replace("Z", "+00:00")) for s in data.get("preferred_slots") or []]
@@ -171,8 +178,9 @@ def create_request(db: Session, patient_id: uuid.UUID, tenant_id: uuid.UUID, dat
     db.flush()
     db.add(BookingEvent(request_id=req.id, from_status=None, to_status="pending", actor_type="patient", actor_id=str(patient_id)))
     notification.notify_staff(db, tenant_id, "request", req.id)  # 병원 대시보드에 바로 (같은 commit)
-    db.commit()
-    db.refresh(req)
+    if commit:
+        db.commit()
+        db.refresh(req)
     return req
 
 
@@ -245,12 +253,22 @@ def staff_act(
     action: str,
     slot: datetime | None = None,
     reason: str | None = None,
+    amount: int | None = None,
+    method: str | None = None,
 ) -> BookingRequest:
     if action not in STAFF_ACTIONS:
         raise AppError(409, "booking.invalid_transition", "지금 상태에서는 할 수 없는 변경입니다", {"action": action})
     if reason is not None and (action != "reject" or reason not in REJECT_REASONS):  # 거절 사유는 거절에만, 정해진 코드만
         raise AppError(422, "validation", "거절 사유 코드가 올바르지 않습니다", {"errors": [{"loc": ["reason"], "type": "enum"}]})
+    if action == "paid":  # 결제 금액(원, 부가세 제외)·수단은 결제 확인에만, 둘 다 필수
+        bad = [f for f, ok in (("amount", amount is not None and 0 < amount <= 1_000_000_000), ("method", method in PAY_METHODS)) if not ok]
+        if bad:
+            raise AppError(422, "validation", "결제 금액·결제 수단을 확인하세요", {"errors": [{"loc": [f], "type": "missing"} for f in bad]})
+    elif amount is not None or method is not None:
+        raise AppError(422, "validation", "결제 금액은 결제 확인에만 넣을 수 있습니다", {"errors": [{"loc": ["amount"], "type": "extra"}]})
     req = staff_get(db, tenant_id, request_id)
+    if action == "paid" and req.status == "visited":
+        req.paid_amount, req.paid_method = amount, method
     if action == "propose" and slot is not None:
         _check_open(db, req.hospital_id, slot)
     if action in ("confirm", "propose") and req.patient_id is not None:

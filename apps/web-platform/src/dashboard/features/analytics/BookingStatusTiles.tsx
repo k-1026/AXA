@@ -5,12 +5,13 @@
 import { useEffect, useState } from 'react';
 import { readStaffToken } from '../../../features/staff/staffSession';
 import { REPEAT_CHANGES } from './sample';
-import { fmt } from './ui';
+import { monthRange, previewMode, useAnalytics, type BookingRes } from './analyticsApi';
+import { fmt, goToCard } from './ui';
 import { staffGet } from './staffGet';
 
 type Req = { status: string; confirmed_slot: string | null };
 type Counts = { pending: number; proposed: number; thisWeek: number };
-const STATUSES = ['pending', 'proposed', 'confirmed', 'visited', 'no_show'] as const;
+const STATUSES = ['pending', 'proposed', 'confirmed', 'visited', 'no_show', 'paid'] as const;
 
 // 한국 날짜 (YYYY-MM-DD)
 const kday = (d: Date) => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -49,13 +50,17 @@ export default function BookingStatusTiles({ rev = 0, onExpired }: { rev?: numbe
     return () => { alive = false; };
   }, [onExpired, rev]);
 
+  // 반복 변경 = 이번 달 요청 중 병원 시간 제안이 2번 이상 (GET /tenant/analytics/booking, 11/30)
+  const bk = useAnalytics<BookingRes>(`/tenant/analytics/booking?${monthRange()}`);
+  const preview = previewMode();
+  const repeat = preview ? fmt(REPEAT_CHANGES) : bk.data ? fmt(bk.data.repeatChanges) : bk.failed ? '—' : '…';
   const v = (n: number | undefined) => (counts ? fmt(n ?? 0) : error ? '—' : '…');
-  const href = '/dashboard/legacy#booking';
+  // 누르면 같은 탭 안의 카드로 이동 (예전에는 옛 대시보드 /dashboard/legacy 로 갔음)
   const tiles = [
-    { label: '대기', val: v(counts?.pending), go: counts?.pending ? '확정·시간 제안하러 가기 →' : '대기 중인 요청 없음 →', alert: (counts?.pending ?? 0) > 0, live: true },
-    { label: '시간 제안함', val: v(counts?.proposed), go: '환자 답을 기다리는 중 →', live: true },
-    { label: '이번 주 확정', val: v(counts?.thisWeek), go: `${thisWeekKst().map((d) => `${+d.slice(5, 7)}/${+d.slice(8)}`).join('~')} 진료 예약 →`, live: true },
-    { label: '반복 변경 (2회 이상)', val: fmt(REPEAT_CHANGES), go: '변경이 잦은 예약 →', live: false },
+    { label: '대기', val: v(counts?.pending), go: counts?.pending ? '확정·시간 제안하러 가기 →' : '대기 중인 요청 없음 →', alert: (counts?.pending ?? 0) > 0, live: true, to: '요청 목록' },
+    { label: '시간 제안함', val: v(counts?.proposed), go: '환자 답을 기다리는 중 →', live: true, to: '요청 목록' },
+    { label: '이번 주 확정', val: v(counts?.thisWeek), go: `${thisWeekKst().map((d) => `${+d.slice(5, 7)}/${+d.slice(8)}`).join('~')} 진료 예약 →`, live: true, to: '예약 캘린더' },
+    { label: '반복 변경 (2회 이상)', val: repeat, go: '취소·변경 사유 보기 →', live: !preview, to: '예약 취소·변경 사유' },
   ];
 
   return (
@@ -67,7 +72,7 @@ export default function BookingStatusTiles({ rev = 0, onExpired }: { rev?: numbe
       </header>
       <div className="today-tiles">
         {tiles.map((t) => (
-          <a key={t.label} href={href} className={`today-tile${t.alert ? ' is-alert' : ''}`}>
+          <a key={t.label} href="#booking" onClick={(e) => { e.preventDefault(); goToCard(t.to); }} className={`today-tile${t.alert ? ' is-alert' : ''}`}>
             <span className="today-label">{t.label}{!t.live && <span className="badge badge-example">예시</span>}</span>
             <span className="today-val">{t.val}</span>
             <span className="today-go">{t.go}</span>

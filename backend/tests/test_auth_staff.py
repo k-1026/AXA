@@ -50,7 +50,8 @@ def test_입점_가입하면_병원_계정과_대표_직원이_생기고_직원_
     tok = decode_token(r.json()["access_token"])
     assert tok.role == "staff" and tok.tenant_id
     t = db.get(Tenant, uuid.UUID(tok.tenant_id))
-    assert (t.hospital_id, t.requests_enabled, t.registration_no) == (h.id, True, "M-2099-03-08-0001")
+    # 관리자 승인 전에는 승인 대기 — 상담 요청을 받지 않음 (관리자 페이지, 11/30)
+    assert (t.hospital_id, t.requests_enabled, t.registration_no, t.status) == (h.id, False, "M-2099-03-08-0001", "pending")
     s = db.get(StaffUser, uuid.UUID(tok.sub))
     assert (s.email, s.role) == ("owner@example.com", "owner") and s.password_hash != PW
     # 직원 토큰으로 병원 API 사용

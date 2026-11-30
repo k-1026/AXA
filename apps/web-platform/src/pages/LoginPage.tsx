@@ -126,6 +126,7 @@ function LoginForm() {
   const { t } = useTranslation();
   const { login } = useAuth();
   const done = useAfterLogin();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -136,8 +137,9 @@ function LoginForm() {
     setError(null);
     setBusy(true);
     try {
-      await login(email.trim(), password);
-      done();
+      // 정해진 관리자 계정이면 관리자 페이지로 (로그인 화면에 관리자 버튼은 따로 두지 않음, 11/30)
+      if ((await login(email.trim(), password)) === 'admin') navigate('/admin', { replace: true });
+      else done();
     } catch (err) {
       setError(errorKey(err));
     } finally {

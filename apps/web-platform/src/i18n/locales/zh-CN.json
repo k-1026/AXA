@@ -12,7 +12,8 @@
       "proposed": "{{hospital}}提议了其他时间。",
       "visited": "您在{{hospital}}的就诊已记录为完成，现在可以使用术后管理对话。",
       "no_show": "您在{{hospital}}的预约被记录为未到诊。",
-      "expired": "您向{{hospital}}申请的希望日期均已过去。"
+      "expired": "您向{{hospital}}申请的希望日期均已过去。",
+      "paid": "{{hospital}}已确认您的付款。"
     },
     "reply": "{{hospital}}发来{{count}}条咨询回复。",
     "aftercare": "{{hospital}}医护人员发来{{count}}条术后管理消息。",
@@ -292,7 +293,17 @@
       "errDate": "请选择今天或更早的就诊日期。",
       "errNote": "请输入您的经历。",
       "auto": "来自预约",
-      "treatment": "诊疗"
+      "treatment": "诊疗",
+      "rate": "评价本次就诊",
+      "rateTitle": "本次就诊体验如何？",
+      "rateStar": "{{n}}星",
+      "rateGood": "哪些方面满意？",
+      "rateBad": "哪些方面需要改进？",
+      "rateOptional": "（选填）",
+      "ratePrivate": "仅发送给医院，不会公开。",
+      "rateSend": "提交",
+      "rateDone": "已提交评价",
+      "rateError": "提交失败，请稍后再试。"
     }
   },
   "legal": {
@@ -508,7 +519,8 @@
       "visited": "已就诊",
       "proposed": "医院提议其他时间",
       "expired": "已过期",
-      "no_show": "未到诊"
+      "no_show": "未到诊",
+      "paid": "已确认付款"
     },
     "quick": {
       "booking": "预约咨询",
@@ -537,7 +549,10 @@
       "errClosed": "该日期或时间不在医院诊疗时间内，请选择诊疗时间内的日期和时间。",
       "closedOption": "休诊"
     },
-    "visitedNote": "已完成就诊，可在术后管理中与医护人员交流。"
+    "visitedNote": "已完成就诊，可在术后管理中与医护人员交流。",
+    "paidNote": "医院已确认付款金额。您可以在术后管理中与医护人员交流。",
+    "needBooking": "发送预约申请后即可给医院负责人发消息",
+    "sendFailed": "发送失败，请稍后再试。"
   },
   "bookings": {
     "backToChats": "返回咨询列表",
@@ -648,7 +663,9 @@
       "sameDay": "您当天在这家医院已有预约（申请）。如需改时间，请到预约管理修改。",
       "tooMany": "您有5个申请正在等待回复。请等医院回复或取消不需要的申请后再试。"
     },
-    "choose": "请选择"
+    "choose": "请选择",
+    "treatment": "感兴趣的项目（选填）",
+    "treatmentNone": "不选择"
   },
   "staff": {
     "whoLabel": "账号类型",
@@ -868,5 +885,25 @@
     },
     "prev": "上一步",
     "next": "下一步"
+  },
+  "treatment": {
+    "laser_toning": "激光嫩肤",
+    "botox": "肉毒素注射",
+    "filler": "玻尿酸填充",
+    "acne_scar": "痘疤治疗",
+    "melasma": "黄褐斑治疗",
+    "lasik": "LASIK·LASEK 近视手术",
+    "smile_lasik": "全飞秒（SMILE）",
+    "cataract": "白内障手术",
+    "dry_eye": "干眼症治疗"
+  },
+  "satTag": {
+    "kind": "服务态度",
+    "explain": "讲解说明",
+    "interpreter": "翻译与沟通",
+    "wait": "等候时间",
+    "price": "费用说明",
+    "facility": "设施与卫生",
+    "aftercare": "术后管理"
   }
 }

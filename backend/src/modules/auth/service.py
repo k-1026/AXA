@@ -6,6 +6,8 @@
 - 실패가 많으면 429 auth.too_many_attempts (attempts.py: 이메일당·IP당). 탈퇴 비밀번호 확인도 같음
 - 로그인할 때마다 세션 한 줄(auth_sessions) → 토큰 sid. 로그아웃하면 세션을 끝내 그 토큰은 바로 401
 - 직원 로그인(`/auth/staff/login`)은 B의 `staff_users`가 생긴 뒤
+- 관리자 (11/30): 로그인 화면에 따로 버튼 없이, 이 환자 로그인에 `.env`의 관리자 이메일·비밀번호를 넣으면 관리자 토큰(role=admin).
+  관리자 이메일은 환자로 가입할 수 없음 (가입하면 같은 이메일 로그인이 관리자와 섞임)
 """
 
 import uuid
@@ -14,6 +16,7 @@ from pwdlib import PasswordHash
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from core.config import get_settings
 from core.db import utcnow
 from core.errors import AppError
 from core.security import create_access_token, token_expires_at
@@ -35,7 +38,7 @@ _DUMMY_HASH = password_hash.hash("not-a-real-password")
 def signup(db: Session, data: SignupRequest) -> TokenOut:
     _check_signup(data)
     consent_service.check_versions(data.consents)
-    if patient_service.get_by_email(db, data.email) is not None:
+    if patient_service.get_by_email(db, data.email) is not None or _is_admin_email(data.email):
         raise _email_taken()
 
     hashed = password_hash.hash(data.password)
@@ -65,6 +68,8 @@ def signup(db: Session, data: SignupRequest) -> TokenOut:
 def login(db: Session, data: LoginRequest, client_ip: str | None = None) -> TokenOut:
     email = patient_service.normalize_email(data.email)
     attempts.check(email, client_ip)
+    if _is_admin_email(email):
+        return _admin_login(email, data.password, client_ip)
     patient = patient_service.get_by_email(db, email)
     if patient is None:
         password_hash.verify(data.password, _DUMMY_HASH)
@@ -122,6 +127,24 @@ def _start_session(db: Session, patient_id: uuid.UUID) -> TokenOut:
             str(patient_id), "patient", session_id=str(row.id), expires_at=expires_at
         )
     )
+
+
+def _is_admin_email(email: str) -> bool:
+    s = get_settings()
+    return bool(s.admin_email and s.admin_password_hash) and patient_service.normalize_email(s.admin_email) == patient_service.normalize_email(email)
+
+
+def _admin_login(email: str, password: str, client_ip: str | None) -> TokenOut:
+    """관리자: 환자와 같은 실패 응답·시도 제한. 세션 행 없이 토큰만 (만료는 직원 토큰과 같은 8시간)."""
+    try:
+        ok = password_hash.verify(password, get_settings().admin_password_hash)
+    except Exception:  # .env 해시 형식이 잘못됨 → 로그인 실패로
+        ok = False
+    if not ok:
+        attempts.failed(email, client_ip)
+        raise _invalid()
+    attempts.succeeded(email)
+    return TokenOut(access_token=create_access_token("admin", "admin"))
 
 
 def _email_taken() -> AppError:

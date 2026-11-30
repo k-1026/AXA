@@ -6,6 +6,7 @@
 """
 
 import uuid
+from collections import defaultdict
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -45,7 +46,7 @@ def _openable(db: Session, patient_id: uuid.UUID, request_id: uuid.UUID) -> Book
     if req is None or req.patient_id != patient_id:
         raise _not_found()
     tenant = db.get(Tenant, req.tenant_id)
-    if req.status != "visited" or tenant is None or not tenant.aftercare_enabled:
+    if req.status not in ("visited", "paid") or tenant is None or not tenant.aftercare_enabled:  # 결제 확인 뒤에도 사후관리
         # 방문 전이거나 사후관리 미지원 병원 → 환자 화면에서는 "병원에 직접 연락" 안내
         raise AppError(409, "booking.invalid_transition", "사후관리 대화를 열 수 없습니다", {"status": req.status})
     return req
@@ -172,23 +173,18 @@ def tenant_list(db: Session, tenant_id: uuid.UUID, status: str | None = None) ->
     if status:
         q = q.where(AftercareThread.status == status)
     rows = db.execute(q.order_by(AftercareThread.last_message_at.desc())).all()
+    # 메시지는 한 번에 불러와 대화별로 셈 (11/30 — 대화마다 2번씩 조회해 대화 91개에 8~16초 걸렸음)
+    msgs: dict[uuid.UUID, list[AftercareMessage]] = defaultdict(list)
+    ids = [thread.id for thread, _ in rows]
+    if ids:
+        for m in db.scalars(select(AftercareMessage).where(AftercareMessage.thread_id.in_(ids)).order_by(AftercareMessage.id)):
+            msgs[m.thread_id].append(m)
     out = []
     for thread, req in rows:
-        last = db.scalar(
-            select(AftercareMessage).where(AftercareMessage.thread_id == thread.id).order_by(AftercareMessage.id.desc()).limit(1)
-        )
-        unread = db.scalar(
-            select(func.count()).select_from(AftercareMessage).where(
-                AftercareMessage.thread_id == thread.id,
-                AftercareMessage.sender == "patient",
-                AftercareMessage.id > (
-                    select(func.coalesce(func.max(AftercareMessage.id), 0))
-                    .where(AftercareMessage.thread_id == thread.id, AftercareMessage.sender == "staff")
-                    .scalar_subquery()
-                ),
-            )
-        )
-        out.append({"thread": thread, "request": req, "last": last, "unanswered": unread or 0})
+        ms = msgs[thread.id]
+        last_staff = max((m.id for m in ms if m.sender == "staff"), default=0)
+        unread = sum(1 for m in ms if m.sender == "patient" and m.id > last_staff)  # 마지막 병원 답 뒤 환자 글
+        out.append({"thread": thread, "request": req, "last": ms[-1] if ms else None, "unanswered": unread})
     return out
 
 

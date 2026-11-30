@@ -122,6 +122,30 @@ def needs_translation(text: str, language: str) -> bool:
     return len(letters) >= 10 and len(_HANGUL.findall(body)) / len(letters) > 0.3
 
 
+# 지원하지 않는 언어 (11/30): 화면 언어 6개(한국어·영어·중국어 간체·번체·베트남어·일본어)의 글자 = 한글·로마자(베트남어
+# 성조 글자 포함)·한자·가나. 글자의 절반 넘게 이 밖의 글자(태국·키릴·아랍·데바나가리 문자 등)면 LLM을 부르지 않고 영어로 고정 안내.
+# 로마자 언어(프랑스어·스페인어 등)는 영어·베트남어와 글자가 같아 여기서 못 잡음 → 지금처럼 화면 언어로 답함
+UNSUPPORTED_LANGUAGE_REPLY = (
+    "Sorry, this language isn't supported yet. "
+    "Please write in English, 한국어, 简体中文, 繁體中文, Tiếng Việt or 日本語."
+)
+_SUPPORTED_LETTER = re.compile(
+    "[A-Za-z\u00c0-\u024f\u1e00-\u1eff\uff21-\uff3a\uff41-\uff5a"  # 로마자 (베트남어 성조 글자·전각 포함)
+    "\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3"  # 한글
+    "\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f"  # 가나
+    "\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002ffff]"  # 한자
+)
+
+
+def is_unsupported_language(text: str) -> bool:
+    """글자(숫자·기호·이모지 제외)의 절반 넘게 지원 언어의 글자가 아니면 True. 글자가 2개 미만이면 False."""
+    letters = [c for c in text if c.isalpha()]
+    if len(letters) < 2:
+        return False
+    other = sum(1 for c in letters if not _SUPPORTED_LETTER.match(c))
+    return other / len(letters) > 0.5
+
+
 def _trim(history: list[Message], max_messages: int) -> list[Message]:
     """오래된 턴부터 버린다. 도구 호출·결과 쌍이 끊기지 않게 user 메시지 경계에서만 자른다."""
     if len(history) <= max_messages:
@@ -199,6 +223,13 @@ class Orchestrator:
             )
         if verdict:
             user_text = verdict.text  # 개인정보 마스킹된 글만 LLM·기록·도구에 전달
+        if is_unsupported_language(user_text):
+            # 지원하지 않는 언어: LLM 없이 영어 고정 안내 (응급 검사 뒤 — 응급이면 위에서 119 안내가 먼저, 11/30)
+            state.history += [
+                {"role": "user", "content": user_text},
+                {"role": "assistant", "content": UNSUPPORTED_LANGUAGE_REPLY},
+            ]
+            return ChatReply(text=UNSUPPORTED_LANGUAGE_REPLY, cards=[], trace=[], ai_generated=False, user_text=user_text)
         guard_note = verdict.note if verdict and verdict.action == "guard" else None
         categories = verdict.categories if verdict else []
 

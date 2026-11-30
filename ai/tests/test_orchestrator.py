@@ -2,7 +2,9 @@
 
 from datetime import date
 
-from ai.agent.core.orchestrator import ConversationState, Orchestrator, _trim
+from ai.agent.core.orchestrator import (
+    UNSUPPORTED_LANGUAGE_REPLY, ConversationState, Orchestrator, _trim, is_unsupported_language,
+)
 from ai.agent.tools.chat_tools import build_registry
 from ai.llm.client import LLMResponse, ToolCall
 
@@ -256,3 +258,36 @@ def test_reply_in_korean_for_a_japanese_user_is_translated_once():
     assert "Japanese" in llm.calls[1][0][0]["content"] and llm.calls[1][1] is None  # 번역 호출은 도구 없이
     orch, llm = make([say(ko)])
     assert orch.handle(ConversationState(language="ko"), "수성구 피부과").text == ko and len(llm.calls) == 1
+
+
+# ---------- 지원하지 않는 언어 (11/30) ----------
+
+
+def test_unsupported_language_gets_fixed_english_notice_without_llm():
+    # 화면 언어 6개의 글자(한글·로마자·한자·가나)가 아닌 글자(태국·키릴 등)가 대부분이면 LLM 없이 영어 안내
+    for text in ("สวัสดีครับ อยากจองคลินิกผิวหนัง", "Здравствуйте, хочу записаться к дерматологу",
+                 "Сайн байна уу, арьсны эмч хэрэгтэй", "मुझे त्वचा विशेषज्ञ चाहिए"):
+        orch, llm = make([])
+        state = ConversationState(language="ko")
+        reply = orch.handle(state, text)
+        assert reply.text == UNSUPPORTED_LANGUAGE_REPLY, text
+        assert not reply.ai_generated and not reply.blocked and not reply.medical_notice
+        assert llm.calls == []
+        assert [m["role"] for m in state.history] == ["user", "assistant"]
+    assert "isn't supported yet" in UNSUPPORTED_LANGUAGE_REPLY
+    assert all(n in UNSUPPORTED_LANGUAGE_REPLY for n in ("English", "한국어", "简体中文", "繁體中文", "Tiếng Việt", "日本語"))
+
+
+def test_emergency_in_unsupported_language_still_gets_119_first():
+    orch, llm = make([])
+    reply = orch.handle(ConversationState(language="en"), "เจ็บหน้าอก มาก")
+    assert reply.blocked and "119" in reply.text and llm.calls == []
+
+
+def test_supported_languages_and_mixed_text_go_to_llm():
+    for text in ("Tôi muốn đặt lịch khám da liễu", "予約したいです", "我想预约皮肤科", "我想預約皮膚科",
+                 "피부과 예약하고 싶어요", "I want 예시피부과의원 please", "Хорошо, I want to book a dermatology clinic", "👍", "123"):
+        assert not is_unsupported_language(text), text
+        orch, llm = make([say("ok")])
+        assert orch.handle(ConversationState(), text).text == "ok"
+        assert len(llm.calls) == 1

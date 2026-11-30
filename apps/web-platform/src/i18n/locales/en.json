@@ -12,7 +12,8 @@
       "proposed": "{{hospital}} proposed another time.",
       "visited": "Your visit to {{hospital}} is marked complete. You can now use follow-up chat.",
       "no_show": "Your booking at {{hospital}} was marked as not visited.",
-      "expired": "All preferred dates for your request to {{hospital}} have passed."
+      "expired": "All preferred dates for your request to {{hospital}} have passed.",
+      "paid": "{{hospital}} confirmed your payment."
     },
     "reply": "{{hospital}} sent {{count}} consultation reply(s).",
     "aftercare": "Staff at {{hospital}} sent {{count}} follow-up message(s).",
@@ -292,7 +293,17 @@
       "errDate": "Choose a visit date that is today or earlier.",
       "errNote": "Enter your experience.",
       "auto": "From your booking",
-      "treatment": "Treatment"
+      "treatment": "Treatment",
+      "rate": "Rate your visit",
+      "rateTitle": "How was your visit?",
+      "rateStar": "{{n}} stars",
+      "rateGood": "What did you like?",
+      "rateBad": "What could be better?",
+      "rateOptional": "(optional)",
+      "ratePrivate": "Shared only with the clinic. It won't be made public.",
+      "rateSend": "Send",
+      "rateDone": "Rating sent",
+      "rateError": "Couldn't send. Please try again later."
     }
   },
   "legal": {
@@ -508,7 +519,8 @@
       "visited": "Visited",
       "proposed": "New time proposed",
       "expired": "Expired",
-      "no_show": "No-show"
+      "no_show": "No-show",
+      "paid": "Payment confirmed"
     },
     "quick": {
       "booking": "Booking",
@@ -537,7 +549,10 @@
       "errClosed": "The hospital is not open at that day or time. Please choose a date and time within its hours.",
       "closedOption": "Closed"
     },
-    "visitedNote": "Visit completed. You can talk with the medical staff in Aftercare."
+    "visitedNote": "Visit completed. You can talk with the medical staff in Aftercare.",
+    "paidNote": "The hospital confirmed your payment. You can talk with the medical team in aftercare.",
+    "needBooking": "Send a booking request first to message the hospital staff",
+    "sendFailed": "Couldn't send. Please try again in a moment."
   },
   "bookings": {
     "backToChats": "Back to chats",
@@ -648,7 +663,9 @@
       "sameDay": "You already have a booking (or request) at this hospital on that day. To change the time, edit it in My bookings.",
       "tooMany": "You have 5 requests waiting for a reply. Wait for the hospitals to answer or cancel ones you don't need, then try again."
     },
-    "choose": "Please choose"
+    "choose": "Please choose",
+    "treatment": "Treatment of interest (optional)",
+    "treatmentNone": "Not selected"
   },
   "staff": {
     "whoLabel": "Account type",
@@ -868,5 +885,25 @@
     },
     "prev": "Previous",
     "next": "Next"
+  },
+  "treatment": {
+    "laser_toning": "Laser toning",
+    "botox": "Botox",
+    "filler": "Filler",
+    "acne_scar": "Acne scars",
+    "melasma": "Melasma treatment",
+    "lasik": "LASIK·LASEK",
+    "smile_lasik": "SMILE LASIK",
+    "cataract": "Cataract surgery",
+    "dry_eye": "Dry eye treatment"
+  },
+  "satTag": {
+    "kind": "Staff kindness",
+    "explain": "Explanation",
+    "interpreter": "Interpreting",
+    "wait": "Waiting time",
+    "price": "Cost information",
+    "facility": "Facilities",
+    "aftercare": "Aftercare"
   }
 }

@@ -17,6 +17,114 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-dashboard-bc · Claude (대시보드 B·C 묶음)
+- 한 일: 설계 `docs/대시보드-BC-설계-2026-11-30.md`(사용자 승인 — 홍보 링크는 저장만)·계획 `docs/superpowers/plans/2026-11-30-dashboard-bc.md`대로
+  - 리비전 **0021**: `page_events`에 `target`·type click·interest, 새 표 `promo_links`·`manual_bookings`·`satisfaction` (RLS 켬). 오프라인 SQL로 제약 이름이 공용 DB 실제 이름과 같은 것 확인
+  - 상세 버튼·관심 진료항목 기록(`pageview`), 요청서 진료항목 확인(`hospital/treatments.py`), 홍보 링크(저장만)·수기 예약·만족도 API, 방문 전 질문 주제 키워드 규칙(`question/topics.py`)
+  - **B 영역 (사용자 지시)**: `booking/analytics.py`(inflow buttons·preVisitTopics·treatments.views, aftercare satisfaction), 새 모듈 `promo`·`manual_booking`·`satisfaction`(병원 계정·예약 영역)
+  - 시연 스크립트: 홍보 링크·버튼·관심·방문 전 질문·만족도 추가 — 따로 둔 난수(SEED+1)라 A 묶음 숫자(요청·결제·취소)는 그대로 (고치기 전/후 비교 확인)
+- 바뀐 계약: contracts 6-2·3-3 변경 이력, 결정 44, `dashboard-integration.md` 3절 상태
+- 테스트: 백엔드·AI 699개 통과 (새: `test_promo_links` 6 · `test_manual_bookings` 6 · `test_satisfaction` 7 · `test_question_topics` 19 · `test_analytics_bc` 6 · page_views 3 · booking_patient 1 · 시연 2). 각 테스트는 구현 전에 실패 확인
+- 기존 테스트 2곳 고침: 방문 기록 칸 목록에 `target`(개인정보 아님), aftercare `suppressed == []` → 만족도 0건이면 `satisfaction`이 들어가는 것이 새 계약
+- 다음 할 일: 공용 DB 0020 → 0021·시연 데이터 다시 넣기(사용자 확인 뒤), 로컬 크롬 확인, 화면 브랜치 `frontend-dashboard-bc`와 같이 main으로
+- B 확인 필요: `booking/analytics.py` 수정, 새 `promo`·`manual_booking`·`satisfaction` 모듈과 표 3개
+- 막힌 것·질문: 없음
+
+### 2026-11-30 · backend-A-dashboard-analytics · Claude (대시보드 A 묶음: 집계 API + 시연 데이터)
+- 한 일: 설계 `docs/대시보드-A-집계-설계-2026-11-30.md`(사용자 승인)·계획 `docs/superpowers/plans/2026-11-30-dashboard-a-analytics.md`대로
+  - 새 `booking/clinic_time.py`: 진료시간 기준 분 (화면 `waitTime.tsx` `clinicMinutes`와 같은 규칙)
+  - **B 파일 `booking/analytics.py`·`router_tenant.py` 수정 (사용자 지시)**: `period()` 공통 기간 검사(summary는 전처럼 길이 제한 없음) + `inflow`·`booking`·`aftercare`·`revenue`·`share` 집계와 `GET /tenant/analytics/...` 5개. `pageview.service.count_views_by_hospital()` 추가(비율 계산용, 병원별 숫자는 응답에 X). 사후관리 집계는 analytics.py가 aftercare 모델을 직접 읽음 (B 확인 때 service 함수로 옮겨도 됨)
+  - 시연 스크립트 `backend/scripts/seed_dashboard_demo.py`: 가상 병원 9001~9004만, 최근 12개월 흐름 순서대로(요청 → 시간 제안 → 확정 → 방문 → 결제 / 취소·거절 사유 / 미방문), 응답은 그 병원 진료시간 안, 사후관리 대화·태그, 방문 기록 60일, 처리 전 병원당 2건(확인 대기 1·시간 제안 1), 알림 없음, 같은 결과, `--dry-run`·`--remove`
+- 바뀐 계약: contracts 6-2 변경 이력, 결정 43(42는 관리자 페이지 #159가 먼저 씀), `dashboard-integration.md` 3-1 표 상태
+- 테스트: 백엔드·AI 전체 통과 (새: `test_clinic_time.py` 7 · `test_analytics_tabs.py` 16 · `test_seed_dashboard_demo.py` 4). 각 테스트는 구현 전에 실패 확인
+- 공용 DB: **시연 데이터 넣음** (11/30, dry-run 숫자 확인 뒤) — 가상 환자 510명·요청 510(9001 275 · 9002 75 · 9003 78 · 9004 82)·결제 확인 327·취소 57·거절 68·답장 211·사후관리 84·방문 기록 2,409, 알림 0·KR/ko 0. 9001 월별 결제 금액 ₩234만(2025-12) → ₩1,497만(2026-11). 지우기: `--remove`
+- 추가 (11/30, 계획 밖): **B 파일 `aftercare/service.py` `tenant_list`** — 대화마다 DB를 2번씩 다시 불러(N+1) 시연 데이터로 대화 91개가 되자 `GET /tenant/aftercare`가 8~16초 → 메시지를 한 번에 불러 셈 (로컬 1.6~3.2초). 테스트 `test_aftercare_list_queries.py` (대화 6개에 조회 13번 → 2번, 고치기 전 실패 확인)
+- 화면 확인 (로컬 크롬, 9001 직원, 공용 DB): 카드 9곳이 SQL로 센 값과 같음 — 언어별(번체 57/27·영어 38/16·베트남어 17/7·간체 17/8·일본어 5 미만), 진료항목 33·26·25·22·21, 취소 미응답 11·일정 변경 3, 거절 22·12·12·6, 반복 변경 1, 11월 결제 22건 ₩14,970,000·월별 건수 12개월 일치. 새 API가 없는 서버(404)에서는 카드 9곳만 '서버에서 불러오지 못했어요'
+- 최종 검토(새 검토자) 뒤 고침: 시연 스크립트가 날짜에 따라 처리 전 요청을 2건 넘게 남기던 것(12/1에 돌리면 11건) → 처리 시각을 지금 앞으로 당김 · 플랫폼 비중은 비교 집단에서 우리를 뺀 병원(요청은 tenant)이 3곳 미만이면 숨김 (비율과 우리 숫자로 그 병원 숫자가 계산되던 것). 테스트 634개 통과
+- 화면 브랜치 `frontend-dashboard-analytics` push함 (origin/frontend + main 합친 위)
+- **남은 결정 (사용자)**: 12/4 시연 날 '이번 달'은 12/1~4라 카드가 거의 빔 → 카드 기간(이번 달 vs 최근 30일)과 시연 데이터를 다시 넣을 날
+- 미뤄 둔 것 (작은 것): booking.suppressed에 outsideHours·prevMedianMin null 미포함 · 설계 8절 테스트 일부(booking·aftercare·revenue 격리, 401/403, revenue 월 경계) · 문구 몇 곳 · dash-demo 이메일 로그인 시 500(NO_LOGIN이 해시 아님, flow-demo와 같음) · page_events day 인덱스
+- B에게 요청: `analytics.py`·`router_tenant.py` 추가분 확인
+- 막힌 것·질문: `share`는 시연 데이터가 가상 병원에만 있어 우리 병원 비중이 수십 %로 나옴 (실제 DB 비율 그대로)
+### 2026-11-30 · backend-A-admin-page · Claude (관리자 페이지)
+- 한 일: 운영 관리자 페이지 백엔드 + 화면(`/admin`). 구성안 `docs/admin/관리자페이지-구성안.md`
+  - 관리자 로그인: 환자 로그인(`/auth/patient/login`)에 `.env`의 `ADMIN_EMAIL`·`ADMIN_PASSWORD_HASH`(argon2, `backend/scripts/make_admin_hash.py`) → 관리자 토큰(role=admin, 8시간). 관리자 이메일은 환자 가입 불가
+  - 리비전 `0020`: `tenants` status(pending/approved/rejected/suspended, 기존 approved)·reject_reason·reviewed_at·plan·requested_plan·premium_start/end·premium_paid, `staff_users.last_login_at`, 새 표 `site_visits`·`admin_logs` (RLS)
+  - 직원 가입 → **승인 대기**(requests_enabled False). 관리자 승인하면 열림. `/tenant/me`에 status·reject_reason·plan·premium_end 추가 (대시보드 안내 띠)
+  - `modules/admin`: `/admin/summary`·`/admin/tenants`(그 달 정산: 결제 확인 진료비 × 13%/8%, 회원비, 종별 상한, 확인할 것 표시)·approve·reject·PATCH·settlement·logs·memo
+  - `POST /site-visits` (오늘 접속자, page_events와 같은 규칙)
+- 바뀐 계약: contracts 3절 토큰에 관리자 역할 · tenant 상태(새 가입은 pending) → 8절 변경 이력
+- 테스트: 백엔드 전체 370개 통과 (새 `test_admin.py` 14개, `test_auth_staff`·`test_security` 새 규칙으로 고침)
+- 다음 할 일: Supabase에 0020 적용(A) · 운영 `.env`에 관리자 계정
+- B에게 요청: `tenant` 모델·`/tenant/me` 응답에 칸 추가함(관리자 페이지 요청) — 확인 부탁. 승인 전 병원은 `requests_enabled=False`라 기존 요청 차단 규칙 그대로 씀
+- 막힌 것·질문: 수수료는 계산·표시만(결제·청구 X). 등급을 바꾸면 그 달 수수료는 바뀐 요율로 다시 계산됨 (결제 시점 등급은 저장 안 함)
+
+### 2026-11-30 · backend-A-cleanup-1130 · Claude (코드 점검 9번 작은 정리)
+- 한 일: **공통 파일 `backend/AGENTS.md` 6절 수정** — "결제·건당 수수료·…·추천 기능 X"가 결정 38(`paid`)·요금안 v4(요율 수수료)·조건 맞춤 제안과 안 맞아서 "환자 결제 처리·정액 건당 수수료·순위·"추천"·후기·이벤트 할인가 X + 되는 것(결제 확인·요율 수수료·조건 맞춤 제안)"으로. **B 파일 `booking/service.py`** — 처리 전 요청 수를 행을 다 가져와 세던 것을 `select(func.count())`로 (동작 같음)
+- 바뀐 계약: 없음 · 공통 파일 변경 → **B 승인 필요**
+- 테스트: 백엔드·AI 전체 통과 (예약 테스트 55개에 처리 전 5건 제한 포함)
+- 다음 할 일: 없음
+- B에게 요청: `AGENTS.md` 6절 문구 확인
+- 막힌 것·질문: `compliance.md` 2-3절은 "병원에서 받는 결제 정보는 예약번호·방문일·진료비(완납 여부)만"인데 결정 38은 결제 **수단**도 받음 → 규제 담당 확인 (문서 하나를 맞춰야 함)
+### 2026-11-30 · backend-A-chatbot-unsupported-lang · Claude (챗봇: 지원하지 않는 언어 → 영어 안내)
+- 한 일: `ai/agent/core/orchestrator.py` — `is_unsupported_language()`(글자의 절반 넘게 한글·로마자·한자·가나가 아니면 True, 글자 2개 미만은 False) + `handle()`에서 응급 검사 뒤 LLM 전에 확인 → 영어 고정 안내 `UNSUPPORTED_LANGUAGE_REPLY`(지원 언어 목록 포함, `ai_generated=False`), 대화 기록에도 남김. 평가 문장 `price-th`(태국어 가격 질문)는 이제 도구 없이 안내 → 기대값을 `must_not_call=get_prices`로
+- 바뀐 계약: 없음 (응답 모양 그대로) · 결정 41 · `docs/agent-spec.md` 1절
+- 테스트: 백엔드·AI 596개 통과 (새 4개: API로 태국어 → 영어 안내·`ai_generated` false·대화 저장 / 태국·러시아·몽골·힌디어 → LLM 없이 안내 / 태국어 응급은 119 먼저 / 베트남어·일본어·중국어 간체·번체·한국어·영어+한글 병원 이름·영어 속 러시아어 단어·이모지·숫자는 그대로 LLM)
+- 다음 할 일: 없음
+- B에게 요청: 없음
+- 막힌 것·질문: 로마자 언어(프랑스어 등)는 못 잡음 — 필요하면 프롬프트 규칙 추가 (11/30 사용자는 코드 판단만 고름)
+### 2026-11-30 · backend-A-translate-retry-cap · Claude (번역 다시 시도 상한)
+- 한 일: 새 표 `translation_attempts` (마이그레이션 0019, 모델 `modules/agent/models.py`, RLS 켬). **B 모듈 `agent/translate.py` 수정 (사용자 지시)** — `retry_missing()`이 또 실패한 글을 (표 이름, id)로 셈 → `MAX_RETRIES`(3)번 실패했거나 `RETRY_GAP`(10분) 안에 시도한 글은 건너뜀, 성공하면 기록 삭제, 30일 지난 기록 삭제. 대시보드 두 개가 동시에 같은 글 기록을 만들면(유일 제약) 이번 결과는 버리고 다음에. 응답 모양 그대로 → 화면 수정 없음
+- 바뀐 계약: contracts 6-2 변경 이력, 결정 40 (39는 `backend-A-ko-no-translate`)
+- 마이그레이션: 0019 (새 표만, 기존 표 변경 없음)
+- 테스트: 백엔드·AI 594개 통과 (새 2개: 3번·10분 간격 뒤 LLM을 더 안 부름 / 성공하면 기록 삭제)
+- 공용 DB: **0019 적용함** (11/30, 사용자 확인, `alembic upgrade 0019`) — 표 생성·RLS 켜짐·0줄 확인, Supabase 보안 경고 없음
+- 다음 할 일: 없음
+- B에게 요청: `translate.py` 변경·새 표 확인
+- 막힌 것·질문: 대시보드 문구 "번역 실패 · 다시 번역하는 중…"은 3번 뒤에도 그대로 (화면이 상한을 모름) — 필요하면 응답에 표시 추가
+### 2026-11-30 · backend-A-booking-consent-atomic · Claude (예약 요청서·동의 한 번에 저장)
+- 한 일: **B 파일 `booking/service.py` 수정 (사용자 지시)** — `create_request(..., commit=True)` 키워드: `False`면 flush까지만. `router_patient.create`가 `commit=False`로 부르고 동의를 기록한 뒤 한 번에 commit → 동의 기록이 실패하면 요청서·`booking_events`·병원 알림(`staff_notifications`)도 안 남음. 전에는 요청서·병원 알림을 먼저 commit해서 동의 없는 요청서가 병원 대시보드에 보일 수 있었음. 파일 맨 위 오래된 TODO(notify·consent) 정리
+- 바뀐 계약: contracts 5절(`create_request` 시그니처)·변경 이력
+- 테스트: 백엔드·AI 593개 통과 (새 1개: 동의 기록 실패 → 500 `internal` + 요청서·이벤트·병원 알림 0건. 고치기 전에는 요청서 1건이 남아 실패하는 것 확인)
+- 다음 할 일: 번역 시도 횟수 상한 (`docs/코드-점검-2026-11-30.md` 3-1)
+- B에게 요청: `create_request` 키워드 추가 확인
+- 막힌 것·질문: 요청서 글 번역은 여전히 저장 뒤 따로 (번역 실패가 요청을 막지 않게 — 결정 25 그대로)
+### 2026-11-30 · backend-A-ko-no-translate · Claude (상담 언어 한국어 = 번역 안 함)
+- 한 일: **B 모듈 `agent/translate.py` 수정 (사용자 지시)** — `needed(lang)`: 상담 언어 `ko`면 False. `for_request()`가 요청서 언어를 보고 `ko`면 LLM을 부르지 않음(요청서 글·방문 전 질문·병원 답장·사후관리 글 모두), `retry_missing()`도 `ko` 요청서는 건너뜀. `router_patient._required_consents`: `ko`면 `overseas_transfer`를 묻지 않음
+- 바뀐 계약: contracts 6-1(동의 조건)·변경 이력, 결정 39
+- 테스트: 백엔드·AI 594개 통과 (새 2개: `ko` 요청서는 동의가 있어도 번역·다시 번역 안 함 / `ko`면 글이 있어도 번역 동의 없이 201)
+- 다음 할 일: 대시보드 "번역 필요 없음" 표시 + 상담 폼 번역 동의 칸 (`frontend-ko-no-translate`)
+- B에게 요청: `agent/translate.py` 변경 확인
+- 막힌 것·질문: 없음
+### 2026-11-30 · backend-A-migration-dup · Claude (main에 0014 마이그레이션이 두 개)
+- 한 일: main에서 `20261126_0014_notification_reminder.py`(revision 0014) 삭제 — 0015로 이름을 바꾼 리마인드 마이그레이션이 #150 병합(ee66b85 "충돌은 둘 다 남김")으로 되살아나 head가 `0014`·`0018` 두 개였음 → `alembic upgrade head` 실패, main에서 `test_migrations.py` 2개 에러. 내용은 `0015_notification_reminder.py`와 번호만 다르고 같음. 공용 DB는 이미 0018이라 DB 작업 없음
+- 같은 일이 다시 생기지 않게 테스트 1개: 파일마다 revision 번호를 읽어 겹치면 파일 이름과 함께 실패 + head 1개 확인 (중복 파일을 되돌리면 실패하는 것 확인)
+- 브랜치: `backend`에는 이 파일이 없어서(main에만 있음) **origin/main 위에서** 만듦 → `backend`로 PR하면 main의 44개 커밋도 같이 들어감 (backend는 main보다 뒤, 앞선 커밋 없음)
+- 바뀐 계약: 없음 · 마이그레이션: 파일 삭제만 (DB 변경 없음)
+- 테스트: 백엔드·AI 593개 통과 (새 1개)
+- 다음 할 일: 상담 언어에서 한국어 빼기 (`docs/코드-점검-2026-11-30.md` 순서 2)
+- B에게 요청: 없음
+- 막힌 것·질문: 병합 충돌을 "둘 다 남김"으로 풀 때 `backend/alembic/versions/`는 따로 확인
+
+### 2026-11-27 · backend-A-translate-retry · Claude (번역 실패는 다시 시도)
+- 한 일: **B 파일 `agent/translate.py`·`booking/router_tenant.py`·`booking/schemas.py` 수정 (사용자 지시)** — `translate()`가 실패·빈 답이면 0.6초 뒤 한 번 더. `retry_missing()`: 최근 30일 요청서 글·방문 전 질문·병원 답장·사후관리 글 중 번역이 빠지고 동의가 있는 것을 다시 번역. 직원 `POST /tenant/translations/retry`(최대 10), 정리 `/internal/translations`(최대 50, GitHub Actions 1시간마다 — reminders.yml에 한 단계). 병원 예약 응답에 `translation_allowed` → 대시보드가 "동의 없음"과 "번역 실패(다시 시도)"를 나눠 보임
+- 바뀐 계약: contracts 변경 이력 1줄
+- 테스트: 백엔드 338개 통과 (새 4개: 그 자리 재시도·두 번 실패·나중에 다시 번역(동의 있는 것만)·정리 작업 비밀값)
+- 다음 할 일: 대시보드 표시 (`frontend-translate-retry`)
+- B에게 요청: 확인
+- 막힌 것·질문: 없음
+### 2026-11-27 · backend-A-views-daily · Claude (홈 방문자 일별 카드)
+- 한 일: **B 파일 `booking/analytics.py`·`router_tenant.py` 수정 (사용자 지시)** — `series`에 `daily=true`(하루 = 한 점, 최대 62일, 넘으면 422). 홈 "방문자 수 — 이번 달 vs 지난 기간 (일별)" 카드가 예시값 대신 이 값
+- 테스트: 백엔드 335개 통과 (새 1개)
+- 다음 할 일: 없음
+### 2026-11-27 · backend-A-paid · Claude (요청부터 결제까지 확인)
+- 한 일: **B 파일 `booking/models.py`·`service.py`·`schemas.py`·`router_tenant.py` 수정 (사용자 지시)** — 상태 `paid` + `visited → paid` 병원 행동(금액·수단 필수), `paid_amount`·`paid_method` 칸(마이그레이션 0018, 상태 CHECK 2곳 다시 만듦). 알림 상태 `paid`, 사후관리·챗봇 예약 요약은 `paid`도 방문 완료로 봄. 단계별 시연 스크립트 `backend/scripts/seed_flow_demo.py` (가상 환자 6명: 대기·시간 제안·확정·방문 완료·결제 확인 2, `--remove`로만 지움, SQLite로 두 번 돌려 같은 결과 확인)
+- 바뀐 계약: contracts 2절·변경 이력, 결정 38
+- 테스트: 백엔드 343개 통과 (새 9개: 결제 확인 흐름·알림, visited에서만, 금액·수단 검증, 다른 행동에 금액 X, API·목록)
+- 다음 할 일: 공용 DB 0018 적용(사용자 확인 후) → 시연 스크립트 실행, 대시보드 "진료·결제 확인" 탭·환자 화면 연결 (`frontend-paid`)
+- B에게 요청: 상태 흐름 변경 확인
+- 막힌 것·질문: 환자 금액 확인·이의 제기·영수증 파일은 아직 없음
+
 ### 2026-11-27 · backend-A-page-views · Claude (요청 1번: 방문자 수 = 상세 페이지 조회)
 - 한 일: 새 모듈 `modules/pageview` (`page_events` 테이블, 마이그레이션 0017 — 0016 다음이라 `backend-A-staff-realtime` 위에 만들고 `backend-A-analytics-series`를 합침). `POST /hospitals/page-views` 로그인 없이, 같은 병원·방문자·한국 날짜는 한 줄. **B 파일 `booking/analytics.py` 수정 (사용자 지시)** — `summary`·`series`의 `views` = 기간 안 줄 수(날마다 다른 방문자 수의 합), 지난 기간도
 - 바뀐 계약: contracts 변경 이력 1줄, 결정 37

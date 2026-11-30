@@ -1,7 +1,7 @@
 // 상담·예약 "예약 캘린더" (운영 후 모드). 옛 /dashboard/legacy 주 단위 캘린더를 월 단위로, 새 디자인으로
 // - 환자 예약(DB): GET /tenant/booking-requests?status=… → 대기는 환자 희망 1순위 시간, 나머지는 확정 시간에 표시
 // - 날짜를 누르면 팝업: 그날 예약 목록 + DB 예약 처리(확정·시간 제안·거절·방문 완료·미방문, POST /tenant/booking-requests/{id}/{action})
-//   + 수기 예약 추가·수정·삭제 (manualBookings.ts, 지금은 이 브라우저에만 저장)
+//   + 수기 예약 추가·수정·삭제 (manualBookings.ts → /tenant/manual-bookings, 병원별 서버 저장 11/30)
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { readStaffToken } from '../../../features/staff/staffSession';
 import {
@@ -91,7 +91,7 @@ export default function BookingCalendar({ rev = 0, onExpired, onChanged }: { rev
         </div>
       </header>
       <p className="cal-legend">
-        {['pending', 'proposed', 'confirmed', 'visited', 'no_show'].map((s) => <span key={s}><i className={`ev-dot st-${s}`} />{ST[s]}</span>)}
+        {['pending', 'proposed', 'confirmed', 'visited', 'paid', 'no_show'].map((s) => <span key={s}><i className={`ev-dot st-${s}`} />{ST[s]}</span>)}
         <span><i className="ev-dot st-manual" />수기 예약</span>
         <span className="cal-hint">{state === 'error' ? '서버에서 불러오지 못했어요' : state === 'loading' ? '불러오는 중…' : '날짜를 누르면 예약 추가·처리'}</span>
       </p>
@@ -138,7 +138,7 @@ export default function BookingCalendar({ rev = 0, onExpired, onChanged }: { rev
         </div>
       </aside>
       </div>
-      <p className="mini">대기는 환자 희망 1순위 시간, 나머지는 확정 시간 기준 · 수기 예약은 지금은 이 브라우저에만 저장돼요 (백엔드 연결 전)</p>
+      <p className="mini">대기는 환자 희망 1순위 시간, 나머지는 확정 시간 기준 · 수기 예약은 병원 계정에 저장돼 다른 직원·기기에서도 보여요</p>
 
       {day && (
         <DayDialog day={day} events={byDay.get(day) ?? []} onClose={() => setDay(null)} onExpired={onExpired} refresh={refresh} />
@@ -217,7 +217,7 @@ function DayDialog({ day, events, onClose, onExpired, refresh }: {
                 {panel?.ev?.key === ev.key && (
                   ev.kind === 'manual'
                     ? <ManualForm day={day} initial={ev.m} busy={busy} onCancel={() => setPanel(null)}
-                        onSave={(m) => run(() => saveManual(m), '수기 예약을 고쳤어요 (이 브라우저에 저장)')}
+                        onSave={(m) => run(() => saveManual(m), '수기 예약을 고쳤어요')}
                         onDelete={() => run(() => removeManual(ev.m.id), '수기 예약을 지웠어요')} />
                     : <ActionForm req={ev.req} mode={panel.mode as ActionMode} day={day} busy={busy} onCancel={() => setPanel(null)} act={act} />
                 )}
@@ -228,7 +228,7 @@ function DayDialog({ day, events, onClose, onExpired, refresh }: {
 
         {panel?.mode === 'manual' && !panel.ev ? (
           <ManualForm day={day} busy={busy} onCancel={() => setPanel(null)}
-            onSave={(m) => run(() => saveManual(m), '수기 예약을 추가했어요 (이 브라우저에 저장)')} />
+            onSave={(m) => run(() => saveManual(m), '수기 예약을 추가했어요')} />
         ) : (
           <button type="button" className="btn day-add" disabled={busy} onClick={() => { setErr(''); setToast(''); setPanel({ mode: 'manual' }); }}>+ 수기 예약 추가</button>
         )}
@@ -269,7 +269,7 @@ function ManualForm({ day, initial, busy, onCancel, onSave, onDelete }: {
         <label><span>진료 항목</span><input value={treatment} onChange={(e) => setTreatment(e.target.value)} placeholder="예: 레이저 토닝" maxLength={30} /></label>
         <label className="span2"><span>메모</span><input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="예: 전화 접수, 통역 필요" maxLength={80} /></label>
       </div>
-      <p className="mini">이 브라우저에만 저장돼요. 실명·연락처·건강정보는 넣지 마세요</p>
+      <p className="mini">병원 계정에 저장돼요. 실명·연락처·건강정보는 넣지 마세요 (이니셜·호칭으로)</p>
       {err && <p className="dlg-err">{err}</p>}
       <div className="day-acts">
         {onDelete && <button type="button" className="btn-ghost is-danger" onClick={onDelete} disabled={busy}>삭제</button>}
