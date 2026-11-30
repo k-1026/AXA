@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from modules.consent.schemas import ConsentIn
@@ -54,6 +56,7 @@ class StaffSignupRequest(BaseModel):
     hospital_id: int
     registration_no: str = Field(pattern=r"^M-\d{4}-\d{2}-\d{2}-\d{4,6}$")  # 외국인환자 유치의료기관 등록번호
     consents: list[ConsentIn] = Field(default_factory=list, max_length=4)  # terms·privacy 필수
+    plan: Literal["basic", "premium"] | None = None  # 희망 등급 (관리자가 승인할 때 참고, 11/30)
 
 
 class StaffLoginRequest(BaseModel):

@@ -40,6 +40,10 @@
 .hd .select { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--text-muted); }
 .hd .select select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 
+/* 입점 승인 상태 안내 (관리자 페이지, 11/30) */
+.hd .status-banner { margin: 0; padding: 10px 24px; font-size: .9rem; font-weight: 600; background: var(--example-soft); color: var(--example); border-bottom: 1px solid var(--border); }
+.hd .status-banner.status-rejected, .hd .status-banner.status-suspended { background: #fde8e0; color: var(--bad); }
+
 .hd .tabs { display: flex; gap: 4px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
 .hd .tabs a { padding: 12px 14px; color: var(--text-muted); text-decoration: none; font-weight: 600; border-bottom: 3px solid transparent; white-space: nowrap; }
 .hd .tabs a.is-active { color: var(--accent); border-bottom-color: var(--accent); }

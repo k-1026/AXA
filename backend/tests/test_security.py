@@ -135,11 +135,17 @@ def test_wrong_secret_is_401(app_client):
 def test_unknown_role_is_401(app_client):
     future = datetime.now(timezone.utc) + timedelta(minutes=5)
     token = jwt.encode(
-        {"sub": "x", "role": "admin", "exp": future},
+        {"sub": "x", "role": "superuser", "exp": future},
         "test-secret-not-for-real-use-0123456789abcdef",
         algorithm="HS256",
     )
     assert app_client.get("/patient-only", headers=auth(token)).status_code == 401
+
+
+def test_admin_token_cannot_use_patient_api(app_client):
+    # 관리자 역할(11/30)은 알려진 역할이지만 환자 API는 403
+    token = create_access_token("admin", "admin")
+    assert app_client.get("/patient-only", headers=auth(token)).status_code == 403
 
 
 def test_short_secret_rejected(monkeypatch):

@@ -26,10 +26,12 @@ import { BookingsPage } from './pages/BookingsPage';
 import { AftercarePage } from './pages/AftercarePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RequireStaff } from './features/staff/RequireStaff';
+import { RequireAdmin } from './features/admin/RequireAdmin';
 
 // 병원 대시보드는 따로 떼어 불러옴 (환자 화면에서는 대시보드 코드·CSS를 내려받지 않음)
 const AnalyticsApp = lazy(() => import('./dashboard/AnalyticsApp')); // 메인 대시보드 (/dashboard, 예전 /dashboard/analytics 통계 상세)
-const DashboardPage = lazy(() => import('./dashboard/DashboardPage')); // 옛 대시보드 보관 (/dashboard/legacy) — 기능을 새 화면으로 다 옮기면 삭제
+const DashboardPage = lazy(() => import('./dashboard/DashboardPage'));
+const AdminApp = lazy(() => import('./admin/AdminApp')); // 운영 관리자 페이지 (/admin, 11/30) — 병원 대시보드 화면 틀을 씀 // 옛 대시보드 보관 (/dashboard/legacy) — 기능을 새 화면으로 다 옮기면 삭제
 
 // 예전 주소 /dashboard/analytics#탭 → /dashboard#탭 (탭 해시 유지)
 function AnalyticsRedirect() {
@@ -50,6 +52,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="dashboard" element={<RequireStaff><Suspense fallback={null}><AnalyticsApp /></Suspense></RequireStaff>} />
           <Route path="dashboard/analytics" element={<AnalyticsRedirect />} />
           {/* 옛 대시보드(상담 답장·예약 확정·사후관리 채팅 등 백엔드 연결 기능) 보관용. 메뉴에는 없음, 주소로만 */}
+          {/* 관리자 페이지: 환자 사이트 헤더 없이 따로. 관리자 토큰 있을 때만 (환자 로그인 칸에 관리자 계정 → 자동 이동) */}
+          <Route path="admin" element={<RequireAdmin><Suspense fallback={null}><AdminApp /></Suspense></RequireAdmin>} />
           <Route path="dashboard/legacy" element={<RequireStaff><Suspense fallback={null}><DashboardPage /></Suspense></RequireStaff>} />
           <Route element={<Layout />}>
             <Route index element={<MainPage />} />

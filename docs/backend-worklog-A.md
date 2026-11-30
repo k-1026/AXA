@@ -17,6 +17,19 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-admin-page · Claude (관리자 페이지)
+- 한 일: 운영 관리자 페이지 백엔드 + 화면(`/admin`). 구성안 `docs/admin/관리자페이지-구성안.md`
+  - 관리자 로그인: 환자 로그인(`/auth/patient/login`)에 `.env`의 `ADMIN_EMAIL`·`ADMIN_PASSWORD_HASH`(argon2, `backend/scripts/make_admin_hash.py`) → 관리자 토큰(role=admin, 8시간). 관리자 이메일은 환자 가입 불가
+  - 리비전 `0020`: `tenants` status(pending/approved/rejected/suspended, 기존 approved)·reject_reason·reviewed_at·plan·requested_plan·premium_start/end·premium_paid, `staff_users.last_login_at`, 새 표 `site_visits`·`admin_logs` (RLS)
+  - 직원 가입 → **승인 대기**(requests_enabled False). 관리자 승인하면 열림. `/tenant/me`에 status·reject_reason·plan·premium_end 추가 (대시보드 안내 띠)
+  - `modules/admin`: `/admin/summary`·`/admin/tenants`(그 달 정산: 결제 확인 진료비 × 13%/8%, 회원비, 종별 상한, 확인할 것 표시)·approve·reject·PATCH·settlement·logs·memo
+  - `POST /site-visits` (오늘 접속자, page_events와 같은 규칙)
+- 바뀐 계약: contracts 3절 토큰에 관리자 역할 · tenant 상태(새 가입은 pending) → 8절 변경 이력
+- 테스트: 백엔드 전체 370개 통과 (새 `test_admin.py` 15개, `test_auth_staff`·`test_security` 새 규칙으로 고침)
+- 다음 할 일: Supabase에 0020 적용(A) · 운영 `.env`에 관리자 계정
+- B에게 요청: `tenant` 모델·`/tenant/me` 응답에 칸 추가함(관리자 페이지 요청) — 확인 부탁. 승인 전 병원은 `requests_enabled=False`라 기존 요청 차단 규칙 그대로 씀
+- 막힌 것·질문: 수수료는 계산·표시만(결제·청구 X). 등급을 바꾸면 그 달 수수료는 바뀐 요율로 다시 계산됨 (결제 시점 등급은 저장 안 함)
+
 ### 2026-11-30 · backend-A-cleanup-1130 · Claude (코드 점검 9번 작은 정리)
 - 한 일: **공통 파일 `backend/AGENTS.md` 6절 수정** — "결제·건당 수수료·…·추천 기능 X"가 결정 38(`paid`)·요금안 v4(요율 수수료)·조건 맞춤 제안과 안 맞아서 "환자 결제 처리·정액 건당 수수료·순위·"추천"·후기·이벤트 할인가 X + 되는 것(결제 확인·요율 수수료·조건 맞춤 제안)"으로. **B 파일 `booking/service.py`** — 처리 전 요청 수를 행을 다 가져와 세던 것을 `select(func.count())`로 (동작 같음)
 - 바뀐 계약: 없음 · 공통 파일 변경 → **B 승인 필요**
