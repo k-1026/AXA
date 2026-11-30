@@ -11,7 +11,9 @@ const TAGS = ['kind', 'explain', 'interpreter', 'wait', 'price', 'facility', 'af
 export function SatisfactionForm({ serverId, done: sentBefore }: { serverId: string; done: boolean }) {
   const { t } = useTranslation();
   const { token } = useAuth();
-  const [done, setDone] = useState(sentBefore);
+  // 보냈는지는 서버 값(sentBefore) 또는 여기서 방금 보낸 것 — 복사해 두지 않음 (11/30 최종 검토: 나중에 서버가 보냈음으로 바뀌어도 버튼이 다시 보였음)
+  const [sentHere, setSentHere] = useState(false);
+  const done = sentBefore || sentHere;
   const [open, setOpen] = useState(false);
   const [score, setScore] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
@@ -40,9 +42,9 @@ export function SatisfactionForm({ serverId, done: sentBefore }: { serverId: str
     setError(false);
     try {
       await rateVisit(token, serverId, score, tags);
-      setDone(true);
+      setSentHere(true);
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'satisfaction.exists') setDone(true); // 다른 기기에서 이미 보냄
+      if (e instanceof ApiError && e.code === 'satisfaction.exists') setSentHere(true); // 다른 기기에서 이미 보냄
       else setError(true);
     } finally {
       setBusy(false);
