@@ -53,6 +53,8 @@
     "guide": "가이드북"
   },
   "map": {
+    "aftercareOnly": "사후관리",
+    "aftercareHint": "방문 뒤 그 병원 의료진과 메시지를 주고받을 수 있는 병원만 보여요",
     "title": "대구 병원 지도",
     "count": "{{count}}곳 표시",
     "loading": "병원 데이터를 불러오는 중…",
@@ -75,6 +77,7 @@
     "notReady": "데이터 준비 중"
   },
   "popup": {
+    "aftercare": "사후관리",
     "partner": "입점 병원",
     "premium": "프리미엄",
     "premiumTip": "메디대구가 선별한 프리미엄 병원입니다",
@@ -137,6 +140,7 @@
     "holiday": "공휴일"
   },
   "hospital": {
+    "aftercareNote": "방문 뒤 사후관리 메뉴에서 이 병원 의료진과 메시지를 주고받을 수 있어요.",
     "homepage": "홈페이지",
     "instagram": "인스타그램",
     "email": "이메일",

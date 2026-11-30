@@ -18,6 +18,8 @@
     "guide": "ガイドブック"
   },
   "map": {
+    "aftercareOnly": "アフターケア",
+    "aftercareHint": "来院後にその病院の医療スタッフとメッセージをやり取りできる病院だけを表示します",
     "title": "大邱の病院マップ",
     "count": "{{count}}件を表示中",
     "loading": "病院データを読み込んでいます…",
@@ -40,6 +42,7 @@
     "notReady": "データ準備中"
   },
   "popup": {
+    "aftercare": "アフターケア",
     "partner": "提携病院",
     "premium": "プレミアム",
     "premiumTip": "メディ大邱が選んだプレミアム病院です",
@@ -100,6 +103,7 @@
     "holiday": "祝日"
   },
   "hospital": {
+    "aftercareNote": "来院後、アフターケアからこの病院の医療スタッフとメッセージをやり取りできます。",
     "homepage": "ウェブサイト",
     "instagram": "Instagram",
     "email": "メール",

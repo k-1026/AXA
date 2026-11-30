@@ -53,6 +53,8 @@
     "guide": "使用指南"
   },
   "map": {
+    "aftercareOnly": "術後關懷",
+    "aftercareHint": "只顯示就診後可與該醫院醫護人員互傳訊息的醫院",
     "title": "大邱醫院地圖",
     "count": "顯示 {{count}} 家",
     "loading": "正在載入醫院資料…",
@@ -75,6 +77,7 @@
     "notReady": "資料準備中"
   },
   "popup": {
+    "aftercare": "術後關懷",
     "partner": "入駐醫院",
     "premium": "高級",
     "premiumTip": "MediDaegu 精選的高級醫院",
@@ -137,6 +140,7 @@
     "holiday": "國定假日"
   },
   "hospital": {
+    "aftercareNote": "就診後，可在術後關懷中與該醫院醫護人員互傳訊息。",
     "homepage": "官網",
     "instagram": "Instagram",
     "email": "電子郵件",

@@ -69,6 +69,13 @@ export function HospitalDetailPage() {
               <li key={d}>{t(`dept.${d}`)}</li>
             ))}
           </ul>
+          {/* 사후관리 지원 병원: 방문 완료 뒤 사후관리에서 이 병원 의료진과 대화 */}
+          {h.aftercare && (
+            <p className="detail-aftercare">
+              <span className="popup-badge is-aftercare">{t('popup.aftercare')}</span>
+              {t('hospital.aftercareNote')}
+            </p>
+          )}
           {resident ? (
             <p className="residency-blocked">
               {t('residency.eligibilityNote')} <Link to="/mypage">{t('residency.editLink')}</Link>

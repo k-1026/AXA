@@ -53,6 +53,8 @@
     "guide": "Sổ tay hướng dẫn"
   },
   "map": {
+    "aftercareOnly": "Chăm sóc sau",
+    "aftercareHint": "Chỉ hiện các phòng khám có thể nhắn tin với đội ngũ y tế sau khi khám",
     "title": "Bản đồ bệnh viện Daegu",
     "count": "Đang hiển thị {{count}} cơ sở",
     "loading": "Đang tải dữ liệu bệnh viện…",
@@ -75,6 +77,7 @@
     "notReady": "Đang chuẩn bị dữ liệu"
   },
   "popup": {
+    "aftercare": "Chăm sóc sau",
     "partner": "Đối tác MediDaegu",
     "premium": "Premium",
     "premiumTip": "Bệnh viện premium do MediDaegu tuyển chọn",
@@ -137,6 +140,7 @@
     "holiday": "Ngày lễ"
   },
   "hospital": {
+    "aftercareNote": "Sau khi khám, bạn có thể nhắn tin với đội ngũ y tế của phòng khám này trong mục Chăm sóc sau.",
     "homepage": "Trang web",
     "instagram": "Instagram",
     "email": "Email",

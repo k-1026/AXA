@@ -1,5 +1,5 @@
 {
-  "_note": "시연용 가상 병원 목록 (실제 병원 아님). DB 적재 backend/scripts/seed_demo_shared.py, 환자 웹 목록 apps/web-platform/scripts/build-hospitals.mjs, 챗봇 조건 맞춤 제안·예약(backend/src/modules/chatbot/hospitals.py)이 이 파일 하나를 같이 읽음. 이름·주소·전화·진료시간·응대 언어 모두 지어낸 값 (결정 31)",
+  "_note": "시연용 가상 병원 목록 (실제 병원 아님). DB 적재 backend/scripts/seed_demo_shared.py, 환자 웹 목록 apps/web-platform/scripts/build-hospitals.mjs, 챗봇 조건 맞춤 제안·예약(backend/src/modules/chatbot/hospitals.py)이 이 파일 하나를 같이 읽음. 이름·주소·전화·진료시간·응대 언어 모두 지어낸 값 (결정 31). aftercare = 사후관리 지원(DB tenants.aftercare_enabled, 웹 지도 사후관리 표시)",
   "hospitals": [
     {
       "id": 9001,
@@ -53,7 +53,8 @@
         "en",
         "zh"
       ],
-      "ai_translation_chat": true
+      "ai_translation_chat": true,
+      "aftercare": true
     },
     {
       "id": 9002,
@@ -105,7 +106,8 @@
       "staff_languages": [
         "en"
       ],
-      "ai_translation_chat": true
+      "ai_translation_chat": true,
+      "aftercare": true
     },
     {
       "id": 9003,
@@ -159,7 +161,8 @@
         "zh",
         "vi"
       ],
-      "ai_translation_chat": true
+      "ai_translation_chat": true,
+      "aftercare": true
     },
     {
       "id": 9004,
@@ -206,7 +209,8 @@
         "en",
         "vi"
       ],
-      "ai_translation_chat": true
+      "ai_translation_chat": true,
+      "aftercare": true
     }
   ]
 }

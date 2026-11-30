@@ -53,6 +53,8 @@
     "guide": "Guidebook"
   },
   "map": {
+    "aftercareOnly": "Aftercare",
+    "aftercareHint": "Show only clinics where you can message the medical team after your visit",
     "title": "Daegu hospital map",
     "count": "Showing {{count}}",
     "loading": "Loading hospital data…",
@@ -75,6 +77,7 @@
     "notReady": "Data coming soon"
   },
   "popup": {
+    "aftercare": "Aftercare",
     "partner": "MediDaegu partner",
     "premium": "Premium",
     "premiumTip": "A premium hospital selected by MediDaegu",
@@ -137,6 +140,7 @@
     "holiday": "Holidays"
   },
   "hospital": {
+    "aftercareNote": "After your visit, you can message this clinic's medical team from Aftercare.",
     "homepage": "Website",
     "instagram": "Instagram",
     "email": "Email",

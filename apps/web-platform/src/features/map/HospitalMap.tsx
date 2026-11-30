@@ -8,7 +8,7 @@ import { DEPARTMENT_COLORS } from '../hospital/filters';
 import { useHospitalName } from '../hospital/name';
 import type { DepartmentKey, Hospital } from '../hospital/types';
 import { HospitalAddress } from '../hospital/HospitalAddress';
-import { membershipOf, type Membership } from '../hospital/membership';
+import { hasAftercare, membershipOf, type Membership } from '../hospital/membership';
 
 const DAEGU_CENTER: [number, number] = [35.8714, 128.6014];
 const DAEGU_ZOOM = 12;
@@ -97,6 +97,7 @@ export function HospitalMap({ hospitals, fetchedAt, selectedDept, focus = null }
         {membership && (
           <p className="popup-badges">
             <span className="popup-badge">{t('popup.partner')}</span>
+            {hasAftercare(h) && <span className="popup-badge is-aftercare">{t('popup.aftercare')}</span>}
             {membership === 'premium' && (
               // 설명은 평소에 숨기고 커서를 대거나 키보드로 초점을 줄 때만
               <span className="popup-badge is-premium" tabIndex={0} aria-describedby={`premium-tip-${h.id}`}>

@@ -103,13 +103,13 @@ def seed_hospital(db: Session, demo: dict, now: datetime) -> Hospital:
     return h
 
 
-def seed_tenant(db: Session, h: Hospital, now: datetime) -> Tenant:
+def seed_tenant(db: Session, h: Hospital, now: datetime, aftercare: bool = True) -> Tenant:
     t = db.scalar(select(Tenant).where(Tenant.hospital_id == h.id))
     if t is None:
         t = Tenant(hospital_id=h.id, display_name=h.name_ko, registration_no=f"DEMO-{h.id}", joined_at=now - timedelta(days=100))
         db.add(t)
     t.requests_enabled = True
-    t.aftercare_enabled = True
+    t.aftercare_enabled = aftercare  # 예시 병원 파일의 aftercare (웹 지도 사후관리 표시와 같은 값)
     db.flush()
     return t
 
@@ -215,7 +215,7 @@ def main() -> None:
         tenants = {}
         for demo in demos:
             h = seed_hospital(db, demo, now)
-            tenants[h.id] = seed_tenant(db, h, now)
+            tenants[h.id] = seed_tenant(db, h, now, aftercare=bool(demo.get("aftercare", True)))
             if pw := seed_staff(db, tenants[h.id], args.reset_passwords, staff_email(h.id)):
                 new_pw[staff_email(h.id)] = pw
         p, patient_pw = seed_patient(db, args.reset_passwords, now)
