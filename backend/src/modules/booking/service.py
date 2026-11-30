@@ -271,6 +271,10 @@ def staff_act(
         req.paid_amount, req.paid_method = amount, method
     if action == "propose" and slot is not None:
         _check_open(db, req.hospital_id, slot)
+    if action == "confirm" and slot is not None and req.status == "pending" and _utc(slot) not in _held_slots(req):
+        # 확정은 환자가 고른 희망 시간 중 하나만 (다른 시간은 "다른 시간 제안"으로, 11/30 검증 — 전에는 아무 시각·지난 시각도 확정됨)
+        raise AppError(422, "validation", "확정은 환자가 고른 희망 시간 중에서만 할 수 있습니다",
+                       {"errors": [{"loc": ["slot"], "type": "not_preferred"}]})
     if action in ("confirm", "propose") and req.patient_id is not None:
         # 병원이 정하려는 시간이 그 환자의 다른 확정 예약과 1시간 이내면 다른 시간을 고르게 함
         when = slot or req.confirmed_slot or next(iter(_held_slots(req)), None)
