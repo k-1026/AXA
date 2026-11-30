@@ -216,6 +216,8 @@ class _Seeder:
         self.now = datetime.combine(today, time(17), KST)  # 이 시각 뒤의 일은 만들지 않음
         self.rng = random.Random(SEED)
         self.rng2 = random.Random(SEED + 1)  # B·C 묶음 기록용 (기존 숫자를 바꾸지 않게)
+        self.visits: list[tuple[BookingRequest, datetime]] = []  # 병원별 방문 완료 (요청서, 방문 끝난 시각)
+        self.rated: dict = {}  # 요청서 id → 만족도 낸 시각 (병원별)
         self.n = 0
         self.counts: Counter[str] = Counter()
 
@@ -351,12 +353,33 @@ class _Seeder:
     def satisfaction(self, req: BookingRequest, path: list) -> None:
         """방문 완료 뒤 약 40%가 만족도 (별점 + 칩 0~3개, 4~5점은 좋았던 점·1~3점은 아쉬운 점)."""
         rng2 = self.rng2
+        done = next(p[1] for p in path if p[0] == "visited")
+        self.visits.append((req, done))
         if rng2.random() >= 0.4:
             return
-        done = next(p[1] for p in path if p[0] == "visited")
         at = done + timedelta(hours=rng2.randint(6, 96))
         if at > self.now:
             return
+        self._rate(req, at)
+
+    def top_up_satisfaction(self) -> None:
+        """이번 달 만족도가 3건 안 되면 최근 3주 안 방문 중 아직 안 낸 건에 이번 달 날짜로 채움 (11/30 최종 검토 —
+        시연 직전(12/3~4)에 다시 넣으면 '이번 달'이 며칠뿐이라 만족도 카드가 "집계 전"이었음). 방문 6시간 뒤 ~ 지금 1시간 전"""
+        month_start = datetime.combine(self.today.replace(day=1), time(0), KST)
+        have = sum(1 for at in self.rated.values() if at >= month_start)
+        for req, done in sorted(self.visits, key=lambda x: x[1], reverse=True):
+            if have >= 3:
+                return
+            if req.id in self.rated or done < month_start - timedelta(days=21):
+                continue
+            lo, hi = max(done + timedelta(hours=6), month_start + timedelta(hours=2)), self.now - timedelta(hours=1)
+            if lo >= hi:
+                continue
+            self._rate(req, lo + (hi - lo) * self.rng2.uniform(0, 1))
+            have += 1
+
+    def _rate(self, req: BookingRequest, at: datetime) -> None:
+        rng2 = self.rng2
         score = _pick(rng2, SAT_SCORES)
         menu = SAT_GOOD if score >= 4 else SAT_BAD
         tags: list[str] = []
@@ -365,6 +388,7 @@ class _Seeder:
             if tag not in tags:
                 tags.append(tag)
         self.db.add(Satisfaction(request_id=req.id, score=score, tags=tags, created_at=at.astimezone(timezone.utc)))
+        self.rated[req.id] = at
         self.counts["satisfaction"] += 1
 
     def aftercare(self, t: Tenant, req: BookingRequest, lang: str, week: Week, staff_id) -> None:
@@ -440,8 +464,10 @@ class _Seeder:
         created.sort()
         recent = [i for i, (c, _) in enumerate(created) if c > self.now - timedelta(days=3)][-OPEN_MAX:]
         open_kind = dict(zip(recent, ("proposed", "pending")))  # 가장 최근 = 확인 대기
+        self.visits, self.rated = [], {}
         for i, (c, mi) in enumerate(created):
             self.request(t, week, menu, c, staff_id, mi, open_kind.get(i))
+        self.top_up_satisfaction()
         self.page_views(hid, menu)
         for n, (code, name) in enumerate(PROMO):  # 홍보 링크 (저장만 — 방문·요청서 경로는 그대로 direct)
             db.add(PromoLink(tenant_id=t.id, name=name, code=f"dm{hid}{code}",

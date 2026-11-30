@@ -148,3 +148,17 @@ def test_new_records_use_known_codes(seed, db):
     now = datetime(2026, 11, 30, 8, tzinfo=timezone.utc)  # 17시 KST
     assert all(x.created_at.replace(tzinfo=timezone.utc) <= now for x in sats)
     assert all(q.created_at.replace(tzinfo=timezone.utc) <= now for q in db.scalars(select(BookingQuestion)))
+
+
+@pytest.mark.parametrize("run_day", [date(2026, 12, 3), date(2026, 12, 4)])
+def test_demo_day_cards_not_empty(seed, db, run_day):
+    # 12/4 시연 직전에 다시 넣어도 '이번 달' 만족도·버튼 카드가 "집계 전"이 아니게 (11/30 최종 검토 — 12/4엔 9001 만족도 0건이었음)
+    from modules.booking import analytics
+
+    _demo(db)
+    seed.build(db, run_day, (9001, 9002))
+    t = db.scalar(select(Tenant).where(Tenant.hospital_id == 9001))
+    start = run_day.replace(day=1)
+    sat = analytics.aftercare(db, t.id, start, run_day)["satisfaction"]
+    assert sat["n"] >= 3 and sat["avg"] is not None, sat
+    assert analytics.inflow(db, t.id, start, run_day)["buttons"] is not None
