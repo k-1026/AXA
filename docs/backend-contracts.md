@@ -30,6 +30,9 @@
 | `proposed` | 병원이 다른 시간 제안 | 병원 직원 — 제안 시간은 그 병원 진료시간 안(휴진일·진료 전후·점심이면 422 `validation`, `loc: ["slot"]`; 진료시간 데이터 없으면 막지 않음, 결정 33) |
 | `cancelled` | 환자 취소 | 환자 (`pending`·`proposed`에서만) |
 | `expired` | 희망 날짜가 모두 지남 | 시스템 |
+| `visited` | 방문 완료 | 병원 직원 (`confirmed`에서) |
+| `no_show` | 미방문 | 병원 직원 (`confirmed`에서) |
+| `paid` | **결제 확인** (11/27, 결정 38) | 병원 직원 (`visited`에서만) — `POST /tenant/booking-requests/{id}/paid` 본문 `{"amount": 원(부가세 제외, 1 이상), "method": card·cash·transfer·other}` 둘 다 필수(없으면 422 `validation`), 다른 행동에 `amount`·`method` → 422. 응답·목록에 `paid_amount`·`paid_method`. 환자에게 상태 알림. 사후관리는 `visited`·`paid` 둘 다 열림 |
 
 - 미정: 환자가 `proposed`를 거절하면? (`backend-decisions.md`에 결정되면 여기 반영)
 - **거절 사유** (`POST /tenant/booking-requests/{id}/reject` 본문 `{"reason": …}`, 선택): `fully_booked`(예약 마감) · `not_offered`(하지 않는 진료) · `needs_consult`(대면 상담 필요) · `other`(기타). `booking_events.reason`에 코드로 저장(마이그레이션 없음), 환자 화면 문장은 프론트 i18n. 목록에 없는 코드 → 422 `validation`, 거절이 아닌 행동에 `reason` → 422
@@ -98,6 +101,7 @@
 | `consent.service.require(db, patient_id, kinds: list[str], request_id=None)` | A | A·B | 없으면 `consent.required` |
 | `consent.service.record(db, patient_id, kind, version, lang, request_id=None)` | A | A | → `ConsentOut` |
 | `notification.service.notify(db, patient_id, kind, request_id, status=None)` | A | B (상태 변경·답장, **commit 전**) | `kind` = status·reply·aftercare. commit하지 않음 → 부르는 쪽 commit에 같이 (결정 27) |
+| `notification.service.notify_staff(db, tenant_id, kind, request_id, status=None)` | A | B (요청 생성·환자 상태 변경) · A (질문·사후관리, **commit 전**) | `kind` = request·status·question·aftercare. commit하지 않음 (2026-11-27) |
 | `audit.service.log_action(db, tenant_id, actor, action, ref)` | B | A·B | 기록만 |
 | `hospital.service.get_basic(db, hospital_id)` | A | B (대시보드 병원 정보) | → `HospitalBasic`(`id`, `ykiho`, `name_ko`, `name_en`, `type_code`, `sggu`, `addr_ko`, `tel`, `is_registered_facility`, `is_demo`, `can_request`) / 없으면 `not_found` |
 | `hospital.service.require_requestable(db, hospital_id)` | A | A (요청서 제출 전) | → `HospitalBasic` / 미등록·영업 중 아님이면 403 `hospital.not_requestable` (`detail.reason` = `unregistered`/`not_operating`), 없으면 `not_found` |
@@ -194,9 +198,22 @@
 - Supabase: `notifications` RLS 정책 `notifications_own`(authenticated, `patient_id = auth.jwt()->>'sub'`), Realtime 발행 `supabase_realtime`에 추가 (마이그레이션 0010)
 - 탈퇴하면 같이 삭제 (FK CASCADE)
 
+**병원(직원) 쪽 실시간 알림** (2026-11-27, 대시보드가 새 요청을 바로 다시 불러오게)
+
+| 메서드·경로 | 하는 일 | 에러 |
+|---|---|---|
+| `POST /tenant/notifications/realtime-token` | **직원 로그인 필요**. `{url, token, expires_at}` — 1시간 토큰 (`sub` = 직원 id, `tenant_id` = 자기 병원, `role` = authenticated) | 401, 503 `realtime.unavailable` |
+
+- 표 `staff_notifications` (`tenant_id`, `kind` = request·status·question·aftercare, `request_id`, `status`) — 글·건강정보 없음. 마이그레이션 0016
+- 기록 시점 (모두 같은 commit, `notification.service.notify_staff()`): `booking.create_request`(request) · `booking._move` 중 **환자가 한 변경**(status: cancelled·confirmed) · `question.ask`(question) · `aftercare.patient_open`(aftercare)
+- Supabase: RLS 정책 `staff_notifications_own_tenant`(authenticated, `tenant_id = auth.jwt()->>'tenant_id'`), Realtime 발행에 추가. 병원이 지워지면 같이 삭제 (FK CASCADE)
+- 목록 API는 없음 (대시보드는 INSERT를 받으면 기존 목록 API를 다시 부름)
+
 ### 6-6. 환자 체류 형태 (A, `modules/patient/`, 결정 28)
 
-`ResidencyIn{country(ISO 2자리 거주국), alien_registration, domestic_residence, health_insurance}` — ① 외국인등록(G-1 제외) ② 국내거소신고 ③ 국민건강보험 가입자·피부양자. **하나라도 true거나 `country = KR`이면 `resident`**, 아니면 `short_term` (compliance 2-1)
+`ResidencyIn{country(ISO 2자리 거주국), nationality?(ISO 2자리 국적, 2026-11-27), alien_registration, domestic_residence, health_insurance}` — ① 외국인등록(G-1 제외) ② 국내거소신고 ③ 국민건강보험 가입자·피부양자. **하나라도 true거나 `country = KR`이거나 `nationality = KR`이면 `resident`**, 아니면 `short_term` (compliance 2-1, 결정 36). `nationality`는 판단에만 쓰고 저장하지 않음 (국적은 요청서에서만)
+
+- 예약 요청 본문 `nationality = KR`이면 계정 답과 상관없이 403 `residency.not_eligible` (`detail.reason = korean_nationality`). 챗봇 `prepare_booking_request`도 `not_available`
 
 | 메서드·경로 | 하는 일 | 에러 |
 |---|---|---|
@@ -239,6 +256,13 @@
 
 | 날짜 | 절 | 바뀐 것 | 누가 (A/B) | PR |
 |---|---|---|---|---|
+| 2026-11-27 | 6-2 | 번역 실패 다시 시도: 번역은 실패하면 그 자리에서 한 번 더, 그래도 빠진 글은 `POST /tenant/translations/retry`(직원, 최대 10개)·`/internal/translations`(1시간마다, 최대 50개)가 다시 번역 (최근 30일·동의 있는 것만). 병원 예약 응답에 `translation_allowed`(번역 동의 여부) 추가 | A가 B 파일 수정 (**사용자 지시**) | `backend-A-translate-retry` → `backend` |
+| 2026-11-27 | 6-2 | `GET /tenant/analytics/series`에 `daily=true` (하루 = 한 점, 최대 62일) — 홈 "방문자 수 일별" 카드 | A가 B 파일 수정 (**사용자 지시**) | `backend-A-views-daily` → `backend` |
+| 2026-11-27 | 2 | 상태 `paid`(결제 확인) 추가: `visited → paid`, `POST /tenant/booking-requests/{id}/paid {amount, method}`, 응답에 `paid_amount`·`paid_method`, 알림 상태 `paid`, 사후관리는 `paid`도 (결정 38, 마이그레이션 0018) | A가 B 파일 수정 (**사용자 지시**) | `backend-A-paid` → `backend` |
+| 2026-11-27 | 5·6-2 | 병원 상세 페이지 조회 기록 `POST /hospitals/page-views` (로그인 없이, `{hospital: ykiho, visitor_key, lang?}` → 204, 없는 병원 404) 신설, 대시보드 `summary`·`series`의 `views`를 채움(`suppressed`에서 뺌). 새 모듈 `modules/pageview`, 마이그레이션 0017 (결정 37) | A (**B 확인 필요** — `booking/analytics.py` 수정) | `backend-A-page-views` → `backend` (`backend-A-staff-realtime`·`backend-A-analytics-series` 다음) |
+| 2026-11-27 | 6-2 | 병원 대시보드 그래프용 `GET /tenant/analytics/series?from&to` 신설 (최대 12구간·366일, 구간마다 `now`·`prev`의 요청·확정·방문·취소율 = 그 구간 summary의 now와 같음). 기존 `summary`는 그대로 | A가 B 파일 수정 (**사용자 지시** — B 확인 필요) | `backend-A-analytics-series` → `backend` |
+| 2026-11-27 | 6-1·6-6·7 | 체류 형태에 `nationality?` 추가 — 한국 국적이면 `resident` (저장 안 함), 요청서 국적 KR은 403 `residency.not_eligible`(`korean_nationality`), 챗봇 초안도 막음 (결정 36, 칸 추가만, 마이그레이션 없음) | A | `backend-A-residency-nationality` → `backend` |
+| 2026-11-27 | 5·6-5 | 병원 실시간 알림: `POST /tenant/notifications/realtime-token`, 표 `staff_notifications`(0016), `notify_staff()`를 `booking.create_request`·`_move`(환자 변경)·`question.ask`·`aftercare.patient_open`에서 호출 (결정 35) | A·B (사용자가 둘 다 담당, booking 파일 수정 — **B 확인 필요**) | `backend-A-staff-realtime` → `backend` |
 | 2026-11-26 | 6·7 | 언어 코드에 `ja` 추가 (`patients`·`booking_requests`·`chat_sessions` CHECK, 마이그레이션 0014) · 챗봇 상세 `can_request_consultation` = 입점 병원만 | A·B (사용자가 둘 다 담당) | `backend-chatbot` → `backend` |
 | 2026-11-25 | 3·4 | 직원 가입은 가상 병원(`is_demo`)만, 실제 병원은 403 `auth.signup_closed` (설정 `STAFF_SIGNUP_REAL_HOSPITALS`로만 엶, 결정 34) | A (**B 확인 필요**) | `backend-A-contract-signup-closed` → `backend` |
 | 2026-11-24 | 2 | 병원 `proposed → confirm` 제거(제안 시간은 환자 수락만), 시간 제안은 진료시간 안만 (결정 33) | A가 B 파일 수정 (**사용자 지시** — B 확인 필요) | `backend-A-vercel-cron` → `backend` |

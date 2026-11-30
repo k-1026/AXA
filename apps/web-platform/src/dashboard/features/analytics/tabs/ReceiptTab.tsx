@@ -9,6 +9,8 @@ import { useTier } from '../membership';
 import { Expired, call, errText, kday, reqId, reqTitle, reqWho, todayKst, type DbReq } from '../bookingShared';
 import { useStaffExpired } from '../useStaffExpired';
 import { useAutoRefresh } from '../autoRefresh';
+import MonthlyRevenueChart from '../MonthlyRevenueChart';
+import { MONTHLY_REVENUE } from '../sample';
 
 const METHODS = { card: '카드', cash: '현금', transfer: '계좌이체', other: '기타' } as const;
 type Method = keyof typeof METHODS;
@@ -79,6 +81,11 @@ export default function ReceiptTab({ mode }: TabProps) {
           <div className="today-tile is-static"><span className="today-label">결제 확인 (전체)</span><span className="today-val">{rows ? `${stats.all}건` : '…'}</span><span className="today-go">환자 금액 확인·이의 제기는 다음 단계</span></div>
         </div>
       </section>
+
+      <Card title="월별 매출 추이" kind="example" wide>
+        <MonthlyRevenueChart rows={MONTHLY_REVENUE} rate={rate} monthlyFee={fee} />
+        <p className="mini">수수료 = 확인 완료 진료비 × {tierName} 요율 {pct}% · 예시 데이터 (월별 실제 값 연결은 다음 단계)</p>
+      </Card>
 
       <Card title={`방문 완료·결제 확인 — ${rows?.length ?? 0}건`} kind="live" wide>
         <div className="tbl-scroll">

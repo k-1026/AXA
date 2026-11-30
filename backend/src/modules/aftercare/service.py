@@ -45,7 +45,7 @@ def _openable(db: Session, patient_id: uuid.UUID, request_id: uuid.UUID) -> Book
     if req is None or req.patient_id != patient_id:
         raise _not_found()
     tenant = db.get(Tenant, req.tenant_id)
-    if req.status != "visited" or tenant is None or not tenant.aftercare_enabled:
+    if req.status not in ("visited", "paid") or tenant is None or not tenant.aftercare_enabled:  # 결제 확인 뒤에도 사후관리
         # 방문 전이거나 사후관리 미지원 병원 → 환자 화면에서는 "병원에 직접 연락" 안내
         raise AppError(409, "booking.invalid_transition", "사후관리 대화를 열 수 없습니다", {"status": req.status})
     return req
@@ -77,6 +77,7 @@ def patient_open(db: Session, patient_id: uuid.UUID, request_id: uuid.UUID, text
     # 병원 직원용 한국어 번역 (요청서 번역 동의가 있을 때만, 실패하면 원문만 — 결정 25)
     ko = translate.for_request(db, req.id, text, "ko", req.tenant_id)
     _add(db, thread, "patient", text, photo=photo, attachments=attachments, translated=ko)
+    notification.notify_staff(db, req.tenant_id, "aftercare", req.id)  # 병원 대시보드에 바로 (11/27)
     db.commit()
     db.refresh(thread)
     return thread
