@@ -70,21 +70,22 @@ export default function AftercareTab({ mode }: TabProps) {
           {openMsg && <p className="dlg-err card-wide" role="status">{openMsg}</p>}
           {/* 반복 키워드(1) | 사후관리 채팅(2) 한 줄 */}
           <div className="row-1-2">
-          <Card title="반복 키워드 (지난달 대비)" kind={preview ? 'example' : 'live'}>
+          <Card title="반복 키워드 (지난 기간 대비)" kind={preview ? 'example' : 'live'}>
             {!keywords ? <p className="mini">{ac.failed ? '서버에서 불러오지 못했어요' : '불러오는 중…'}</p> : keywords.length ? (
               <table className="tbl">
-                <thead><tr><th>키워드</th><th>이번 달</th><th>지난달</th></tr></thead>
+                <thead><tr><th>키워드</th><th>이번 달</th><th>지난 기간</th></tr></thead>
                 <tbody>
                   {keywords.map((k) => (
                     <tr key={k.name}><td>{k.name}</td><td className={k.now > k.prev ? 'is-bad' : undefined}>{k.now}</td><td>{k.prev}</td></tr>
                   ))}
                 </tbody>
               </table>
-            ) : <p className="mini">이번 달·지난달 태그가 붙은 문의가 없어요</p>}
+            ) : <p className="mini">이번 달·지난 기간 태그가 붙은 문의가 없어요</p>}
             <p className="note">
               {preview ? <>&lsquo;안내 부족&rsquo;과 &lsquo;비용 설명&rsquo;이 늘었어요 → 안내문에 미리 넣을 내용 확인</>
                 : rising.length ? `${rising.slice(0, 2).join('과 ')}이 늘었어요 → 안내문에 미리 넣을 내용 확인 · 직원이 붙인 태그 기준`
-                : '직원이 사후관리 대화에 붙인 태그 기준 (대화 시작한 달)'}
+                : '직원이 사후관리 대화에 붙인 태그 기준 (대화 시작일)'}
+              {!preview && ' · 지난 기간 = 이번 달 1일 앞 같은 일수'}
             </p>
           </Card>
           <AftercareChat rev={rev} onExpired={onExpired} onChanged={() => setRev((n) => n + 1)} />

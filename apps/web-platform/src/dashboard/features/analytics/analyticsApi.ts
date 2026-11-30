@@ -56,13 +56,13 @@ export const monthRange = () => {
   return `from=${to.slice(0, 8)}01&to=${to}`;
 };
 
-// path가 null이면 부르지 않음. 토큰 없는 미리보기(?preview=1)도 부르지 않음 → 카드가 예시값을 씀
+// path가 null이면 부르지 않음. 토큰이 없으면(미리보기 포함) 부르지 않음 → 카드가 예시값을 씀 (previewMode와 같은 규칙: 토큰이 있으면 실제 값)
 // 401이면 로그인 화면으로(다른 카드와 같음), 그 밖의 실패(404 포함 — 새 API가 없는 서버)는 failed
 export function useAnalytics<T>(path: string | null): { data: T | null; failed: boolean } {
   const onExpired = useStaffExpired();
   const [state, setState] = useState<{ data: T | null; failed: boolean }>({ data: null, failed: false });
   useEffect(() => {
-    if (!path || !readStaffToken() || isStaffPreview()) return;
+    if (!path || !readStaffToken()) return; // 미리보기 표시가 남은 탭에서 로그인해도 부름 (11/30 검토 — 전에는 '불러오는 중…'에서 멈춤)
     let alive = true;
     staffGet(path, { first: false })
       .then((r) => {
