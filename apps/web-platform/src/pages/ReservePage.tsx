@@ -8,6 +8,7 @@ import { useConsultThreads } from '../features/consult/useConsultThreads';
 import { BookingConsentFields, consentReady, emptyConsent, toExtra, useResidencyCheck, type ConsentState } from '../features/consult/BookingConsentFields';
 import { readSessionSetting, writeSessionSetting } from '../components/storage';
 import { useAuth } from '../components/auth';
+import type { AccountKey } from '../components/account';
 import { bookingErrorKey } from '../features/consult/bookingErrors';
 import { useHospitals } from '../features/hospital/useHospitals';
 import { PushToggle } from '../features/notifications/PushToggle';
@@ -23,12 +24,16 @@ const IS_PUBLIC_DEPLOY = typeof window !== 'undefined'
 
 // 다른 화면에 갔다 와도 고른 값 유지 (11/27): 병원별로 이 탭(sessionStorage)에만. 예약을 보내면 지움
 // 지난 날짜·이미 지난 시간·예약 안 되는 시간은 다시 채우지 않음 (아래 useEffect)
-type Draft = { month: string; date: string; time: string; dept: DepartmentKey | ''; treatment?: string; language: string; consent: ConsentState };
+// 동의 체크·체류 답은 저장하지 않음(국적만) — 제출하는 사람이 직접 체크해야 함. owner = 쓴 계정:
+// 손님이 고른 시간은 로그인한 뒤에도 이어지고, A가 쓴 것은 같은 탭의 다음 사람(B·손님)에게 보이지 않음 (11/30 검증 —
+// 전에는 A가 로그아웃한 뒤 B에게 A의 국적·동의 체크가 채워진 채로 제출할 수 있었음)
+type Draft = { month: string; date: string; time: string; dept: DepartmentKey | ''; treatment?: string; language: string;
+  nationality?: string; owner?: AccountKey };
 const draftKey = (id?: string) => `reserveDraft.${id ?? ''}`;
-function readDraft(id: string | undefined, today: string): Partial<Draft> {
+function readDraft(id: string | undefined, today: string, account: AccountKey): Partial<Draft> {
   try {
     const d = JSON.parse(readSessionSetting(draftKey(id)) ?? 'null') as Partial<Draft> | null;
-    if (!d) return {};
+    if (!d || (d.owner && d.owner !== 'guest' && d.owner !== account)) return {};
     if (d.date && d.date < today) return { ...d, month: undefined, date: '', time: '' };
     return d;
   } catch {
@@ -38,7 +43,13 @@ function readDraft(id: string | undefined, today: string): Partial<Draft> {
 
 // 병원 목록의 "예약하기": 달력에서 날짜 → 그날 예약 가능한 시간 → 예약 신청
 // 신청하면 그 병원 상담에 예약 요청(확인 대기)으로 남고, 확정은 병원이 한다
+// 계정이 바뀌면(이 화면에서 로그아웃 등) 폼을 새로 그림 — 앞 계정이 고른 값이 다음 계정 이름으로 저장되지 않게
 export function ReservePage() {
+  const { account } = useAuth();
+  return <ReserveForm key={account} />;
+}
+
+function ReserveForm() {
   const { t, i18n } = useTranslation();
   const { id } = useParams();
   const state = useHospitals();
@@ -46,7 +57,8 @@ export function ReservePage() {
   const consult = useConsultThreads();
   const today = todayKst();
   const nowTime = nowKstTime();
-  const [draft] = useState(() => readDraft(id, today));
+  const { account } = useAuth();
+  const [draft] = useState(() => readDraft(id, today, account));
   const [month, setMonth] = useState(draft.month ?? today.slice(0, 7)); // YYYY-MM
   const [date, setDate] = useState(draft.date ?? '');
   const [time, setTime] = useState(draft.time ?? '');
@@ -55,7 +67,7 @@ export function ReservePage() {
   const [treatment, setTreatment] = useState(draft.treatment ?? ''); // 관심 진료항목 (선택, 11/30)
   const [language, setLanguage] = useState(draft.language ?? '');
   const [done, setDone] = useState(false);
-  const [consent, setConsent] = useState<ConsentState>(() => ({ ...emptyConsent(), ...draft.consent }));
+  const [consent, setConsent] = useState<ConsentState>(() => ({ ...emptyConsent(), nationality: draft.nationality ?? '' }));
   const residency = useAuth().user?.residency;
   const checkResidency = useResidencyCheck();
   const [error, setError] = useState('');
@@ -74,8 +86,9 @@ export function ReservePage() {
 
   useEffect(() => {
     if (done) return;
-    writeSessionSetting(draftKey(id), JSON.stringify({ month, date, time, dept, treatment, language, consent } satisfies Draft));
-  }, [id, done, month, date, time, dept, treatment, language, consent]);
+    writeSessionSetting(draftKey(id), JSON.stringify({ month, date, time, dept, treatment, language, nationality: consent.nationality,
+      owner: account } satisfies Draft));
+  }, [id, done, month, date, time, dept, treatment, language, consent.nationality, account]);
 
   // 달력 칸: 월요일 시작, 앞쪽 빈칸 포함
   const cells = useMemo(() => {
