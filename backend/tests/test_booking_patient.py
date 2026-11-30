@@ -95,6 +95,27 @@ def test_예약_요청은_pending으로_만들어지고_동의가_요청서에_�
     assert kinds == {"privacy", "overseas_transfer"}
 
 
+def test_동의_기록이_실패하면_요청서도_병원_알림도_남지_않는다(client, db, monkeypatch):
+    # 요청서·동의·병원 알림은 한 번에 저장 (11/30). 전에는 요청서·병원 알림을 먼저 commit해서,
+    # 동의 기록이 실패하면 동의 없는 요청서가 병원 대시보드에 이미 보였음
+    from modules.booking.models import BookingEvent, BookingRequest
+    from modules.consent import service as consent_service
+    from modules.notification.models import StaffNotification
+
+    h, me = make_hospital(db), patient(client)
+
+    def boom(*a, **kw):
+        raise RuntimeError("동의 저장 실패")
+
+    monkeypatch.setattr(consent_service, "record", boom)
+    r = post(client, h, me)
+    assert (r.status_code, r.json()["code"]) == (500, "internal")  # 처리 못 한 예외 → 500 (core/errors.py)
+    db.expire_all()
+    assert db.query(BookingRequest).count() == 0
+    assert db.query(BookingEvent).count() == 0
+    assert db.query(StaffNotification).count() == 0
+
+
 def test_로그인_없이_요청하면_401(client, db):
     h = make_hospital(db)
     assert client.post(f"/api/v1/hospitals/{h.id}/booking-requests", json=body()).status_code == 401
@@ -138,6 +159,13 @@ def test_건강정보가_있으면_health_동의_필요(client, db):
 def test_메시지가_있으면_번역용_overseas_transfer_동의_필요(client, db):
     r = post(client, make_hospital(db), patient(client), message="hello")
     assert r.json()["detail"]["missing"] == ["overseas_transfer"]
+
+
+def test_상담_언어가_한국어면_글이_있어도_번역_동의는_필요_없음(client, db):
+    # 상담 언어 ko는 번역(해외 LLM)을 하지 않음 → overseas_transfer를 묻지 않음 (11/30 사용자 결정)
+    r = post(client, make_hospital(db), patient(client), lang="ko", message="다음 주 화요일 가능할까요?")
+    assert r.status_code == 201, r.json()
+    assert r.json()["lang"] == "ko"
 
 
 def test_국내_거주는_요청_불가_422(client, db):
