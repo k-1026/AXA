@@ -31,3 +31,24 @@ def test_classify(original, translated, expected):
 
 def test_topic_codes():
     assert TOPICS == ("interpreter", "payment", "location", "parking", "cost", "schedule", "preparation", "other")
+
+
+@pytest.mark.parametrize("original, expected", [
+    # 11/30 최종 검토: 복수형·일본어 표현·흔한 말을 놓치거나 잘못 잡던 것 (번역 없는 원문)
+    ("Do you have interpreters?", {"interpreter"}),
+    ("What are the prices?", {"cost"}),
+    ("Do you accept cards?", {"payment"}),
+    ("What are the fees?", {"cost"}),
+    ("Can I change my appointment?", {"schedule"}),
+    ("日本語は通じますか？", {"interpreter"}),
+    ("日本語対応はありますか", {"interpreter"}),
+    ("価格を教えてください", {"cost"}),
+    ("アクセスを教えてください", {"location"}),
+    ("施術前需要卸妝嗎？", {"preparation"}),
+    ("얼마나 걸려요?", {"other"}),  # 걸리는 시간 — 비용 아님
+    ("Đánh giá phòng khám thế nào?", {"other"}),  # đánh giá = 평가 — 비용 아님
+    ("Giá bao nhiêu?", {"cost"}),
+    ("비용이 얼마예요?", {"cost"}),
+])
+def test_classify_review_cases(original, expected):
+    assert classify(original, None) == expected
