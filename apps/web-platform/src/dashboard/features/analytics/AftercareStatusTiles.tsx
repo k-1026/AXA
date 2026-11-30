@@ -8,6 +8,7 @@ import { API_BASE } from '../../../components/api';
 import { isStaffPreview, readStaffToken } from '../../../features/staff/staffSession';
 import { fmt, goToCard } from './ui';
 import { AFTERCARE_FIRST_REPLY_MIN, SAMPLE_AFTERCARE_THREADS, SATISFACTION } from './sample';
+import { hm, monthRange, previewMode, useAnalytics, type AftercareRes } from './analyticsApi';
 
 // GET /tenant/aftercare 한 줄 (환자 목록에서 쓰는 것까지)
 export type AcThread = {
@@ -56,13 +57,19 @@ export default function AftercareStatusTiles({ onExpired, filter, onFilter, onLi
     return () => { alive = false; };
   }, [onExpired, onList]);
 
+  // 평균 첫 답변 = 이번 달 대화의 환자 첫 글 → 첫 병원 답 (진료시간 기준, GET /tenant/analytics/aftercare, 11/30). 만족도는 아직 예시
+  const ac = useAnalytics<AftercareRes>(`/tenant/analytics/aftercare?${monthRange()}`);
+  const preview = previewMode();
+  const fr = ac.data?.firstReply;
+  const firstVal = preview ? hm(AFTERCARE_FIRST_REPLY_MIN) : fr ? (fr.avgMin != null ? hm(fr.avgMin) : '집계 전') : ac.failed ? '—' : '…';
+  const firstGo = fr && fr.avgMin == null ? `답한 문의 ${fr.n}건 · 3건부터 보여요` : '사후관리 채팅으로 →';
   const v = (n: number | undefined) => (counts ? fmt(n ?? 0) : error ? '—' : '…');
   const tiles: { label: string; val: string; go: string; key?: AcFilter; alert?: boolean; example?: boolean; stars?: number }[] = [
     { key: 'fresh', label: '신규 문의', val: v(counts?.fresh), go: '새 대화 환자 보기 →' },
     { key: 'unanswered', label: '미답변', val: v(counts?.unanswered), go: counts ? (counts.unanswered ? `답하지 않은 환자 ${counts.unanswered}명 →` : '미답변 없음 →') : '불러오는 중…', alert: (counts?.unanswered ?? 0) > 0 },
     { key: 'working', label: '처리 중', val: v(counts?.working), go: '진행 중인 환자 보기 →' },
     { key: 'resolved', label: '해결 완료', val: v(counts?.resolved), go: '해결된 환자 보기 →' },
-    { label: '평균 첫 답변', val: `${Math.floor(AFTERCARE_FIRST_REPLY_MIN / 60)}시간 ${AFTERCARE_FIRST_REPLY_MIN % 60}분`, go: '사후관리 채팅으로 →', example: true },
+    { label: '평균 첫 답변', val: firstVal, go: firstGo, example: preview },
     { label: '만족도 (5점 만점)', val: `${SATISFACTION.score}`, go: `응답 ${SATISFACTION.responses}명 · 병원 내부용`, example: true, stars: SATISFACTION.score },
   ];
 

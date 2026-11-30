@@ -9,6 +9,8 @@ import ConsultChat from '../ConsultChat';
 import { useStaffExpired } from '../useStaffExpired';
 import { useAutoRefresh } from '../autoRefresh';
 import { DEPT_LABEL } from '../types';
+import { CANCEL_REASON, DAY_KO, REJECT } from '../bookingShared';
+import { hm as hmShort, monthRange, previewMode, useAnalytics, type BookingRes } from '../analyticsApi';
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 const FAQ_TEMPLATE = [
@@ -30,6 +32,10 @@ export default function BookingTab({ data, mode, dept }: TabProps) {
   const [rev, setRev] = useState(0); // 캘린더·요청 목록·채팅 중 한 곳에서 처리하면 모두 다시 불러옴
   const changed = () => setRev((n) => n + 1);
   const live = rev + useAutoRefresh(); // + 30초마다·탭으로 돌아올 때 (환자가 보낸 새 요청이 바로 보이게)
+  // 첫 답변·취소/거절 사유·희망 요일: 이번 달 실제 값 (GET /tenant/analytics/booking, 11/30). 미리보기는 예시값
+  const preview = previewMode();
+  const bk = useAnalytics<BookingRes>(operating ? `/tenant/analytics/booking?${monthRange()}` : null);
+  const waiting = <p className="mini">{bk.failed ? '서버에서 불러오지 못했어요' : '불러오는 중…'}</p>;
 
   return (
     <div className="grid">
@@ -63,19 +69,25 @@ export default function BookingTab({ data, mode, dept }: TabProps) {
 
       {operating ? (
         <>
-          <Card title="첫 답변 소요 시간" kind="example">
-            <p className="big">{hm(FIRST_REPLY.medianMin)}<small> 중앙값</small></p>
-            <p className="mini">지난달 {hm(FIRST_REPLY.prevMedianMin)} · 1시간 안에 답한 상담 {FIRST_REPLY.within1h}% · 상담 시간 밖 문의 {FIRST_REPLY.outsideHours}%</p>
-            <p className="note">상담 가능 시간 기준으로 계산 (시간 밖 문의는 다음 상담 시작부터)</p>
-          </Card>
-          <Card title="예약 취소·변경 사유" kind="example">
-            <BarList items={CANCEL_REASONS} />
-            <p className="mini">변경을 2번 이상 요청한 예약 {REPEAT_CHANGES}건</p>
-          </Card>
-          <Card title="희망 요일과 확정률" kind="example">
-            <BarList items={PREFERRED_DAYS.map((d) => ({ ...d, n: d.req }))} label={(d) => `${d.req}건 · 확정 ${Math.round((d.ok / d.req) * 100)}%`} />
-            <p className="note">토요일에 신청이 몰리는데 확정률이 낮아요 → 토요일 예약 칸을 늘릴지 검토</p>
-          </Card>
+          {preview ? (
+            <>
+              <Card title="첫 답변 소요 시간" kind="example">
+                <p className="big">{hm(FIRST_REPLY.medianMin)}<small> 중앙값</small></p>
+                <p className="mini">지난달 {hm(FIRST_REPLY.prevMedianMin)} · 1시간 안에 답한 상담 {FIRST_REPLY.within1h}% · 상담 시간 밖 문의 {FIRST_REPLY.outsideHours}%</p>
+                <p className="note">상담 가능 시간 기준으로 계산 (시간 밖 문의는 다음 상담 시작부터)</p>
+              </Card>
+              <Card title="예약 취소·변경 사유" kind="example">
+                <BarList items={CANCEL_REASONS} />
+                <p className="mini">변경을 2번 이상 요청한 예약 {REPEAT_CHANGES}건</p>
+              </Card>
+              <Card title="희망 요일과 확정률" kind="example">
+                <BarList items={PREFERRED_DAYS.map((d) => ({ ...d, n: d.req }))} label={(d) => `${d.req}건 · 확정 ${Math.round((d.ok / d.req) * 100)}%`} />
+                <p className="note">토요일에 신청이 몰리는데 확정률이 낮아요 → 토요일 예약 칸을 늘릴지 검토</p>
+              </Card>
+            </>
+          ) : (
+            <BookingInsights res={bk.data} waiting={waiting} />
+          )}
         </>
       ) : (
         <>
@@ -122,5 +134,53 @@ export default function BookingTab({ data, mode, dept }: TabProps) {
         </>
       )}
     </div>
+  );
+}
+
+// 상담·예약 탭 실제 집계 카드 3개 (이번 달, 11/30). 카드 제목은 그대로 — 예약 현황 타일이 제목으로 카드를 찾아감 (goToCard)
+function BookingInsights({ res, waiting }: { res: BookingRes | null; waiting: JSX.Element }) {
+  const fr = res?.firstReply;
+  const pctOk = (d: { req: number; ok: number }) => (d.req ? Math.round((d.ok / d.req) * 100) : 0);
+  const top = res?.preferredDays.reduce((a, b) => (b.req > a.req ? b : a), res.preferredDays[0]);
+  return (
+    <>
+      <Card title="첫 답변 소요 시간" kind="live">
+        {!fr ? waiting : (
+          <>
+            <p className="big">{fr.medianMin != null ? hmShort(fr.medianMin) : '집계 전'}<small> 중앙값</small></p>
+            <p className="mini">
+              지난 기간 {fr.prevMedianMin != null ? hmShort(fr.prevMedianMin) : '—'} · 1시간 안에 답한 상담 {fr.within1h ?? '—'}%
+              {' · '}진료시간 밖 문의 {fr.outsideHours ?? '—'}% · 답한 요청 {fr.n}건
+            </p>
+            <p className="note">이번 달 · 요청 → 첫 답장이나 확정·거절 등 첫 처리까지, 병원 진료시간(점심 제외) 기준 · 3건부터 보여요</p>
+          </>
+        )}
+      </Card>
+      <Card title="예약 취소·변경 사유" kind="live">
+        {!res ? waiting : (
+          <>
+            {res.cancelReasons.length
+              ? <BarList items={res.cancelReasons.map((r) => ({ name: CANCEL_REASON[r.reason] ?? r.reason, n: r.n }))} />
+              : <p className="mini">이번 달 환자 취소가 없어요</p>}
+            {res.rejectReasons.length > 0 && (
+              <>
+                <p className="mini">병원 거절 사유</p>
+                <BarList items={res.rejectReasons.map((r) => ({ name: REJECT[r.reason] ?? '사유 없음', n: r.n }))} />
+              </>
+            )}
+            <p className="mini">병원이 시간을 2번 이상 다시 제안한 예약 {res.repeatChanges}건</p>
+          </>
+        )}
+      </Card>
+      <Card title="희망 요일과 확정률" kind="live">
+        {!res ? waiting : (
+          <>
+            <BarList items={res.preferredDays.map((d) => ({ ...d, name: DAY_KO[d.day] ?? d.day, n: d.req }))}
+              label={(d) => `${d.req}건 · 확정 ${pctOk(d)}%`} />
+            {top && top.req > 0 && <p className="note">{DAY_KO[top.day]}요일 희망이 가장 많아요 (확정 {pctOk(top)}%) · 첫 희망 일시 기준</p>}
+          </>
+        )}
+      </Card>
+    </>
   );
 }

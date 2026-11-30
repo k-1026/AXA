@@ -44,6 +44,12 @@ export type ShareRes = {
   suppressed: string[];
 };
 
+// 로그인 없는 미리보기(개발 서버 ?preview=1): 카드는 예시값(sample.ts) + "예시" 배지 그대로
+export const previewMode = () => !readStaffToken() && isStaffPreview();
+
+// 분 → "2시간 40분" (1시간 미만은 "40분")
+export const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}시간 ${min % 60}분` : `${min}분`);
+
 // 이번 달 1일 ~ 오늘 (한국 날짜) 쿼리
 export const monthRange = () => {
   const to = todayKst();
