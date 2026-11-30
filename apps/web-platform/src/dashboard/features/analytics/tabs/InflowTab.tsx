@@ -1,16 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { TabProps } from './props';
 import { BarList, Card, Locked, fmt, masked } from '../ui';
 import { BUTTONS, CHANNELS, LANGUAGES, PRE_VISIT_QUESTIONS, SAMPLE_DISTRICT, TREATMENTS } from '../sample';
 import { DEPT_LABEL } from '../types';
-import { LANG, TRT } from '../bookingShared';
+import { BUTTON, LANG, TOPIC, TRT } from '../bookingShared';
 import { monthRange, previewMode, useAnalytics, type InflowRes } from '../analyticsApi';
+import { loadHospitalProfile, type HospitalProfile } from '../hospitalProfile';
+import { readStaffToken } from '../../../../features/staff/staffSession';
+import { LANGUAGES as SITE_LANGUAGES } from '../../../../i18n';
+import { PROMO_ERR, promoUrl, usePromoLinks } from '../promoLinks';
+import { useStaffExpired } from '../useStaffExpired';
 
 const CHANNEL_PRESETS = ['인스타그램', '블로그', '유치업체', '샤오홍슈', '카카오톡 채널'];
 
 export default function InflowTab({ data, mode, dept }: TabProps) {
   const operating = mode === 'operating';
-  const [links, setLinks] = useState<string[]>(['인스타그램']);
+  const [links, setLinks] = useState<string[]>(['인스타그램']); // 미리보기(예시)용
+  // 홍보 링크: 서버 저장 (11/30 B·C 묶음 — 저장만, 링크별 방문 집계는 추후)
+  const promo = usePromoLinks(useStaffExpired());
+  const [promoName, setPromoName] = useState('');
+  const [promoMsg, setPromoMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const p = data.patients;
   const deptName = DEPT_LABEL[dept];
   const deptRow = dept === 'internal' ? '내과통합' : dept === 'dermatology' ? '피부과' : '안과';
@@ -18,35 +27,97 @@ export default function InflowTab({ data, mode, dept }: TabProps) {
   const preview = previewMode();
   const inflow = useAnalytics<InflowRes>(operating && !preview ? `/tenant/analytics/inflow?${monthRange()}` : null);
   const waiting = <p className="mini">{inflow.failed ? '서버에서 불러오지 못했어요' : '불러오는 중…'}</p>;
+  // 우리 병원 페이지 미리보기: 로그인한 병원의 이름·구·대표사진 (11/30 — 전에는 로그인해도 "예시 ○○의원 · 수성구"). 미리보기 모드는 예시 그대로
+  const [profile, setProfile] = useState<HospitalProfile | null>(null);
+  useEffect(() => {
+    if (preview) return;
+    let alive = true;
+    loadHospitalProfile(readStaffToken()).then((p) => { if (alive) setProfile(p); });
+    return () => { alive = false; };
+  }, [preview]);
+  const photo = profile?.hospital?.photo;
+  const promoRun = async (fn: () => Promise<void>, ok: string) => {
+    try {
+      await fn();
+      setPromoMsg({ ok: true, text: ok });
+    } catch (e) {
+      const code = e instanceof Error ? e.message : '';
+      setPromoMsg({ ok: false, text: PROMO_ERR[code] ?? '저장하지 못했어요' });
+    }
+  };
+  const addPromo = (name: string) => promoRun(async () => { await promo.create(name.trim()); setPromoName(''); }, `'${name.trim()}' 링크를 만들었어요`);
+  const copyPromo = (url: string) => {
+    navigator.clipboard?.writeText(url).then(() => setPromoMsg({ ok: true, text: '주소를 복사했어요' }), () => setPromoMsg({ ok: false, text: '복사하지 못했어요. 주소를 직접 선택해 주세요' }));
+  };
+  const activeNames = (promo.list ?? []).filter((l) => !l.disabled_at).map((l) => l.name);
+  const district = profile ? profile.district : SAMPLE_DISTRICT;
 
   return (
     <div className="grid">
       <Card title="환자에게 보이는 우리 병원 페이지" kind="setup">
         <div className="preview">
-          <div className="preview-photo">대표사진 없음</div>
+          <div className="preview-photo">{photo ? <img src={photo} alt="" /> : '대표사진 없음'}</div>
           <div>
-            <b>예시 {deptName}의원</b>
-            <span className="mini">대구 {SAMPLE_DISTRICT} · {deptName}</span>
+            <b>{profile ? profile.name : `예시 ${deptName}의원`}</b>
+            <span className="mini">대구{district ? ` ${district}` : ''} · {deptName}</span>
             <div className="preview-langs">
-              {['한국어', 'English', '简体中文', '繁體中文', 'Tiếng Việt'].map((l) => <span key={l}>{l}</span>)}
+              {SITE_LANGUAGES.map((l) => <span key={l.code}>{l.label}</span>)}
             </div>
           </div>
         </div>
-        <p className="note">5개 언어로 같은 형식이 보여요. 병원 소개·가격 안내를 채우면 여기에 반영돼요</p>
+        <p className="note">{SITE_LANGUAGES.length}개 언어로 같은 형식이 보여요. 병원 소개·가격 안내를 채우면 여기에 반영돼요</p>
       </Card>
 
       <Card title="채널별 홍보 링크" kind="setup">
-        <ul className="links">
-          {links.map((l) => (
-            <li key={l}><span>{l}</span><code>/hospitals/example?ch={encodeURIComponent(l)}</code></li>
-          ))}
-        </ul>
-        <div className="chips">
-          {CHANNEL_PRESETS.filter((c) => !links.includes(c)).map((c) => (
-            <button type="button" key={c} className="chip-btn" onClick={() => setLinks([...links, c])}>+ {c}</button>
-          ))}
-        </div>
-        <p className="note">링크마다 들어온 방문·상담·예약이 따로 집계돼요 (유입 경로)</p>
+        {preview ? (
+          <>
+            <ul className="links">
+              {links.map((l) => (
+                <li key={l}><span>{l}</span><code>/hospitals/example?ch={encodeURIComponent(l)}</code></li>
+              ))}
+            </ul>
+            <div className="chips">
+              {CHANNEL_PRESETS.filter((c) => !links.includes(c)).map((c) => (
+                <button type="button" key={c} className="chip-btn" onClick={() => setLinks([...links, c])}>+ {c}</button>
+              ))}
+            </div>
+          </>
+        ) : !promo.list ? (
+          <p className="mini">{promo.failed ? '서버에서 불러오지 못했어요' : '불러오는 중…'}</p>
+        ) : (
+          <>
+            {promo.list.length ? (
+              <ul className="links">
+                {promo.list.map((l) => {
+                  const url = promoUrl(profile?.hospital?.id, l.code);
+                  return (
+                    <li key={l.id} className={l.disabled_at ? 'is-off' : undefined}>
+                      <span>{l.name}{l.disabled_at && <small> · 꺼짐</small>}</span>
+                      <code>{url}</code>
+                      {!l.disabled_at && (
+                        <span className="link-actions">
+                          <button type="button" className="chip-btn" onClick={() => copyPromo(url)}>복사</button>
+                          <button type="button" className="chip-btn" onClick={() => promoRun(() => promo.disable(l.id), `'${l.name}' 링크를 껐어요`)}>끄기</button>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : <p className="mini">아직 만든 링크가 없어요. 아래에서 채널을 골라 만들어 보세요</p>}
+            <div className="chips">
+              {CHANNEL_PRESETS.filter((c) => !activeNames.includes(c)).map((c) => (
+                <button type="button" key={c} className="chip-btn" onClick={() => addPromo(c)}>+ {c}</button>
+              ))}
+            </div>
+            <form className="link-new" onSubmit={(e) => { e.preventDefault(); if (promoName.trim()) addPromo(promoName); }}>
+              <input value={promoName} maxLength={30} placeholder="직접 이름 붙이기 (예: 유치업체 B)" onChange={(e) => setPromoName(e.target.value)} />
+              <button type="submit" className="chip-btn" disabled={!promoName.trim()}>만들기</button>
+            </form>
+            {promoMsg && <p className={promoMsg.ok ? 'mini' : 'mini is-bad'} role="status">{promoMsg.text}</p>}
+          </>
+        )}
+        <p className="note">링크를 저장해 두고 채널에 붙여 쓰세요. 링크별 방문·상담·예약 집계는 다음 단계예요</p>
       </Card>
 
       {operating ? (
@@ -99,21 +170,49 @@ export default function InflowTab({ data, mode, dept }: TabProps) {
               </Card>
               <Card title="진료항목별 조회 → 상담" kind="live">
                 {!inflow.data ? waiting : inflow.data.treatments.length ? (
-                  <BarList items={inflow.data.treatments.map((t) => ({ name: TRT[t.treatment] ?? t.treatment, n: t.consults }))}
-                    label={(t) => `상담 ${fmt(t.n)}`} />
-                ) : <p className="mini">이번 달 상담 요청이 아직 없어요</p>}
-                <p className="note">이번 달 상담 수 · 상세페이지 진료항목 조회 수는 집계 전 (조회 기록을 모으면 채워져요)</p>
+                  <BarList items={inflow.data.treatments.map((t) => ({ name: TRT[t.treatment] ?? t.treatment, n: t.views ?? t.consults, views: t.views, consults: t.consults }))}
+                    label={(t) => (t.views == null ? `상담 ${fmt(t.consults)}` : `관심 ${fmt(t.views)} · 상담 ${fmt(t.consults)}`)} />
+                ) : <p className="mini">이번 달 관심·상담이 아직 없어요</p>}
+                <p className="note">
+                  이번 달 · 관심 = 상담·예약 폼에서 진료항목을 고른 수 · 상담 = 그 항목으로 온 요청
+                  {inflow.data?.suppressed.includes('treatments.views') && ' · 관심 수는 상세페이지 방문 30회부터 보여요'}
+                </p>
               </Card>
             </>
           )}
-          <Card title="상세페이지에서 누른 버튼" kind="example">
-            <BarList items={BUTTONS} />
-          </Card>
-          <Card title="자주 묻는 방문 전 질문" kind="example">
-            <ul className="qs">
-              {PRE_VISIT_QUESTIONS.map((q) => <li key={q.name}><b>{q.name}</b> <span>{q.n}건</span><em>→ {q.fix}</em></li>)}
-            </ul>
-          </Card>
+          {preview ? (
+            <>
+              <Card title="상세페이지에서 누른 버튼" kind="example">
+                <BarList items={BUTTONS} />
+              </Card>
+              <Card title="자주 묻는 방문 전 질문" kind="example">
+                <ul className="qs">
+                  {PRE_VISIT_QUESTIONS.map((q) => <li key={q.name}><b>{q.name}</b> <span>{q.n}건</span><em>→ {q.fix}</em></li>)}
+                </ul>
+              </Card>
+            </>
+          ) : (
+            <>
+              <Card title="상세페이지에서 누른 버튼" kind="live">
+                {!inflow.data ? waiting : inflow.data.buttons == null ? (
+                  <p className="mini">집계 전 · 이번 달 상세페이지 방문 30회부터 보여요</p>
+                ) : inflow.data.buttons.length ? (
+                  <BarList items={inflow.data.buttons.map((b) => ({ name: BUTTON[b.target] ?? b.target, n: b.n }))} />
+                ) : <p className="mini">이번 달 누른 버튼이 아직 없어요</p>}
+                <p className="note">이번 달 · 같은 방문자가 같은 날 같은 버튼을 여러 번 눌러도 1번</p>
+              </Card>
+              <Card title="자주 묻는 방문 전 질문" kind="live">
+                {!inflow.data ? waiting : inflow.data.preVisitTopics.length ? (
+                  <ul className="qs">
+                    {inflow.data.preVisitTopics.map((q) => (
+                      <li key={q.topic}><b>{TOPIC[q.topic]?.name ?? q.topic}</b> <span>{fmt(q.n)}건</span><em>→ {TOPIC[q.topic]?.fix ?? ''}</em></li>
+                    ))}
+                  </ul>
+                ) : <p className="mini">이번 달 방문 전 질문이 아직 없어요</p>}
+                <p className="note">이번 달 · 질문 글을 주제별로 자동 분류 (한 글에 주제가 여럿이면 모두 셈)</p>
+              </Card>
+            </>
+          )}
         </>
       ) : (
         <>

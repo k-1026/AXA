@@ -13,6 +13,8 @@ import { useHospitals } from '../features/hospital/useHospitals';
 import { PushToggle } from '../features/notifications/PushToggle';
 import { hospitalNames, useHospitalName } from '../features/hospital/name';
 import { addDays, DAYS_AHEAD, isBookable, slotsFor } from '../features/reserve/availability';
+import { recordEvent } from '../features/hospital/pageView';
+import { treatmentsFor } from '../features/hospital/treatments';
 import type { DepartmentKey } from '../features/hospital/types';
 
 // 공개 URL로 배포된 화면인지 (localhost·127.0.0.1이 아니면 공개 배포로 봄) — "예시 일정 · 실제 예약 아님" 문구용
@@ -21,7 +23,7 @@ const IS_PUBLIC_DEPLOY = typeof window !== 'undefined'
 
 // 다른 화면에 갔다 와도 고른 값 유지 (11/27): 병원별로 이 탭(sessionStorage)에만. 예약을 보내면 지움
 // 지난 날짜·이미 지난 시간·예약 안 되는 시간은 다시 채우지 않음 (아래 useEffect)
-type Draft = { month: string; date: string; time: string; dept: DepartmentKey | ''; language: string; consent: ConsentState };
+type Draft = { month: string; date: string; time: string; dept: DepartmentKey | ''; treatment?: string; language: string; consent: ConsentState };
 const draftKey = (id?: string) => `reserveDraft.${id ?? ''}`;
 function readDraft(id: string | undefined, today: string): Partial<Draft> {
   try {
@@ -50,6 +52,7 @@ export function ReservePage() {
   const [time, setTime] = useState(draft.time ?? '');
   // 진료과·상담 언어는 환자가 직접 고름 (전에는 병원 첫 진료과·화면 언어로 그냥 보냄 → 한국어 화면이면 상담 언어 ko, 11/26)
   const [dept, setDept] = useState<DepartmentKey | ''>(draft.dept ?? '');
+  const [treatment, setTreatment] = useState(draft.treatment ?? ''); // 관심 진료항목 (선택, 11/30)
   const [language, setLanguage] = useState(draft.language ?? '');
   const [done, setDone] = useState(false);
   const [consent, setConsent] = useState<ConsentState>(() => ({ ...emptyConsent(), ...draft.consent }));
@@ -71,8 +74,8 @@ export function ReservePage() {
 
   useEffect(() => {
     if (done) return;
-    writeSessionSetting(draftKey(id), JSON.stringify({ month, date, time, dept, language, consent } satisfies Draft));
-  }, [id, done, month, date, time, dept, language, consent]);
+    writeSessionSetting(draftKey(id), JSON.stringify({ month, date, time, dept, treatment, language, consent } satisfies Draft));
+  }, [id, done, month, date, time, dept, treatment, language, consent]);
 
   // 달력 칸: 월요일 시작, 앞쪽 빈칸 포함
   const cells = useMemo(() => {
@@ -122,6 +125,13 @@ export function ReservePage() {
 
   const member = consult.mode === 'member';
   const deptValue = dept || (h.depts.length === 1 ? h.depts[0] : ''); // 진료과가 하나뿐이면 그것
+  // 관심 진료항목: 고른 진료과의 목록 (목록 없는 진료과면 칸 숨김). 진료과를 바꿔 목록에 없으면 '선택 안 함'
+  const menu = deptValue ? treatmentsFor([deptValue]) : [];
+  const treatmentValue = menu.includes(treatment) ? treatment : '';
+  const pickTreatment = (v: string) => {
+    setTreatment(v);
+    if (v) recordEvent(h.id, 'interest', v, i18n.language); // 대시보드 "진료항목별 관심 → 상담"
+  };
   // 예약 버튼: 진료과·상담 언어를 고르고, 회원이면 국적·단기 방문·전달 동의까지 해야 눌림
   const canSubmit = !!date && !!time && !!deptValue && !!language
     && (!member || (residency !== 'resident' && consentReady(consent, false, residency)));
@@ -136,7 +146,7 @@ export function ReservePage() {
       await consult.requestBookingFor(
         { hospitalId: h.id, name: hospitalNames(h), dept: deptValue, district: h.district, photo: h.photo },
         { date, time, language },
-        member ? toExtra(consent, false) : undefined,
+        member ? { ...toExtra(consent, false), treatment: treatmentValue || undefined } : undefined,
       );
       writeSessionSetting(draftKey(id), null);
       setDone(true);
@@ -240,6 +250,15 @@ export function ReservePage() {
                     {h.depts.map((d) => <option key={d} value={d}>{t(`dept.${d}`)}</option>)}
                   </select>
                 </label>
+                {menu.length > 0 && (
+                  <label className="auth-field">
+                    <span>{t('booking.treatment')}</span>
+                    <select value={treatmentValue} onChange={(e) => pickTreatment(e.target.value)}>
+                      <option value="">{t('booking.treatmentNone')}</option>
+                      {menu.map((c) => <option key={c} value={c}>{t(`treatment.${c}`)}</option>)}
+                    </select>
+                  </label>
+                )}
                 <label className="auth-field">
                   <span>{t('reserve.language')}</span>
                   <select value={language} onChange={(e) => setLanguage(e.target.value)}>

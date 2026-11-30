@@ -20,6 +20,7 @@ interface ServerBooking {
   confirmed_slot: string | null;
   created_at: string;
   reject_reason?: RejectReason | null; // 거절 사유 코드 (contracts 6-1)
+  satisfaction_done?: boolean; // 방문 뒤 만족도를 냈는지만 (점수는 안 옴, 11/30)
 }
 
 interface HospitalRef {
@@ -30,6 +31,7 @@ interface HospitalRef {
 export interface BookingExtra {
   nationality: string; // ISO 2자리
   consents: { kind: 'privacy' | 'overseas_transfer'; version: string }[];
+  treatment?: string; // 관심 진료항목 코드 (선택, 11/30 B·C 묶음 — features/hospital/treatments.ts)
 }
 
 // 등록 병원 ykiho ↔ 백엔드 id (한 번만 불러 둠)
@@ -59,6 +61,7 @@ export function toLocal(s: ServerBooking): BookingRequest {
     status: s.status, // 방문 완료·미방문도 서버 상태 그대로 (결정 19)
     serverId: s.id,
     rejectReason: s.reject_reason ?? undefined,
+    satisfactionDone: s.satisfaction_done ?? false,
     bookingNo: s.status === 'confirmed' || s.status === 'visited' ? s.id.slice(0, 8).toUpperCase() : undefined,
   };
 }
@@ -90,6 +93,7 @@ export async function createBooking(
       contact_method: 'email',
       visa_needed: false,
       message: b.note || undefined,
+      treatment: extra.treatment || undefined,
       residency: 'short_term',
       consents: extra.consents,
     },
@@ -98,6 +102,10 @@ export async function createBooking(
 }
 
 export const listMine = (token: string) => api<ServerBooking[]>('/me/booking-requests', { token });
+
+// 방문 뒤 만족도 (11/30): 별점 1~5 + 칩(선택). 1번만 — 두 번째는 409 satisfaction.exists
+export const rateVisit = (token: string, id: string, score: number, tags: string[]) =>
+  api<ServerBooking>(`/me/booking-requests/${id}/satisfaction`, { method: 'POST', token, body: { score, tags } });
 
 // 상담 화면에서 보낸 글 = 그 병원 예약 요청에 붙는 방문 전 질문 (결정 32) → 병원 대시보드 상담 채팅에 바로 보임
 export const askQuestion = (token: string, serverId: string, text: string) =>

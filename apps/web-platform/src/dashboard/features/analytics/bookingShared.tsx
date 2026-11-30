@@ -30,6 +30,23 @@ export const TRT: Record<string, string> = {
 export const CANCEL_REASON: Record<string, string> = {
   schedule: '일정 변경', cost: '비용', interpreter: '통역', transport: '교통', other_hospital: '다른 병원 선택', other: '기타', none: '미응답',
 };
+// 11/30 B·C 묶음 라벨: 상세 버튼 · 방문 전 질문 주제(+ 개선 제안) · 만족도 칩
+export const BUTTON: Record<string, string> = {
+  reserve: '예약하기', consult: '상담하기', call: '전화', homepage: '홈페이지', instagram: '인스타그램', email: '이메일',
+};
+export const TOPIC: Record<string, { name: string; fix: string }> = {
+  interpreter: { name: '통역·언어', fix: '상세페이지에 응대 가능 언어 표시' },
+  payment: { name: '결제 수단', fix: '카드·해외 결제 가능 여부 안내' },
+  location: { name: '위치·가는 길', fix: '지하철역 기준 길 안내 추가' },
+  parking: { name: '주차', fix: '주차 가능 여부·요금 안내' },
+  cost: { name: '예상 비용', fix: '항목별 가격 범위 등록' },
+  schedule: { name: '시간·예약 변경', fix: '변경·지각 규칙 미리 안내' },
+  preparation: { name: '방문 전 준비', fix: '시술 전 준비사항 안내문 추가' },
+  other: { name: '기타', fix: '자주 오는 질문은 FAQ로' },
+};
+export const SAT_TAG: Record<string, string> = {
+  kind: '친절', explain: '설명', interpreter: '통역·소통', wait: '대기 시간', price: '비용 안내', facility: '시설·청결', aftercare: '사후관리',
+};
 export const DAY_KO: Record<string, string> = { mon: '월', tue: '화', wed: '수', thu: '목', fri: '금', sat: '토', sun: '일' };
 export const REJECT: Record<string, string> = { fully_booked: '예약이 마감됐어요', not_offered: '하지 않는 진료예요', needs_consult: '대면 상담이 먼저 필요해요', other: '기타' };
 export const ERR: Record<string, string> = {

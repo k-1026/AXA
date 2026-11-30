@@ -289,7 +289,17 @@
       "errDate": "請選擇今天或更早的就診日期。",
       "errNote": "請輸入您的經歷。",
       "auto": "來自預約",
-      "treatment": "診療"
+      "treatment": "診療",
+      "rate": "評價本次就診",
+      "rateTitle": "本次就診體驗如何？",
+      "rateStar": "{{n}}星",
+      "rateGood": "哪些方面滿意？",
+      "rateBad": "哪些方面需要改進？",
+      "rateOptional": "（選填）",
+      "ratePrivate": "僅傳送給醫院，不會公開。",
+      "rateSend": "送出",
+      "rateDone": "已送出評價",
+      "rateError": "送出失敗，請稍後再試。"
     }
   },
   "legal": {
@@ -649,7 +659,9 @@
       "sameDay": "您當天在這家醫院已有預約（申請）。如需改時間，請到預約管理修改。",
       "tooMany": "您有5個申請正在等待回覆。請等醫院回覆或取消不需要的申請後再試。"
     },
-    "choose": "請選擇"
+    "choose": "請選擇",
+    "treatment": "感興趣的項目（選填）",
+    "treatmentNone": "不選擇"
   },
   "staff": {
     "whoLabel": "帳號類型",
@@ -832,5 +844,25 @@
     "cta": "尋找醫院",
     "cta2": "問問聊天機器人",
     "closeTitle": "在大邱就醫，現在就開始吧"
+  },
+  "treatment": {
+    "laser_toning": "雷射淨膚",
+    "botox": "肉毒桿菌注射",
+    "filler": "玻尿酸填充",
+    "acne_scar": "痘疤治療",
+    "melasma": "肝斑治療",
+    "lasik": "LASIK·LASEK 近視手術",
+    "smile_lasik": "全飛秒（SMILE）",
+    "cataract": "白內障手術",
+    "dry_eye": "乾眼症治療"
+  },
+  "satTag": {
+    "kind": "服務態度",
+    "explain": "解說",
+    "interpreter": "翻譯與溝通",
+    "wait": "等候時間",
+    "price": "費用說明",
+    "facility": "設施與衛生",
+    "aftercare": "術後管理"
   }
 }
