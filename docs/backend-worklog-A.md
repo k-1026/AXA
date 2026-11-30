@@ -25,7 +25,9 @@
 - 바뀐 계약: contracts 6-2 변경 이력, 결정 42, `dashboard-integration.md` 3-1 표 상태
 - 테스트: 백엔드·AI 전체 통과 (새: `test_clinic_time.py` 7 · `test_analytics_tabs.py` 16 · `test_seed_dashboard_demo.py` 4). 각 테스트는 구현 전에 실패 확인
 - 공용 DB: **시연 데이터 넣음** (11/30, dry-run 숫자 확인 뒤) — 가상 환자 510명·요청 510(9001 275 · 9002 75 · 9003 78 · 9004 82)·결제 확인 327·취소 57·거절 68·답장 211·사후관리 84·방문 기록 2,409, 알림 0·KR/ko 0. 9001 월별 결제 금액 ₩234만(2025-12) → ₩1,497만(2026-11). 지우기: `--remove`
-- 다음 할 일: 화면 `frontend-dashboard-analytics`(origin/main 기준) 카드 9곳 연결
+- 추가 (11/30, 계획 밖): **B 파일 `aftercare/service.py` `tenant_list`** — 대화마다 DB를 2번씩 다시 불러(N+1) 시연 데이터로 대화 91개가 되자 `GET /tenant/aftercare`가 8~16초 → 메시지를 한 번에 불러 셈 (로컬 1.6~3.2초). 테스트 `test_aftercare_list_queries.py` (대화 6개에 조회 13번 → 2번, 고치기 전 실패 확인)
+- 화면 확인 (로컬 크롬, 9001 직원, 공용 DB): 카드 9곳이 SQL로 센 값과 같음 — 언어별(번체 57/27·영어 38/16·베트남어 17/7·간체 17/8·일본어 5 미만), 진료항목 33·26·25·22·21, 취소 미응답 11·일정 변경 3, 거절 22·12·12·6, 반복 변경 1, 11월 결제 22건 ₩14,970,000·월별 건수 12개월 일치. 새 API가 없는 서버(404)에서는 카드 9곳만 '서버에서 불러오지 못했어요'
+- 다음 할 일: 화면 브랜치 `frontend-dashboard-analytics` push (origin/frontend + main 합친 위)
 - B에게 요청: `analytics.py`·`router_tenant.py` 추가분 확인
 - 막힌 것·질문: `share`는 시연 데이터가 가상 병원에만 있어 우리 병원 비중이 수십 %로 나옴 (실제 DB 비율 그대로)
 
