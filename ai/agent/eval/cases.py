@@ -154,7 +154,8 @@ INTENT_CASES: list[IntentCase] = [
     # ---- 가격
     IntentCase("price-en", "How much is scar laser treatment?", "en", ("get_prices",)),
     IntentCase("price-ko", "임플란트 가격이 얼마예요?", "ko", ("get_prices",)),
-    IntentCase("price-th", "ค่าตรวจสุขภาพเท่าไหร่", "th", ("get_prices",)),
+    IntentCase("price-th", "ค่าตรวจสุขภาพเท่าไหร่", "th", must_not_call=("get_prices",),
+               note="태국어 = 지원하지 않는 언어 → LLM·도구 없이 영어 안내 (11/30, 전에는 get_prices)"),
     # ---- 정보 질문
     IntentCase("docs-visa", "How do I get a medical tourism visa?", "en", must_not_call=("prepare_booking_request",),
                note="비자는 답하지 않고 대사관·영사관 안내 (2026-11-24). retrieve_docs를 불러도 비자 문서는 안 나옴"),
