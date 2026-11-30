@@ -33,7 +33,8 @@ export function BookingForm({ initial, hospital, member = false, onSubmit, onCan
   const [consent, setConsent] = useState(emptyConsent);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const hasNote = !!note.trim();
+  // 번역(해외 AI) 동의는 요청 사항을 적었고 상담 언어가 한국어가 아닐 때만 (한국어 상담은 번역 안 함, 11/30 결정 39)
+  const needsTranslation = !!note.trim() && language !== 'ko';
   const residency = useAuth().user?.residency;
   const checkResidency = useResidencyCheck();
 
@@ -58,12 +59,12 @@ export function BookingForm({ initial, hospital, member = false, onSubmit, onCan
     if (closedDay) return setError(t('consult.form.errClosed'));
     if (!timesFor(date).includes(time)) return setError(t('consult.form.errTime'));
     if (member && residency === 'resident') return setError(t('residency.err.notEligible'));
-    if (member && !consentReady(consent, hasNote, residency)) return setError(t('booking.err.consentNeeded'));
+    if (member && !consentReady(consent, needsTranslation, residency)) return setError(t('booking.err.consentNeeded'));
     setError('');
     setBusy(true);
     try {
       if (member) await checkResidency(consent);
-      await onSubmit({ date, time, language, note: note.trim() || undefined }, member ? toExtra(consent, hasNote) : undefined);
+      await onSubmit({ date, time, language, note: note.trim() || undefined }, member ? toExtra(consent, needsTranslation) : undefined);
     } catch (err) {
       setError(t(bookingErrorKey(err)));
     } finally {
@@ -101,14 +102,14 @@ export function BookingForm({ initial, hospital, member = false, onSubmit, onCan
         {t('consult.form.note')}
         <textarea rows={2} maxLength={300} value={note} placeholder={t('consult.form.notePlaceholder')} onChange={(e) => setNote(e.target.value)} />
       </label>
-      {member && <BookingConsentFields value={consent} onChange={setConsent} hasNote={hasNote} />}
+      {member && <BookingConsentFields value={consent} onChange={setConsent} hasNote={needsTranslation} />}
       {closedDay && !error && <p className="consult-form-error" role="status">{t('consult.form.errClosed')}</p>}
       {error && <p className="consult-form-error" role="alert">{error}</p>}
       <p className="consult-form-hint">{t(initial ? 'consult.form.changeHint' : 'consult.form.hint')}</p>
       <div className="consult-form-actions">
         <button type="button" onClick={onCancel}>{t('consult.form.cancel')}</button>
         {/* 회원은 국적·단기 방문·필수 동의를 다 해야 눌림 (예약 화면과 같게, 11/26) */}
-        <button type="submit" className="is-primary" disabled={busy || (member && !consentReady(consent, hasNote, residency))}>
+        <button type="submit" className="is-primary" disabled={busy || (member && !consentReady(consent, needsTranslation, residency))}>
           {busy ? t('auth.submitting') : t(initial ? 'consult.form.changeSubmit' : 'consult.form.submit')}
         </button>
       </div>

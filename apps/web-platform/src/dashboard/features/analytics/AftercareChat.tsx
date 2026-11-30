@@ -3,7 +3,7 @@
 // - 답장: POST /tenant/aftercare/{id}/messages (확인 단계 후 발송) · 상태: PATCH /tenant/aftercare/{id} {status, tags}
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readStaffToken } from '../../../features/staff/staffSession';
-import { Expired, LANG, NAT, TRT, call, errText, slotLabel, retryTranslations } from './bookingShared';
+import { Expired, LANG, NAT, TRT, TR_KO_CONSULT, call, errText, isKoConsult, slotLabel, retryTranslations } from './bookingShared';
 import { WaitBadge, WaitLegend, clinicMinutes, useClinicClock, waitLevel } from './waitTime';
 
 type Status = 'new' | 'in_progress' | 'resolved';
@@ -70,8 +70,9 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
     try {
       const t = await call<ThreadFull>(`/tenant/aftercare/${id}`);
       setThread(t);
-      // 번역이 빠진 글이 있으면 서버에 다시 번역을 맡기고(동의 있는 것만), 된 게 있으면 다시 불러옴 (11/27)
-      const gap = t.messages.some((m) => !m.text_translated && !(m.sender === 'patient' && isKo(m.text_original)) && m.text_original !== '📷');
+      // 번역이 빠진 글이 있으면 서버에 다시 번역을 맡기고(동의 있는 것만), 된 게 있으면 다시 불러옴 (11/27). 한국어 상담은 번역 안 함 (11/30)
+      const gap = !isKoConsult(t.lang)
+        && t.messages.some((m) => !m.text_translated && !(m.sender === 'patient' && isKo(m.text_original)) && m.text_original !== '📷');
       if (gap && (await retryTranslations())) setThread(await call<ThreadFull>(`/tenant/aftercare/${id}`));
     }
     catch (e) { if (!fail(e)) setNote({ ok: false, msg: '대화를 열지 못했어요: ' + errText((e as Error).message) }); }
@@ -188,7 +189,9 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
                 : thread?.messages.length ? thread.messages.map((m) => {
                   const patient = m.sender === 'patient';
                   const files = (m.attachments ?? []).filter((a) => https(a.url));
-                  const tr = patient ? (m.text_translated || (isKo(m.text_original) ? null : TR_MISSING)) : (m.text_translated || TR_MISSING);
+                  const ko = isKoConsult(thread.lang);
+                  const tr = patient ? (m.text_translated || (ko || isKo(m.text_original) ? null : TR_MISSING))
+                    : (m.text_translated || (ko ? TR_KO_CONSULT : TR_MISSING));
                   return (
                     <div key={m.id} className={`msg msg-${patient ? 'patient' : 'staff'}`}>
                       {!(m.text_original === '📷' && files.length) && <p>{m.text_original}</p>}

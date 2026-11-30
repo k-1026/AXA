@@ -209,3 +209,7 @@ export async function retryTranslations(): Promise<boolean> {
   }
 }
 export const TR_RETRYING = '번역 실패 · 다시 번역하는 중…';
+// 상담 언어가 한국어(ko)면 환자·병원 모두 한국어 → 서버가 번역하지 않음 (11/30, 결정 39)
+// → "번역 실패"로 보이지 않고 다시 번역도 부르지 않음. 환자 글은 번역 줄 없이, 병원 글은 아래 문구
+export const isKoConsult = (lang?: string | null) => lang === 'ko';
+export const TR_KO_CONSULT = '한국어 원문 그대로 (한국어 상담 · 번역 필요 없음)';
