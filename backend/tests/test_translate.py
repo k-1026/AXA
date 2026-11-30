@@ -89,6 +89,23 @@ def test_번역이_실패해도_보내기는_된다(client, db, monkeypatch):
     assert msgs[0].text_original == "臉還是紅的" and msgs[0].text_translated is None
 
 
+def test_상담_언어가_한국어면_번역하지_않음(db, llm):
+    # 상담 언어 ko = 환자·병원 모두 한국어 → 동의가 있어도 LLM을 부르지 않음, 다시 번역 대상도 아님 (11/30 사용자 결정)
+    p, t = _patient(db), _tenant(db)
+    r = _req(db, p, t)
+    r.lang = "ko"
+    db.commit()
+    _consent(db, p, r)
+    reply = booking.staff_reply(db, t.id, str(uuid.uuid4()), r.id, "내일 오세요")
+    thread = aftercare.patient_open(db, p.id, r.id, "see you tomorrow")
+    staff = demo_staff(db, t.id)
+    aftercare.tenant_reply(db, t.id, str(staff.id), thread.id, "사진을 보내 주세요")
+    _, _, msgs = aftercare.tenant_messages(db, t.id, thread.id)
+    assert reply.text_translated is None and [m.text_translated for m in msgs] == [None, None]
+    assert translate.retry_missing(db, t.id) == {"translated": 0, "failed": 0, "left": 0}
+    assert llm.calls == []
+
+
 def test_사진만_한국어끼리는_번역하지_않음(llm):
     assert translate.translate("📷", "ko") is None
     assert translate.translate("hello", "xx") is None

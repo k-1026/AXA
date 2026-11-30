@@ -17,6 +17,13 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-ko-no-translate · Claude (상담 언어 한국어 = 번역 안 함)
+- 한 일: **B 모듈 `agent/translate.py` 수정 (사용자 지시)** — `needed(lang)`: 상담 언어 `ko`면 False. `for_request()`가 요청서 언어를 보고 `ko`면 LLM을 부르지 않음(요청서 글·방문 전 질문·병원 답장·사후관리 글 모두), `retry_missing()`도 `ko` 요청서는 건너뜀. `router_patient._required_consents`: `ko`면 `overseas_transfer`를 묻지 않음
+- 바뀐 계약: contracts 6-1(동의 조건)·변경 이력, 결정 39
+- 테스트: 백엔드·AI 594개 통과 (새 2개: `ko` 요청서는 동의가 있어도 번역·다시 번역 안 함 / `ko`면 글이 있어도 번역 동의 없이 201)
+- 다음 할 일: 대시보드 "번역 필요 없음" 표시 + 상담 폼 번역 동의 칸 (`frontend-ko-no-translate`)
+- B에게 요청: `agent/translate.py` 변경 확인
+- 막힌 것·질문: 없음
 ### 2026-11-27 · backend-A-translate-retry · Claude (번역 실패는 다시 시도)
 - 한 일: **B 파일 `agent/translate.py`·`booking/router_tenant.py`·`booking/schemas.py` 수정 (사용자 지시)** — `translate()`가 실패·빈 답이면 0.6초 뒤 한 번 더. `retry_missing()`: 최근 30일 요청서 글·방문 전 질문·병원 답장·사후관리 글 중 번역이 빠지고 동의가 있는 것을 다시 번역. 직원 `POST /tenant/translations/retry`(최대 10), 정리 `/internal/translations`(최대 50, GitHub Actions 1시간마다 — reminders.yml에 한 단계). 병원 예약 응답에 `translation_allowed` → 대시보드가 "동의 없음"과 "번역 실패(다시 시도)"를 나눠 보임
 - 바뀐 계약: contracts 변경 이력 1줄
