@@ -13,6 +13,8 @@ export type InflowRes = {
   period: Period;
   languages: { lang: string; consults: number | null; bookings: number | null }[];
   treatments: { treatment: string; consults: number; views: number | null }[];
+  buttons: { target: string; n: number }[] | null; // 상세 버튼 (11/30 B·C, 방문 30회 미만이면 null)
+  preVisitTopics: { topic: string; n: number }[]; // 방문 전 질문 주제 (키워드 규칙)
   suppressed: string[];
 };
 
@@ -30,6 +32,8 @@ export type AftercareRes = {
   period: Period;
   keywords: { tag: string; now: number; prev: number }[];
   firstReply: { avgMin: number | null; n: number };
+  // 만족도 (11/30 B·C): 3건 미만이면 avg null·칩 [] — good = 4~5점의 칩, bad = 1~3점의 칩
+  satisfaction?: { avg: number | null; n: number; good: { tag: string; n: number }[]; bad: { tag: string; n: number }[] };
   suppressed: string[];
 };
 

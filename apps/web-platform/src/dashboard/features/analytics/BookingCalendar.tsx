@@ -217,7 +217,7 @@ function DayDialog({ day, events, onClose, onExpired, refresh }: {
                 {panel?.ev?.key === ev.key && (
                   ev.kind === 'manual'
                     ? <ManualForm day={day} initial={ev.m} busy={busy} onCancel={() => setPanel(null)}
-                        onSave={(m) => run(() => saveManual(m), '수기 예약을 고쳤어요 (이 브라우저에 저장)')}
+                        onSave={(m) => run(() => saveManual(m), '수기 예약을 고쳤어요')}
                         onDelete={() => run(() => removeManual(ev.m.id), '수기 예약을 지웠어요')} />
                     : <ActionForm req={ev.req} mode={panel.mode as ActionMode} day={day} busy={busy} onCancel={() => setPanel(null)} act={act} />
                 )}
@@ -228,7 +228,7 @@ function DayDialog({ day, events, onClose, onExpired, refresh }: {
 
         {panel?.mode === 'manual' && !panel.ev ? (
           <ManualForm day={day} busy={busy} onCancel={() => setPanel(null)}
-            onSave={(m) => run(() => saveManual(m), '수기 예약을 추가했어요 (이 브라우저에 저장)')} />
+            onSave={(m) => run(() => saveManual(m), '수기 예약을 추가했어요')} />
         ) : (
           <button type="button" className="btn day-add" disabled={busy} onClick={() => { setErr(''); setToast(''); setPanel({ mode: 'manual' }); }}>+ 수기 예약 추가</button>
         )}
