@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>메디대구 병원 제안서</title>
+<!-- 인쇄 원본: Edge/Chrome에서 열어 A4·여백 없음·배경 그래픽 켜고 PDF로 저장 → 메디대구_병원제안서.pdf
+     글 버전: 제안서.md (같은 폴더) · 숫자 기준: 요금 v4 · 1건 진료비 73만 원 · 2026-11-24 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --blue:#1f6feb; --blue-d:#1556c4; --sky:#e6efff; --ink:#1b2433; --sub:#5b6676; --line:#dfe4ec; --soft:#f5f8fc; }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:#fff; color:var(--ink); font-family:'Pretendard','Noto Sans KR','Malgun Gothic',sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .page { width:210mm; height:297mm; padding:14mm 16mm 12mm; position:relative; overflow:hidden; page-break-after:always; display:flex; flex-direction:column; }
+  .page:last-child { page-break-after:auto; }
+  .foot { position:absolute; left:16mm; right:16mm; bottom:8mm; border-top:1px solid var(--line); padding-top:2.5mm; display:flex; justify-content:space-between; font-size:8.5pt; color:var(--sub); }
+  .kicker { color:var(--blue); font-weight:700; font-size:10pt; letter-spacing:.02em; }
+  h1 { font-size:24pt; line-height:1.25; margin:2.5mm 0 3mm; font-weight:800; letter-spacing:-.02em; }
+  h2 { font-size:14.5pt; margin:6mm 0 3mm; font-weight:800; letter-spacing:-.01em; }
+  h2 small { font-size:9pt; font-weight:500; color:var(--sub); margin-left:2mm; }
+  p.lead { font-size:11pt; line-height:1.65; color:#3a4556; margin:0; }
+  b, strong { font-weight:700; }
+  .logo { position:absolute; top:13mm; right:16mm; display:flex; align-items:center; gap:2.5mm; color:var(--blue); }
+  .logo .word { line-height:1; } .logo .word b { display:block; font-size:15pt; letter-spacing:.18em; font-weight:500; }
+  .logo .word span { display:block; font-size:6pt; letter-spacing:.55em; margin-top:1mm; text-align:center; }
+  /* 숫자 카드 */
+  .stats { display:grid; grid-template-columns:repeat(5,1fr); gap:3mm; margin-top:5mm; }
+  .stat { background:var(--sky); border-radius:3.5mm; padding:3.2mm 3.5mm; }
+  .stat.main { background:var(--blue); color:#fff; }
+  .stat .l { font-size:8.5pt; color:var(--sub); } .stat.main .l { color:#dbe7ff; }
+  .stat .v { font-size:17pt; font-weight:800; color:var(--blue); margin-top:1mm; } .stat.main .v { color:#fff; }
+  .stat .v small { font-size:9pt; font-weight:700; }
+  .stat .g { font-size:8pt; font-weight:700; color:var(--blue-d); margin-top:.5mm; } .stat.main .g { color:#dbe7ff; font-weight:500; }
+  .cap { font-size:8.3pt; color:var(--sub); margin-top:1.8mm; }
+  /* 이점 카드 */
+  .benefits { display:grid; grid-template-columns:1fr 1fr; gap:3.5mm; }
+  .bcard { border:1px solid var(--line); border-radius:3.5mm; padding:3.6mm 4mm 3.8mm; display:flex; gap:3.5mm; }
+  .num { flex:none; width:8mm; height:8mm; border-radius:50%; background:var(--blue); color:#fff; font-weight:800; font-size:10.5pt; display:flex; align-items:center; justify-content:center; margin-top:.6mm; }
+  .bcard h3 { margin:0; font-size:11pt; font-weight:800; }
+  .bcard .now { font-size:8.5pt; color:var(--sub); margin:1mm 0 1.2mm; line-height:1.45; }
+  .bcard p { margin:0; font-size:9.6pt; line-height:1.55; }
+  .checks { border:1px solid var(--line); border-radius:3.5mm; padding:3.5mm 5mm; }
+  .checks div { font-size:9.6pt; line-height:1.55; padding:.8mm 0 .8mm 5mm; position:relative; }
+  .checks div::before { content:'✓'; position:absolute; left:0; color:var(--blue); font-weight:800; }
+  /* 비용 */
+  .plans { display:grid; grid-template-columns:1fr 1fr; gap:4mm; margin-top:2mm; }
+  .plan { border:1px solid var(--line); border-radius:3.5mm; padding:4mm 5mm; }
+  .plan.pro { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .plan .t { font-size:8.8pt; color:var(--sub); } .plan.pro .t { color:#dbe7ff; }
+  .plan .p { font-size:20pt; font-weight:800; color:var(--blue); margin:1mm 0 2mm; } .plan.pro .p { color:#fff; }
+  .plan .p small { font-size:11pt; }
+  .plan div.c { font-size:9.6pt; line-height:1.6; padding-left:5mm; position:relative; }
+  .plan div.c::before { content:'✓'; position:absolute; left:0; font-weight:800; color:var(--blue); } .plan.pro div.c::before { color:#fff; }
+  .note { font-size:8.8pt; color:var(--sub); margin:2mm 0 0; line-height:1.5; }
+  table { width:100%; border-collapse:collapse; font-size:9.6pt; }
+  table.money th { background:var(--sky); text-align:right; padding:2.4mm 3mm; font-weight:700; }
+  table.money th:first-child, table.money td:first-child { text-align:left; }
+  table.money td { padding:2.3mm 3mm; border-bottom:1px solid var(--line); text-align:right; }
+  .banner { background:var(--blue); color:#fff; border-radius:3.5mm; padding:3.6mm 5mm; margin-top:3mm; }
+  .banner b { font-size:12.5pt; } .banner div { font-size:8.6pt; color:#dbe7ff; margin-top:1mm; }
+  /* 입점 혜택 */
+  .offers { display:grid; grid-template-columns:repeat(4,1fr); gap:3mm; }
+  .offer { background:var(--soft); border:1px solid var(--line); border-radius:3.5mm; padding:3.5mm; }
+  .offer .tag { display:inline-block; font-size:7.8pt; font-weight:700; color:var(--blue); background:var(--sky); border-radius:99px; padding:.4mm 2.2mm; }
+  .offer h3 { margin:1.8mm 0 1.2mm; font-size:10.5pt; font-weight:800; line-height:1.35; }
+  .offer p { margin:0; font-size:8.8pt; line-height:1.5; color:#3a4556; }
+  .refer { margin-top:3mm; border:1.5px dashed #a9c3f3; border-radius:3.5mm; padding:3mm 4.5mm; font-size:9.6pt; line-height:1.55; }
+  .refer b { color:var(--blue); }
+  /* 비교표 */
+  table.cmp { font-size:9.2pt; table-layout:fixed; }
+  table.cmp th { background:var(--soft); padding:2.2mm 2.4mm; text-align:left; font-weight:700; border-bottom:1px solid var(--line); vertical-align:bottom; }
+  table.cmp th.us { background:var(--blue); color:#fff; border-radius:3mm 3mm 0 0; }
+  table.cmp td { padding:2mm 2.4mm; border-bottom:1px solid var(--line); vertical-align:top; line-height:1.5; }
+  table.cmp td.k { font-weight:700; color:#3a4556; background:#fbfcfe; }
+  table.cmp td.us { background:#eef4ff; font-weight:700; color:var(--blue-d); }
+  table.cmp col.k { width:22%; } table.cmp col.o { width:19%; } table.cmp col.u { width:21%; }
+  .why { display:grid; grid-template-columns:repeat(3,1fr); gap:3mm; margin-top:3mm; }
+  .why div { border:1px solid var(--line); border-radius:3.5mm; padding:3.2mm 3.6mm; font-size:9.2pt; line-height:1.55; }
+  .why b { display:block; font-size:10.3pt; margin-bottom:.8mm; }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:3.5mm; }
+  .step { background:var(--sky); border-radius:3.5mm; padding:3.5mm 4mm; }
+  .step > b { display:block; font-size:11pt; margin-bottom:1.2mm; } .step p { margin:0; font-size:9.4pt; line-height:1.6; }
+  .contact { margin-top:3.5mm; background:var(--blue); color:#fff; border-radius:3.5mm; padding:3.8mm 6mm; display:flex; justify-content:space-between; align-items:center; }
+  .contact b { font-size:12.5pt; } .contact div div { font-size:9pt; color:#dbe7ff; margin-top:1mm; }
+  .badge { width:15mm; height:15mm; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .src { font-size:7.6pt; color:var(--sub); line-height:1.5; margin-top:2.5mm; }
+  .src b { color:#3a4556; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1쪽: 문제·이점 ============ -->
+<section class="page">
+  <div class="logo">
+    <svg width="12mm" height="10mm" viewBox="0 0 120 100" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 90V10l30 36 30-36v66"/><path d="M70 10h10a40 40 0 0 1 0 80H78"/><circle cx="70" cy="86" r="8"/></svg>
+    <div class="word"><b>MEDI</b><span>DAEGU</span></div>
+  </div>
+  <div class="kicker">병원 제안서 · 메디대구</div>
+  <h1>외국인 환자는 늘리고,<br>응대 부담은 줄이세요.</h1>
+  <p class="lead">메디대구는 외국인 환자가 원장님 병원을 찾고, 문의하고, 예약까지 하도록 이어 드려요. 병원은 정리된 요청을 한 화면에서 받기만 하면 돼요. <b>관심 있으시면 회신만 주세요 — 15분 찾아뵙고 설명 드릴게요.</b></p>
+
+  <div class="stats">
+    <div class="stat main"><div class="l">대구 전체</div><div class="v">19,243<small>명</small></div><div class="g">1년 새 +31.4%</div></div>
+    <div class="stat"><div class="l">중국</div><div class="v">3,422<small>명</small></div><div class="g">1년 새 +173.8%</div></div>
+    <div class="stat"><div class="l">베트남</div><div class="v">2,225<small>명</small></div><div class="g">&nbsp;</div></div>
+    <div class="stat"><div class="l">대만</div><div class="v">1,495<small>명</small></div><div class="g">1년 새 +500.4%</div></div>
+    <div class="stat"><div class="l">일본</div><div class="v">938<small>명</small></div><div class="g">1년 새 +128.8%</div></div>
+  </div>
+  <div class="cap">2025년 대구 의료기관을 찾은 국적별 외국인환자 · 증가율은 2024년 대비 (한국보건산업진흥원 표 3.74)</div>
+
+  <h2>병원이 얻는 것 <small>기본·프리미엄 모두 같은 기능</small></h2>
+  <div class="benefits">
+    <div class="bcard"><div class="num">1</div><div><h3>새 외국인 환자를 만나요</h3><div class="now">지금: 병원 정보가 한국어뿐이라 외국인은 비교조차 어려워요</div><p>영어·중국어·일본어·베트남어 환자가 <b>자기 언어로</b> 원장님 병원을 찾고, AI 챗봇에 묻고, 바로 상담을 요청해요.</p></div></div>
+    <div class="bcard"><div class="num">2</div><div><h3>문의를 놓치지 않아요</h3><div class="now">지금: 카톡·인스타·전화·메일로 흩어져 답 못 한 문의가 생겨요</div><p>모든 외국인 요청이 <b>요청함 한곳</b>에 모이고, 답했는지·기다리는지 한눈에 보여요.</p></div></div>
+    <div class="bcard"><div class="num">3</div><div><h3>예약이 한 번에 정해져요</h3><div class="now">지금: 날짜를 맞추느라 메시지가 여러 번 오가요</div><p>요청서에 희망 날짜·진료가 이미 들어 있어 <b>확정 / 다른 시간 제안 / 거절</b> 버튼 한 번이면 끝나요.</p></div></div>
+    <div class="bcard"><div class="num">4</div><div><h3>번역·답장 시간이 줄어요</h3><div class="now">지금: 담당자가 메시지마다 번역하고 답장을 써요</div><p>요청이 <b>한국어로 번역·요약</b>되어 오고 AI가 <b>답장 초안</b>을 써 둬요. 직원은 확인 후 보내기만.</p></div></div>
+    <div class="bcard"><div class="num">5</div><div><h3>귀국 뒤에도 환자와 이어져요</h3><div class="now">지금: 진료가 끝나면 연락 창구가 끊겨요</div><p>방문한 환자의 일정·비용·서류 문의를 귀국 뒤에도 <b>채팅으로 이어서</b> 받아요.</p></div></div>
+    <div class="bcard"><div class="num">6</div><div><h3>외국인 환자 흐름이 숫자로 보여요</h3><div class="now">지금: 어느 나라 환자가 얼마나 오는지 셀 방법이 없어요</div><p>유입·상담·예약 숫자를 대시보드에서 확인하고 <b>응대 계획</b>을 세워요.</p></div></div>
+  </div>
+
+  <h2>병원이 손해 보지 않게</h2>
+  <div class="checks">
+    <div><b>법정 상한 안</b> — 수수료와 회원비는 고시 상한(의원 30% · 병원 20% · 상급종합 15%)을 넘지 않게. 넘으면 넘는 만큼 회원비에서 빼요</div>
+    <div><b>입력은 최소로</b> — 방문 완료와 진료비만. 진료 항목·진단명은 받지 않고, 월말 정산서는 자동</div>
+    <div><b>판단은 병원이</b> — AI는 진단·치료 권유를 하지 않고, 답장은 직원이 확인한 뒤에만 발송</div>
+    <div><b>환자 정보는 안전하게</b> — 동의받은 정보만, 각 병원은 자기 병원 요청만. 결제는 병원에 직접</div>
+  </div>
+  <div class="foot"><span>MediDaegu 병원 제안서</span><span>1 / 3</span></div>
+</section>
+
+<!-- ============ 2쪽: 비용·입점 혜택 ============ -->
+<section class="page">
+  <div class="kicker">비용 (가정값 · 원장님 의견을 듣고 정해요)</div>
+  <h1>환자가 오지 않으면 0원. 온 만큼만 내세요.</h1>
+  <div class="plans">
+    <div class="plan"><div class="t">기본 회원 · 외국인 환자가 적은 병원</div><div class="p">월 0원 <small>+ 수수료 13%</small></div>
+      <div class="c">이점 ① ~ ⑥ 전부 — AI 번역·답장 초안 · 사후관리 · 분석 포함</div><div class="c">회원비 없이 바로 시작</div></div>
+    <div class="plan pro"><div class="t">프리미엄 회원 · 외국인 환자가 많은 병원</div><div class="p">연 ₩1,800,000 <small>+ 수수료 8%</small></div>
+      <div class="c">기능은 기본 회원과 똑같이 ① ~ ⑥ 전부</div><div class="c">수수료가 8%로 낮아요 · 월 환산 ₩150,000</div></div>
+  </div>
+  <p class="note">수수료는 <b>메디대구로 온 환자가 방문해 결제가 확인된 진료비</b>에만 붙어요. 업계에 공개된 유치 수수료(15~25%)보다 낮게 정했어요.</p>
+
+  <table class="money" style="margin-top:3.5mm">
+    <tr><th>병원에 남는 매출 (진료비 1건 73만 원 기준)</th><th>기본 회원</th><th>프리미엄 회원</th></tr>
+    <tr><td>메디대구 환자 0명</td><td>부담 0원</td><td>부담 0원 (회원비 차감, 잠정)</td></tr>
+    <tr><td>메디대구 환자 3명 (매출 219만 원)</td><td><b>1,905,300원</b></td><td>1,864,800원</td></tr>
+    <tr><td>메디대구 환자 5명 (매출 365만 원)</td><td>3,175,500원</td><td><b>3,208,000원</b></td></tr>
+    <tr><td>메디대구 환자 20명 (매출 1,460만 원)</td><td>12,702,000원</td><td><b>13,282,000원</b></td></tr>
+  </table>
+  <div class="banner"><b>메디대구 환자 매출이 월 300만 원(약 4명)을 넘으면 프리미엄이 더 많이 남아요.</b>
+    <div>진료비 1건 73만 원(대구 외국인 환자 1인 진료비) 기준 · 기본 회원으로 시작해서 환자가 늘면 바꾸시면 돼요</div></div>
+
+  <h2>먼저 함께하는 병원께 <small>출시 때 드리는 혜택 (가정값)</small></h2>
+  <div class="offers">
+    <div class="offer"><span class="tag">선착순 10곳</span><h3>창립 파트너</h3><p>"창립 파트너" 표시를 드리고, 나중에 요금이 바뀌어도 <b>가입할 때 조건을 그대로</b> 유지해요.</p></div>
+    <div class="offer"><span class="tag">입점 후 3개월</span><h3>수수료 8%</h3><p>처음 3개월은 <b>기본 회원도 8%</b>만 내요. 부담 없이 써 보고 등급을 고르세요.</p></div>
+    <div class="offer"><span class="tag">무료</span><h3>5개 외국어 등록 대행</h3><p>병원 소개·가격표를 <b>영어·중국어(간체·번체)·일본어·베트남어</b>로 저희가 올려 드려요.</p></div>
+    <div class="offer"><span class="tag">매달 무료</span><h3>외국인 문의 리포트</h3><p>"이번 달 대만에서 피부과 문의 N건"처럼 <b>어느 나라에서 무엇을 묻는지</b> 정리해 보내 드려요.</p></div>
+  </div>
+  <div class="refer"><b>아는 병원을 소개해 주세요.</b> 소개한 병원은 <b>1개월 혜택</b>(프리미엄이면 기간 1개월 연장, 기본이면 3개월 수수료 8%)을, 소개받은 병원은 위의 <b>입점 후 3개월 8%</b>를 똑같이 받아요.</div>
+  <div class="foot"><span>MediDaegu 병원 제안서</span><span>2 / 3</span></div>
+</section>
+
+<!-- ============ 3쪽: 차별점·시작 ============ -->
+<section class="page">
+  <div class="kicker">메디대구가 다른 점</div>
+  <h1>광고비가 아니라, 온 환자만큼만.</h1>
+  <p class="lead">외국인 환자를 받는 다른 방법과 비교해 보세요. 메디대구는 <b>결과가 있을 때만</b> 비용이 생기고, <b>순위를 팔지 않아요.</b></p>
+
+  <table class="cmp" style="margin-top:4mm">
+    <colgroup><col class="k"><col class="o"><col class="o"><col class="o"><col class="u"></colgroup>
+    <tr><th></th><th>광고형 미용의료 앱</th><th>해외 의료관광 중개</th><th>오프라인 유치업체</th><th class="us">메디대구</th></tr>
+    <tr><td class="k">병원이 내는 돈</td><td>조회·클릭당 광고비</td><td>환자 1명당 수수료 (광고 노출은 별도)</td><td>진료비 대비 유치 수수료</td><td class="us">결제 확인된 진료비의 13% (프리미엄 8%)</td></tr>
+    <tr><td class="k">환자가 안 오면</td><td>광고비는 나가요</td><td>0원 (일부 1회 셋업비)</td><td>0원</td><td class="us">0원</td></tr>
+    <tr><td class="k">비용과 내원의 관계</td><td>상담·내원과 관계없이 과금</td><td>온 환자 기준</td><td>온 환자 기준</td><td class="us">방문·결제가 확인된 건만</td></tr>
+    <tr><td class="k">노출 순서</td><td>광고비·입찰로 상위 노출</td><td>광고 상품 따로 있음</td><td>—</td><td class="us">모든 병원 같음 · 광고·순위 안 팜</td></tr>
+    <tr><td class="k">수수료 수준</td><td>—</td><td>국가별 요율</td><td>업체별 계약 (상한 의원 30%)</td><td class="us">13% / 8% — 공개 유치 수수료 15~25%보다 낮음</td></tr>
+    <tr><td class="k">지역</td><td>서울·전국 중심</td><td>해외 여러 나라</td><td>업체마다 다름</td><td class="us">대구 등록 병원만 · 공공데이터 출처 표시</td></tr>
+  </table>
+  <p class="note">다른 유형은 각 서비스가 공개한 공식 안내 기준이에요(2026-11 확인). 서비스마다 다를 수 있고, 특정 회사를 가리키지 않아요.</p>
+
+  <div class="why">
+    <div><b>대구에만 집중해요</b>대구 등록 외국인환자 유치의료기관만 소개하고, 진료시간·가격 정보에 공공데이터 출처와 확인일을 붙여요.</div>
+    <div><b>작은 의원도 같은 자리</b>광고비를 많이 쓴 병원이 위로 가지 않아요. 등급과 상관없이 똑같이 노출돼요.</div>
+    <div><b>응대는 한 화면에서</b>요청함·예약 확정·번역·답장 초안·사후관리 채팅·분석이 모든 회원에게 다 들어 있어요.</div>
+  </div>
+
+  <h2>이렇게 시작해요</h2>
+  <div class="steps">
+    <div class="step"><b>① 회신 주세요</b><p>이 메일에 답장이나 전화 한 통이면 돼요. 궁금한 점만 물어보셔도 좋아요.</p></div>
+    <div class="step"><b>② 15분 찾아뵐게요</b><p>외국인 문의가 어떻게 오는지 듣고, 대시보드를 3분 보여 드려요.</p></div>
+    <div class="step"><b>③ 입점 · 등급 고르기</b><p>입점 의향과 기본 / 프리미엄 중 맞는 등급만 알려 주세요. 출시하면 <b>가장 먼저</b> 계정을 열어 드려요. 서명·약정 없음.</p></div>
+  </div>
+  <div class="contact">
+    <div><b>문의 · 메디대구 팀 AXA</b><div>팀 공용 연락처: indeok419@naver.com</div></div>
+    <div class="badge"><svg width="9mm" height="8mm" viewBox="0 0 120 100" fill="none" stroke="#1f6feb" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M10 90V10l30 36 30-36v66"/><path d="M70 10h10a40 40 0 0 1 0 80H78"/><circle cx="70" cy="86" r="8"/></svg></div>
+  </div>
+  <div class="src"><b>출처</b> · 진흥원 「2025 외국인환자 유치실적 통계분석」 표 3.74 · 「2024 신용카드 데이터로 본 외국인환자 소비패턴」(1건 73만 원은 대구 값 기준 가정) · 복지부 외국인환자 유치 수수료율 고시 · 메디대구 요금제 v4(금액 가정값) · 다른 서비스 유형의 과금 방식은 각 서비스 공식 안내(2026-11-10 확인). 메디대구는 AX Native Bootcamp 팀 AXA가 만드는 <b>출시 전 서비스</b>예요. 금액·기능·혜택은 출시 전 바뀔 수 있어요.</div>
+  <div class="foot"><span>MediDaegu 병원 제안서</span><span>3 / 3</span></div>
+</section>
+
+</body>
+</html>
