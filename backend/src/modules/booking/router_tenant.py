@@ -137,6 +137,24 @@ def analytics_booking(db: Db, staff: Staff, start: From = None, end: To = None):
     return analytics.booking(db, _tenant(staff), *analytics.period(start, end, _today()))
 
 
+@router.get("/analytics/aftercare")
+def analytics_aftercare(db: Db, staff: Staff, start: From = None, end: To = None):
+    """사후관리 탭: 대화 태그별 수(이번·지난 기간) · 첫 답변 평균(진료시간 기준) (11/30)."""
+    return analytics.aftercare(db, _tenant(staff), *analytics.period(start, end, _today()))
+
+
+@router.get("/analytics/revenue")
+def analytics_revenue(db: Db, staff: Staff, months: Annotated[int, Query(ge=1, le=analytics.REVENUE_MAX_MONTHS)] = 12):
+    """진료·결제 확인 탭 "월별 매출 추이": 결제 확인 금액·건수를 방문 월별로, 이번 달 포함 months개 (11/30)."""
+    return analytics.revenue(db, _tenant(staff), months, _today())
+
+
+@router.get("/analytics/share")
+def analytics_share(db: Db, staff: Staff, start: From = None, end: To = None, dept: str | None = None):
+    """홈 "메디대구 전체 이용자 중 우리 병원": 비율만 (다른 병원 숫자 X). dept = 화면이 고른 진료과 (11/30)."""
+    return analytics.share(db, _tenant(staff), *analytics.period(start, end, _today()), dept)
+
+
 @router.post("/translations/retry")
 def retry_translations(db: Db, staff: Staff) -> dict[str, int]:
     """우리 병원 글 중 번역이 빠진 것을 다시 번역 (동의가 있는 것만, 한 번에 최대 10개). 대시보드가 번역 빠진 글을 보면 부름 (11/27)."""

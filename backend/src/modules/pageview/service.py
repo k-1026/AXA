@@ -53,3 +53,13 @@ def views_per_day(db: Session, hospital_id: int, start: date, end: date) -> dict
         .group_by(PageEvent.day)
     )
     return {d: n for d, n in rows}
+
+
+def count_views_by_hospital(db: Session, start: date, end: date) -> dict[int, int]:
+    """[start, end] 한국 날짜, 병원 id → 방문 수. 대시보드 플랫폼 비중 계산용 (비율만 내보냄 — 병원별 숫자는 응답에 넣지 않음)"""
+    rows = db.execute(
+        select(PageEvent.hospital_id, func.count())
+        .where(PageEvent.type == "view", PageEvent.day >= start, PageEvent.day <= end)
+        .group_by(PageEvent.hospital_id)
+    )
+    return {h: n for h, n in rows}

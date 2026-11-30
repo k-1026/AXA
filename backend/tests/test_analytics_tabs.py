@@ -176,3 +176,137 @@ def test_analytics_tabs_auth(client, db):
         assert client.get(f"/api/v1/tenant/analytics/{path}", headers={"Authorization": f"Bearer {patient}"}).status_code == 403
         bad = client.get(f"/api/v1/tenant/analytics/{path}?from=2026-11-30&to=2026-11-01", headers=_staff_headers(t))
         assert (bad.status_code, bad.json()["code"]) == (422, "validation")
+
+
+# ---------- revenue ----------
+
+
+def _months_back(n: int) -> list[str]:
+    """이번 달(한국)을 포함해 n개월 "YYYY-MM", 오래된 달부터"""
+    today = datetime.now(KST).date()
+    y, m, out = today.year, today.month, []
+    for _ in range(n):
+        out.append(f"{y:04d}-{m:02d}")
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    return out[::-1]
+
+
+def _paid(db, t, p, month: str, amount: int, status="paid"):
+    y, m = int(month[:4]), int(month[5:])
+    r = _req(db, t, p, kst(y, m, 2, 10), status=status)
+    r.confirmed_slot = kst(y, m, 5, 11).astimezone(timezone.utc)
+    r.paid_amount, r.paid_method = (amount, "card") if status == "paid" else (None, None)
+
+
+def test_revenue_months_zero_filled(client, db):
+    t, p = _tenant(db), _patient(db)
+    three = _months_back(3)
+    _paid(db, t, p, three[1], 500000)
+    _paid(db, t, p, three[1], 300000)
+    _paid(db, t, p, three[2], 200000)
+    _paid(db, t, p, three[2], 0, status="visited")  # 결제 금액 입력 전 → 안 셈
+    db.commit()
+    m = _get(client, t, "revenue?months=3")["months"]
+    assert [x["month"] for x in m] == three
+    assert m[0] == {"month": three[0], "revenue": 0, "count": 0}
+    assert m[1] == {"month": three[1], "revenue": 800000, "count": 2}
+    assert m[2] == {"month": three[2], "revenue": 200000, "count": 1}
+
+
+def test_revenue_months_range(client, db):
+    t = _tenant(db)
+    for bad in (0, 25):
+        assert client.get(f"/api/v1/tenant/analytics/revenue?months={bad}", headers=_staff_headers(t)).status_code == 422
+
+
+# ---------- share ----------
+
+
+def _dept(db, hospital_id: int, code: str):
+    from modules.hospital.models import Department, HospitalDepartment
+    if db.get(Department, code) is None:
+        db.add(Department(code=code))
+        db.flush()
+    db.add(HospitalDepartment(hospital_id=hospital_id, dept_code=code))
+
+
+def _views(db, hospital_id: int, n: int, day=None):
+    from datetime import date
+
+    from modules.pageview.models import PageEvent
+    for i in range(n):
+        db.add(PageEvent(hospital_id=hospital_id, type="view", visitor_key=f"v{hospital_id}x{i:04d}abcdefgh",
+                         day=day or date(2026, 11, 10), lang="en"))
+
+
+def test_share_ratio_only(client, db):
+    from db_rows import demo_hospital
+    mine, other, p = _tenant(db), _tenant(db, "다른 병원", 9002), _patient(db)
+    demo_hospital(db, 9003)
+    _dept(db, 9001, "dermatology"), _dept(db, 9002, "dermatology"), _dept(db, 9003, "internal")
+    _views(db, 9001, 10), _views(db, 9002, 30), _views(db, 9003, 20)
+    for i in range(2):
+        _req(db, mine, p, kst(2026, 11, 3 + i, 10))
+    for i in range(6):
+        _req(db, other, p, kst(2026, 11, 3 + i, 11))
+    db.commit()
+    r = _get(client, mine, f"share?{NOV}&dept=dermatology")
+    assert set(r) == {"period", "dept", "views", "requests", "deptViews", "suppressed"}  # 다른 병원 숫자 없음
+    assert r["dept"] == "dermatology" and r["views"] == 16.7 and r["deptViews"] == 25.0 and r["requests"] == 25.0
+    assert r["suppressed"] == []
+
+
+def test_share_null_when_small(client, db):
+    mine, p = _tenant(db), _patient(db)
+    _dept(db, 9001, "dermatology")
+    _views(db, 9001, 29)
+    db.commit()
+    r = _get(client, mine, f"share?{NOV}")
+    assert r["views"] is None and r["deptViews"] is None and r["requests"] is None
+    assert {"views", "deptViews", "requests"} <= set(r["suppressed"])
+
+
+def test_share_unknown_dept_and_empty_platform(client, db):
+    t = _tenant(db)
+    db.commit()
+    r = _get(client, t, f"share?{NOV}&dept=zzz")
+    assert r["dept"] is None and r["views"] is None and r["deptViews"] is None and r["requests"] is None
+
+
+# ---------- aftercare ----------
+
+
+def _thread(db, t, p, created, tags, first_reply_min=None):
+    from datetime import timedelta
+
+    from modules.aftercare.models import AftercareMessage, AftercareThread
+    r = _req(db, t, p, created, status="visited")
+    th = AftercareThread(request_id=r.id, tenant_id=t.id, status="new", tags=tags, created_at=created.astimezone(timezone.utc))
+    db.add(th)
+    db.flush()
+    db.add(AftercareMessage(thread_id=th.id, sender="patient", text_original="還有點紅", created_at=created.astimezone(timezone.utc)))
+    if first_reply_min is not None:
+        at = (created + timedelta(minutes=first_reply_min)).astimezone(timezone.utc)
+        db.add(AftercareMessage(thread_id=th.id, sender="staff", text_original="연고를 바르세요", created_at=at))
+
+
+def test_aftercare_keywords_and_first_reply(client, db):
+    t, p = _tenant(db), _patient(db)
+    _thread(db, t, p, kst(2026, 11, 23, 10), ["붓기", "통역"], 30)
+    _thread(db, t, p, kst(2026, 11, 24, 10), ["붓기"], 60)
+    _thread(db, t, p, kst(2026, 11, 25, 10), [], 90)
+    _thread(db, t, p, kst(2026, 10, 20, 10), ["붓기"])  # 지난 기간
+    db.commit()
+    r = _get(client, t, f"aftercare?{NOV}")
+    assert r["keywords"][0] == {"tag": "붓기", "now": 2, "prev": 1}
+    assert {"tag": "통역", "now": 1, "prev": 0} in r["keywords"]
+    assert r["firstReply"] == {"avgMin": 60, "n": 3} and r["suppressed"] == []
+
+
+def test_aftercare_first_reply_null_under_3(client, db):
+    t, p = _tenant(db), _patient(db)
+    _thread(db, t, p, kst(2026, 11, 23, 10), ["붓기"], 30)
+    _thread(db, t, p, kst(2026, 11, 24, 10), ["붓기"])  # 아직 병원 답 없음
+    db.commit()
+    r = _get(client, t, f"aftercare?{NOV}")
+    assert r["firstReply"] == {"avgMin": None, "n": 1} and "firstReply" in r["suppressed"]

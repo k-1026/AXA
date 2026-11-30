@@ -337,3 +337,100 @@ def booking(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> dict:
         "preferredDays": [{"day": d, "req": req_day[d], "ok": ok_day[d]} for d in DAY_CODES],
         "suppressed": [] if enough else ["firstReply"],
     }
+
+
+REVENUE_MAX_MONTHS = 24
+SHARE_MIN_VIEWS = 30  # 조회 30회 미만이면 비율 숨김 (dashboard-integration.md 5-2)
+
+
+def _month_start_utc(y: int, m: int) -> datetime:
+    return datetime(y, m, 1, tzinfo=KST).astimezone(timezone.utc)
+
+
+def revenue(db: Session, tenant_id: uuid.UUID, months: int, today: date) -> dict:
+    """결제 확인(paid)된 요청의 결제 금액 합·건수를 방문 월(확정 일시의 한국 날짜)별로. 이번 달 포함 months개, 없는 달 0."""
+    keys: list[tuple[int, int]] = []
+    y, m = today.year, today.month
+    for _ in range(months):
+        keys.append((y, m))
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    keys.reverse()
+    total: Counter[str] = Counter()
+    count: Counter[str] = Counter()
+    rows = db.execute(select(BookingRequest.confirmed_slot, BookingRequest.paid_amount).where(
+        BookingRequest.tenant_id == tenant_id, BookingRequest.status == "paid",
+        BookingRequest.confirmed_slot >= _month_start_utc(*keys[0])))
+    for slot, amount in rows:
+        k = _aware(slot).astimezone(KST).strftime("%Y-%m")
+        total[k] += amount or 0
+        count[k] += 1
+    return {"months": [{"month": f"{y:04d}-{m:02d}", "revenue": total[f"{y:04d}-{m:02d}"], "count": count[f"{y:04d}-{m:02d}"]}
+                       for y, m in keys]}
+
+
+def _pct(part: int, whole: int, minimum: int) -> float | None:
+    return round(part / whole * 100, 1) if whole >= minimum and whole > 0 else None
+
+
+def share(db: Session, tenant_id: uuid.UUID, start: date, end: date, dept: str | None) -> dict:
+    """메디대구 전체 중 우리 병원 비율 (비율만 — 다른 병원 숫자·순위는 응답에 넣지 않음, dashboard-integration.md 5-1)."""
+    from modules.hospital.models import HospitalDepartment
+
+    hospital_id = db.scalar(select(Tenant.hospital_id).where(Tenant.id == tenant_id))
+    by_hospital = pageview.count_views_by_hospital(db, start, end)
+    mine = by_hospital.get(hospital_id, 0)
+    a, b = _utc_range(start, end)
+    all_requests = db.scalar(select(func.count()).select_from(BookingRequest).where(
+        BookingRequest.created_at >= a, BookingRequest.created_at < b)) or 0
+    my_requests = _count_requests(db, tenant_id, a, b)
+    my_depts = list(db.scalars(select(HospitalDepartment.dept_code).where(
+        HospitalDepartment.hospital_id == hospital_id).order_by(HospitalDepartment.dept_code)))
+    chosen = dept if dept in my_depts else (my_depts[0] if my_depts else None)
+    dept_views = None
+    if chosen:
+        peers = set(db.scalars(select(HospitalDepartment.hospital_id).where(HospitalDepartment.dept_code == chosen)))
+        dept_views = _pct(mine, sum(n for h, n in by_hospital.items() if h in peers), SHARE_MIN_VIEWS)
+    out = {
+        "period": _period_out(start, end),
+        "dept": chosen,
+        "views": _pct(mine, sum(by_hospital.values()), SHARE_MIN_VIEWS),
+        "requests": _pct(my_requests, all_requests, SMALL_N),
+        "deptViews": dept_views,
+    }
+    out["suppressed"] = [k for k in ("views", "requests", "deptViews") if out[k] is None]
+    return out
+
+
+def _thread_tags(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> tuple[list, Counter]:
+    from modules.aftercare.models import AftercareThread
+
+    a, b = _utc_range(start, end)
+    threads = list(db.scalars(select(AftercareThread).where(
+        AftercareThread.tenant_id == tenant_id, AftercareThread.created_at >= a, AftercareThread.created_at < b)))
+    return threads, Counter(tag for th in threads for tag in dict.fromkeys(th.tags or []))
+
+
+def aftercare(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> dict:
+    """사후관리 탭: 대화 태그별 수(이번·지난 기간) · 환자 첫 글 → 첫 병원 답 (진료시간 기준 분 평균, 3건 미만 숨김)."""
+    from modules.aftercare.models import AftercareMessage
+
+    threads, now = _thread_tags(db, tenant_id, start, end)
+    _, prev = _thread_tags(db, tenant_id, *_prev(start, end))
+    keywords = [{"tag": t, "now": now[t], "prev": prev[t]}
+                for t in sorted(set(now) | set(prev), key=lambda t: (-now[t], -prev[t], t))]
+    hospital_id = db.scalar(select(Tenant.hospital_id).where(Tenant.id == tenant_id))
+    week = week_hours(db, hospital_id)
+    msgs: dict[uuid.UUID, list] = defaultdict(list)
+    if threads:
+        for msg in db.scalars(select(AftercareMessage).where(AftercareMessage.thread_id.in_([t.id for t in threads]))
+                              .order_by(AftercareMessage.created_at)):
+            msgs[msg.thread_id].append(msg)
+    mins = []
+    for th in threads:
+        first = next((x for x in msgs[th.id] if x.sender == "patient"), None)
+        reply = first and next((x for x in msgs[th.id] if x.sender == "staff" and x.created_at > first.created_at), None)
+        if reply:
+            mins.append(clinic_minutes(_aware(first.created_at), _aware(reply.created_at), week))
+    avg = round(sum(mins) / len(mins)) if len(mins) >= SMALL_AVG else None
+    return {"period": _period_out(start, end), "keywords": keywords, "firstReply": {"avgMin": avg, "n": len(mins)},
+            "suppressed": [] if avg is not None else ["firstReply"]}
