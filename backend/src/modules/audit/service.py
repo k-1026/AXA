@@ -16,7 +16,8 @@ from sqlalchemy.orm import Session
 from core.db import utcnow
 from modules.audit.models import AuditLog
 
-ACTIONS = ("booking.list", "booking.view", "booking.reply", "aftercare.view", "aftercare.reply")
+ACTIONS = ("booking.list", "booking.view", "booking.reply", "aftercare.list", "aftercare.view", "aftercare.reply",
+           "aftercare.update")  # list·update: 11/30 코드 검증 (목록·상태 변경 응답에도 글이 보임)
 # 목록·열람은 화면이 여러 번 불러도 같은 직원·같은 대상이면 이 시간 안에 1줄만 (대시보드가 한 번 열 때 목록을 7번 부름)
 # 답장(*.reply)은 한 번 보낼 때마다 기록
 REPEAT_WINDOW = timedelta(minutes=1)

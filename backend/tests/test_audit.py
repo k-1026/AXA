@@ -105,3 +105,15 @@ def test_동시에_여러_번_불러도_한_줄(db):
     with ThreadPoolExecutor(7) as ex:
         list(ex.map(call, range(7)))
     assert db.query(AuditLog).filter_by(action="booking.list").count() == 1
+
+
+def test_사후관리_목록과_상태_변경도_기록된다(client, db):
+    """11/30 코드 검증: 목록(마지막 글이 보임)·상태 변경(PATCH가 전체 메시지를 돌려줌)은 열람 기록이 없었음 (결정 24)."""
+    p, t = _patient(db), _tenant(db)
+    sid = str(demo_staff(db, t.id).id)
+    thread = aftercare.patient_open(db, p.id, _req(db, p, t).id, "얼굴이 빨개요")
+    client.get("/api/v1/tenant/aftercare", headers=_h(t, sid))
+    client.patch(f"/api/v1/tenant/aftercare/{thread.id}", json={"tags": []}, headers=_h(t, sid))
+    logs = client.get("/api/v1/tenant/audit-logs", headers=_h(t, sid)).json()
+    assert [x["action"] for x in logs] == ["aftercare.update", "aftercare.list"]
+    assert logs[0]["ref"] == f"aftercare_thread:{thread.id}" and logs[1]["ref"] == "aftercare_threads"
