@@ -39,7 +39,9 @@ from modules.hospital.models import Hospital, HospitalDepartment  # noqa: E402
 from modules.notification.models import Notification, StaffNotification  # noqa: E402
 from modules.pageview.models import PageEvent  # noqa: E402
 from modules.patient.models import Patient  # noqa: E402
+from modules.promo.models import PromoLink  # noqa: E402
 from modules.question.models import BookingQuestion  # noqa: E402
+from modules.satisfaction.models import Satisfaction  # noqa: E402
 from modules.tenant.models import StaffUser, Tenant  # noqa: E402
 
 KST = ZoneInfo("Asia/Seoul")
@@ -114,6 +116,41 @@ STAFF = [
      "zh-CN": "建议4周后再来，请告诉我们方便的日期。", "ja": "次回は4週間後をおすすめします。ご都合のよい日をお知らせください。"},
 ]
 
+# ---------- 11/30 B·C 묶음: 홍보 링크·상세 버튼·관심 진료항목·방문 전 질문·만족도 ----------
+# 새 기록은 따로 둔 난수(SEED+1)로 → A 묶음 때 SQL로 맞춰 본 요청·결제·취소 숫자는 그대로
+PROMO = (("ig", "인스타그램"), ("bl", "블로그"), ("ag", "유치업체 A"))  # 코드 = dm{병원}{ig·bl·ag} (지울 때 이 코드만)
+PROMO_CODES = tuple(f"dm{hid}{k}" for hid in HOSPITALS for k, _ in PROMO)
+CLICKS = [("consult", 30), ("reserve", 25), ("call", 15), ("homepage", 15), ("instagram", 10), ("email", 5)]
+SAT_SCORES = [(5, 45), (4, 30), (3, 13), (2, 7), (1, 5)]
+SAT_GOOD = [("kind", 30), ("explain", 25), ("interpreter", 20), ("facility", 10), ("aftercare", 10), ("price", 5)]
+SAT_BAD = [("wait", 35), ("price", 25), ("interpreter", 20), ("explain", 10), ("facility", 10)]
+# 방문 전 질문 (환자 언어, 한국어 번역) — 순서: 통역·결제·위치·주차·비용·일정·준비
+QUESTION_MSG = {
+    "zh-TW": [("有中文翻譯嗎？", "중국어 통역이 있나요?"), ("可以用信用卡付款嗎？", "신용카드로 결제할 수 있나요?"),
+              ("從地鐵站怎麼走？", "지하철역에서 어떻게 가나요?"), ("有停車場嗎？", "주차장이 있나요?"),
+              ("大概費用多少錢？", "대략 비용이 얼마인가요?"), ("可以改時間嗎？", "시간을 바꿀 수 있나요?"),
+              ("施術前需要卸妝嗎？", "시술 전에 화장을 지워야 하나요?")],
+    "en": [("Is there an interpreter available?", "통역이 가능한가요?"), ("Can I pay by card?", "카드로 결제할 수 있나요?"),
+           ("Where is the clinic from the subway station?", "지하철역에서 병원이 어디인가요?"),
+           ("Is there parking nearby?", "근처에 주차할 수 있나요?"), ("How much will it cost?", "비용이 얼마인가요?"),
+           ("I might be late. Can I reschedule?", "늦을 것 같은데 일정을 바꿀 수 있나요?"),
+           ("Should I avoid makeup before the procedure?", "시술 전에 화장을 하지 말아야 하나요?")],
+    "vi": [("Có phiên dịch tiếng Việt không?", "베트남어 통역이 있나요?"),
+           ("Tôi có thể thanh toán bằng thẻ không?", "카드로 결제할 수 있나요?"), ("Phòng khám ở đâu?", "병원이 어디에 있나요?"),
+           ("Có chỗ đậu xe không?", "주차할 곳이 있나요?"), ("Chi phí khoảng bao nhiêu?", "비용이 대략 얼마인가요?"),
+           ("Tôi có thể đổi lịch không?", "일정을 바꿀 수 있나요?"),
+           ("Tôi cần chuẩn bị gì trước khi đến?", "가기 전에 무엇을 준비해야 하나요?")],
+    "zh-CN": [("有中文翻译吗？", "중국어 통역이 있나요?"), ("可以用微信支付吗？", "위챗페이로 결제할 수 있나요?"),
+              ("从地铁站怎么走？", "지하철역에서 어떻게 가나요?"), ("有停车场吗？", "주차장이 있나요?"),
+              ("大概多少钱？", "대략 얼마인가요?"), ("可以改期吗？", "날짜를 바꿀 수 있나요?"),
+              ("术前需要空腹吗？", "시술 전에 공복이어야 하나요?")],
+    "ja": [("通訳はいますか？", "통역이 있나요?"), ("カードで支払えますか？", "카드로 결제할 수 있나요?"),
+           ("駅からの行き方を教えてください。", "역에서 가는 길을 알려 주세요."), ("駐車場はありますか？", "주차장이 있나요?"),
+           ("料金はいくらぐらいですか？", "요금은 얼마 정도인가요?"), ("予約の時間を変更できますか？", "예약 시간을 바꿀 수 있나요?"),
+           ("施術の前に食事をしてもいいですか？", "시술 전에 식사를 해도 되나요?")],
+}
+QUESTION_WEIGHTS = (30, 20, 15, 10, 15, 6, 4)  # 위 순서대로: 통역이 가장 많이
+
 
 def _pick(rng: random.Random, pairs):
     return rng.choices([p[0] for p in pairs], weights=[p[-1] for p in pairs])[0]
@@ -152,7 +189,7 @@ def _wish(rng: random.Random, created: datetime, week: Week) -> datetime:
 
 
 def remove(db: Session) -> int:
-    """이 스크립트가 넣은 가상 환자·요청·이력·답장·사후관리·동의·방문 기록만 지움 → 지운 환자 수"""
+    """이 스크립트가 넣은 가상 환자·요청·이력·답장·사후관리·동의·방문 기록·질문·만족도·홍보 링크만 지움 → 지운 환자 수"""
     pids = list(db.scalars(select(Patient.id).where(Patient.email.like(EMAIL_LIKE))))
     if pids:
         rids = list(db.scalars(select(BookingRequest.id).where(BookingRequest.patient_id.in_(pids))))
@@ -161,13 +198,14 @@ def remove(db: Session) -> int:
             if tids:
                 db.execute(delete(AftercareMessage).where(AftercareMessage.thread_id.in_(tids)))
                 db.execute(delete(AftercareThread).where(AftercareThread.id.in_(tids)))
-            for model in (BookingEvent, BookingQuestion, Reply, Notification, StaffNotification):
+            for model in (BookingEvent, BookingQuestion, Reply, Notification, StaffNotification, Satisfaction):
                 db.execute(delete(model).where(model.request_id.in_(chunk)))
             db.execute(delete(Consent).where(Consent.booking_request_id.in_(chunk)))
             db.execute(delete(BookingRequest).where(BookingRequest.id.in_(chunk)))
         db.execute(delete(Consent).where(Consent.patient_id.in_(pids)))
         db.execute(delete(Patient).where(Patient.id.in_(pids)))
     db.execute(delete(PageEvent).where(PageEvent.visitor_key.like(VISITOR_PREFIX + "%")))
+    db.execute(delete(PromoLink).where(PromoLink.code.in_(PROMO_CODES)))  # 직원이 직접 만든 링크는 남김
     db.flush()
     return len(pids)
 
@@ -177,6 +215,9 @@ class _Seeder:
         self.db, self.today = db, today
         self.now = datetime.combine(today, time(17), KST)  # 이 시각 뒤의 일은 만들지 않음
         self.rng = random.Random(SEED)
+        self.rng2 = random.Random(SEED + 1)  # B·C 묶음 기록용 (기존 숫자를 바꾸지 않게)
+        self.visits: list[tuple[BookingRequest, datetime]] = []  # 병원별 방문 완료 (요청서, 방문 끝난 시각)
+        self.rated: dict = {}  # 요청서 id → 만족도 낸 시각 (병원별)
         self.n = 0
         self.counts: Counter[str] = Counter()
 
@@ -289,6 +330,66 @@ class _Seeder:
             req.updated_at = path[-1][1].astimezone(timezone.utc)
         if prev in ("visited", "paid") and rng.random() < 0.3:
             self.aftercare(t, req, lang, week, staff_id)
+        self.questions(req, lang, created, path, translated=bool(msg))
+        if prev in ("visited", "paid"):
+            self.satisfaction(req, path)
+
+    def questions(self, req: BookingRequest, lang: str, created: datetime, path: list, translated: bool) -> None:
+        """방문 전 질문 (요청 뒤 ~ 방문 전, 지금 이전). 번역은 번역 동의가 있는 요청서만 (결정 25)."""
+        rng2 = self.rng2
+        if rng2.random() >= 0.3:
+            return
+        visit = next((p[3] for p in reversed(path) if p[0] == "confirmed" and p[3]), None)
+        until = min(visit or self.now, self.now)
+        for _ in range(rng2.choice((1, 1, 1, 2))):
+            if until <= created:
+                return
+            at = created + (until - created) * rng2.uniform(0.05, 0.9)
+            text, ko = QUESTION_MSG[lang][rng2.choices(range(len(QUESTION_WEIGHTS)), weights=QUESTION_WEIGHTS)[0]]
+            self.db.add(BookingQuestion(request_id=req.id, text_original=text, text_translated=ko if translated else None,
+                                        created_at=at.astimezone(timezone.utc)))
+            self.counts["questions"] += 1
+
+    def satisfaction(self, req: BookingRequest, path: list) -> None:
+        """방문 완료 뒤 약 40%가 만족도 (별점 + 칩 0~3개, 4~5점은 좋았던 점·1~3점은 아쉬운 점)."""
+        rng2 = self.rng2
+        done = next(p[1] for p in path if p[0] == "visited")
+        self.visits.append((req, done))
+        if rng2.random() >= 0.4:
+            return
+        at = done + timedelta(hours=rng2.randint(6, 96))
+        if at > self.now:
+            return
+        self._rate(req, at)
+
+    def top_up_satisfaction(self) -> None:
+        """이번 달 만족도가 3건 안 되면 최근 3주 안 방문 중 아직 안 낸 건에 이번 달 날짜로 채움 (11/30 최종 검토 —
+        시연 직전(12/3~4)에 다시 넣으면 '이번 달'이 며칠뿐이라 만족도 카드가 "집계 전"이었음). 방문 6시간 뒤 ~ 지금 1시간 전"""
+        month_start = datetime.combine(self.today.replace(day=1), time(0), KST)
+        have = sum(1 for at in self.rated.values() if at >= month_start)
+        for req, done in sorted(self.visits, key=lambda x: x[1], reverse=True):
+            if have >= 3:
+                return
+            if req.id in self.rated or done < month_start - timedelta(days=21):
+                continue
+            lo, hi = max(done + timedelta(hours=6), month_start + timedelta(hours=2)), self.now - timedelta(hours=1)
+            if lo >= hi:
+                continue
+            self._rate(req, lo + (hi - lo) * self.rng2.uniform(0, 1))
+            have += 1
+
+    def _rate(self, req: BookingRequest, at: datetime) -> None:
+        rng2 = self.rng2
+        score = _pick(rng2, SAT_SCORES)
+        menu = SAT_GOOD if score >= 4 else SAT_BAD
+        tags: list[str] = []
+        for _ in range(rng2.choice((0, 1, 1, 2, 3))):
+            tag = _pick(rng2, menu)
+            if tag not in tags:
+                tags.append(tag)
+        self.db.add(Satisfaction(request_id=req.id, score=score, tags=tags, created_at=at.astimezone(timezone.utc)))
+        self.rated[req.id] = at
+        self.counts["satisfaction"] += 1
 
     def aftercare(self, t: Tenant, req: BookingRequest, lang: str, week: Week, staff_id) -> None:
         rng, db = self.rng, self.db
@@ -316,16 +417,25 @@ class _Seeder:
                                     text_translated=line[lang], created_at=reply_at.astimezone(timezone.utc)))
         self.counts["threads"] += 1
 
-    def page_views(self, hid: int) -> None:
+    def page_views(self, hid: int, menu) -> None:
         rng = self.rng
         lo, hi = (8, 25) if hid == 9001 else (3, 12)
         langs = [(p[0], p[3]) for p in PROFILES]
         for back in range(60):
             d = self.today - timedelta(days=back)
             for i in range(rng.randint(lo, hi)):
-                self.db.add(PageEvent(hospital_id=hid, type="view", visitor_key=f"{VISITOR_PREFIX}{hid}{d:%Y%m%d}{i:03d}", day=d,
-                                      lang=_pick(rng, langs), created_at=datetime.combine(d, time(12), KST).astimezone(timezone.utc)))
+                key = f"{VISITOR_PREFIX}{hid}{d:%Y%m%d}{i:03d}"
+                at = datetime.combine(d, time(12), KST).astimezone(timezone.utc)
+                self.db.add(PageEvent(hospital_id=hid, type="view", visitor_key=key, day=d, lang=_pick(rng, langs), created_at=at))
                 self.counts["page_events"] += 1
+                if self.rng2.random() < 0.35:  # 상세 버튼 1개
+                    self.db.add(PageEvent(hospital_id=hid, type="click", target=_pick(self.rng2, CLICKS), visitor_key=key,
+                                          day=d, created_at=at))
+                    self.counts["clicks"] += 1
+                if self.rng2.random() < 0.2:  # 관심 진료항목 1개 (그 병원 진료과 목록)
+                    self.db.add(PageEvent(hospital_id=hid, type="interest", target=_pick(self.rng2, [(x[0], x[3]) for x in menu]),
+                                          visitor_key=key, day=d, created_at=at))
+                    self.counts["interests"] += 1
 
     def hospital(self, hid: int) -> None:
         db, rng = self.db, self.rng
@@ -354,9 +464,15 @@ class _Seeder:
         created.sort()
         recent = [i for i, (c, _) in enumerate(created) if c > self.now - timedelta(days=3)][-OPEN_MAX:]
         open_kind = dict(zip(recent, ("proposed", "pending")))  # 가장 최근 = 확인 대기
+        self.visits, self.rated = [], {}
         for i, (c, mi) in enumerate(created):
             self.request(t, week, menu, c, staff_id, mi, open_kind.get(i))
-        self.page_views(hid)
+        self.top_up_satisfaction()
+        self.page_views(hid, menu)
+        for n, (code, name) in enumerate(PROMO):  # 홍보 링크 (저장만 — 방문·요청서 경로는 그대로 direct)
+            db.add(PromoLink(tenant_id=t.id, name=name, code=f"dm{hid}{code}",
+                             created_at=(self.now - timedelta(days=90 - 30 * n)).astimezone(timezone.utc)))
+            self.counts["promo_links"] += 1
 
 
 def build(db: Session, today: date, hospitals: tuple[int, ...] = HOSPITALS) -> dict[str, int]:
@@ -366,7 +482,8 @@ def build(db: Session, today: date, hospitals: tuple[int, ...] = HOSPITALS) -> d
     for hid in hospitals:
         s.hospital(hid)
     db.flush()
-    keys = ("patients", "requests", "paid", "cancelled", "rejected", "replies", "threads", "page_events")
+    keys = ("patients", "requests", "paid", "cancelled", "rejected", "replies", "threads", "page_events",
+            "promo_links", "clicks", "interests", "questions", "satisfaction")
     return {k: s.counts[k] for k in keys}
 
 

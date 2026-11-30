@@ -300,3 +300,16 @@ def test_일본어_계정_상담_언어도_받는다(client, db):
     me = {"Authorization": f"Bearer {r.json()['access_token']}"}
     h = make_hospital(db)
     assert post(client, h, me, lang="ja").status_code == 201
+
+
+def test_관심_진료항목은_진료과_목록_안에서만(client, db):
+    # 11/30 B·C 묶음: 폼의 '관심 진료항목 (선택)' → 요청서 treatment (hospital/treatments.py)
+    h, me = make_hospital(db), patient(client)
+    ok = post(client, h, me, department_code="dermatology", treatment="botox", preferred_slots=[slot(3)])
+    assert ok.status_code == 201, ok.json()
+    assert ok.json()["treatment"] == "botox"
+    assert post(client, h, me, department_code="dermatology", treatment=None, preferred_slots=[slot(4)]).status_code == 201
+    for dept, code in (("dermatology", "lasik"), ("internal", "botox"), ("dermatology", "unknown")):
+        r = post(client, h, me, department_code=dept, treatment=code, preferred_slots=[slot(5)])
+        assert r.status_code == 422, (dept, code, r.json())
+        assert r.json()["code"] == "validation"

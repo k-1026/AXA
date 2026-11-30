@@ -13,8 +13,11 @@ from modules.chatbot import models as chatbot_models  # noqa: F401
 from modules.consent import models as consent_models  # noqa: F401
 from modules.fx import models as fx_models  # noqa: F401
 from modules.hospital import models as hospital_models  # noqa: F401
+from modules.manual_booking import models as manual_booking_models  # noqa: F401
 from modules.notification import models as notification_models  # noqa: F401
 from modules.pageview import models as pageview_models  # noqa: F401
 from modules.patient import models as patient_models  # noqa: F401
+from modules.promo import models as promo_models  # noqa: F401
 from modules.question import models as question_models  # noqa: F401
+from modules.satisfaction import models as satisfaction_models  # noqa: F401
 from modules.tenant import models as tenant_models  # noqa: F401
