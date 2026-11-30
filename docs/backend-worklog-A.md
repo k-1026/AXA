@@ -24,6 +24,46 @@
 - 다음 할 일: 없음
 - B에게 요청: `AGENTS.md` 6절 문구 확인
 - 막힌 것·질문: `compliance.md` 2-3절은 "병원에서 받는 결제 정보는 예약번호·방문일·진료비(완납 여부)만"인데 결정 38은 결제 **수단**도 받음 → 규제 담당 확인 (문서 하나를 맞춰야 함)
+### 2026-11-30 · backend-A-chatbot-unsupported-lang · Claude (챗봇: 지원하지 않는 언어 → 영어 안내)
+- 한 일: `ai/agent/core/orchestrator.py` — `is_unsupported_language()`(글자의 절반 넘게 한글·로마자·한자·가나가 아니면 True, 글자 2개 미만은 False) + `handle()`에서 응급 검사 뒤 LLM 전에 확인 → 영어 고정 안내 `UNSUPPORTED_LANGUAGE_REPLY`(지원 언어 목록 포함, `ai_generated=False`), 대화 기록에도 남김. 평가 문장 `price-th`(태국어 가격 질문)는 이제 도구 없이 안내 → 기대값을 `must_not_call=get_prices`로
+- 바뀐 계약: 없음 (응답 모양 그대로) · 결정 41 · `docs/agent-spec.md` 1절
+- 테스트: 백엔드·AI 596개 통과 (새 4개: API로 태국어 → 영어 안내·`ai_generated` false·대화 저장 / 태국·러시아·몽골·힌디어 → LLM 없이 안내 / 태국어 응급은 119 먼저 / 베트남어·일본어·중국어 간체·번체·한국어·영어+한글 병원 이름·영어 속 러시아어 단어·이모지·숫자는 그대로 LLM)
+- 다음 할 일: 없음
+- B에게 요청: 없음
+- 막힌 것·질문: 로마자 언어(프랑스어 등)는 못 잡음 — 필요하면 프롬프트 규칙 추가 (11/30 사용자는 코드 판단만 고름)
+### 2026-11-30 · backend-A-translate-retry-cap · Claude (번역 다시 시도 상한)
+- 한 일: 새 표 `translation_attempts` (마이그레이션 0019, 모델 `modules/agent/models.py`, RLS 켬). **B 모듈 `agent/translate.py` 수정 (사용자 지시)** — `retry_missing()`이 또 실패한 글을 (표 이름, id)로 셈 → `MAX_RETRIES`(3)번 실패했거나 `RETRY_GAP`(10분) 안에 시도한 글은 건너뜀, 성공하면 기록 삭제, 30일 지난 기록 삭제. 대시보드 두 개가 동시에 같은 글 기록을 만들면(유일 제약) 이번 결과는 버리고 다음에. 응답 모양 그대로 → 화면 수정 없음
+- 바뀐 계약: contracts 6-2 변경 이력, 결정 40 (39는 `backend-A-ko-no-translate`)
+- 마이그레이션: 0019 (새 표만, 기존 표 변경 없음)
+- 테스트: 백엔드·AI 594개 통과 (새 2개: 3번·10분 간격 뒤 LLM을 더 안 부름 / 성공하면 기록 삭제)
+- 공용 DB: **0019 적용함** (11/30, 사용자 확인, `alembic upgrade 0019`) — 표 생성·RLS 켜짐·0줄 확인, Supabase 보안 경고 없음
+- 다음 할 일: 없음
+- B에게 요청: `translate.py` 변경·새 표 확인
+- 막힌 것·질문: 대시보드 문구 "번역 실패 · 다시 번역하는 중…"은 3번 뒤에도 그대로 (화면이 상한을 모름) — 필요하면 응답에 표시 추가
+### 2026-11-30 · backend-A-booking-consent-atomic · Claude (예약 요청서·동의 한 번에 저장)
+- 한 일: **B 파일 `booking/service.py` 수정 (사용자 지시)** — `create_request(..., commit=True)` 키워드: `False`면 flush까지만. `router_patient.create`가 `commit=False`로 부르고 동의를 기록한 뒤 한 번에 commit → 동의 기록이 실패하면 요청서·`booking_events`·병원 알림(`staff_notifications`)도 안 남음. 전에는 요청서·병원 알림을 먼저 commit해서 동의 없는 요청서가 병원 대시보드에 보일 수 있었음. 파일 맨 위 오래된 TODO(notify·consent) 정리
+- 바뀐 계약: contracts 5절(`create_request` 시그니처)·변경 이력
+- 테스트: 백엔드·AI 593개 통과 (새 1개: 동의 기록 실패 → 500 `internal` + 요청서·이벤트·병원 알림 0건. 고치기 전에는 요청서 1건이 남아 실패하는 것 확인)
+- 다음 할 일: 번역 시도 횟수 상한 (`docs/코드-점검-2026-11-30.md` 3-1)
+- B에게 요청: `create_request` 키워드 추가 확인
+- 막힌 것·질문: 요청서 글 번역은 여전히 저장 뒤 따로 (번역 실패가 요청을 막지 않게 — 결정 25 그대로)
+### 2026-11-30 · backend-A-ko-no-translate · Claude (상담 언어 한국어 = 번역 안 함)
+- 한 일: **B 모듈 `agent/translate.py` 수정 (사용자 지시)** — `needed(lang)`: 상담 언어 `ko`면 False. `for_request()`가 요청서 언어를 보고 `ko`면 LLM을 부르지 않음(요청서 글·방문 전 질문·병원 답장·사후관리 글 모두), `retry_missing()`도 `ko` 요청서는 건너뜀. `router_patient._required_consents`: `ko`면 `overseas_transfer`를 묻지 않음
+- 바뀐 계약: contracts 6-1(동의 조건)·변경 이력, 결정 39
+- 테스트: 백엔드·AI 594개 통과 (새 2개: `ko` 요청서는 동의가 있어도 번역·다시 번역 안 함 / `ko`면 글이 있어도 번역 동의 없이 201)
+- 다음 할 일: 대시보드 "번역 필요 없음" 표시 + 상담 폼 번역 동의 칸 (`frontend-ko-no-translate`)
+- B에게 요청: `agent/translate.py` 변경 확인
+- 막힌 것·질문: 없음
+### 2026-11-30 · backend-A-migration-dup · Claude (main에 0014 마이그레이션이 두 개)
+- 한 일: main에서 `20261126_0014_notification_reminder.py`(revision 0014) 삭제 — 0015로 이름을 바꾼 리마인드 마이그레이션이 #150 병합(ee66b85 "충돌은 둘 다 남김")으로 되살아나 head가 `0014`·`0018` 두 개였음 → `alembic upgrade head` 실패, main에서 `test_migrations.py` 2개 에러. 내용은 `0015_notification_reminder.py`와 번호만 다르고 같음. 공용 DB는 이미 0018이라 DB 작업 없음
+- 같은 일이 다시 생기지 않게 테스트 1개: 파일마다 revision 번호를 읽어 겹치면 파일 이름과 함께 실패 + head 1개 확인 (중복 파일을 되돌리면 실패하는 것 확인)
+- 브랜치: `backend`에는 이 파일이 없어서(main에만 있음) **origin/main 위에서** 만듦 → `backend`로 PR하면 main의 44개 커밋도 같이 들어감 (backend는 main보다 뒤, 앞선 커밋 없음)
+- 바뀐 계약: 없음 · 마이그레이션: 파일 삭제만 (DB 변경 없음)
+- 테스트: 백엔드·AI 593개 통과 (새 1개)
+- 다음 할 일: 상담 언어에서 한국어 빼기 (`docs/코드-점검-2026-11-30.md` 순서 2)
+- B에게 요청: 없음
+- 막힌 것·질문: 병합 충돌을 "둘 다 남김"으로 풀 때 `backend/alembic/versions/`는 따로 확인
+
 ### 2026-11-27 · backend-A-translate-retry · Claude (번역 실패는 다시 시도)
 - 한 일: **B 파일 `agent/translate.py`·`booking/router_tenant.py`·`booking/schemas.py` 수정 (사용자 지시)** — `translate()`가 실패·빈 답이면 0.6초 뒤 한 번 더. `retry_missing()`: 최근 30일 요청서 글·방문 전 질문·병원 답장·사후관리 글 중 번역이 빠지고 동의가 있는 것을 다시 번역. 직원 `POST /tenant/translations/retry`(최대 10), 정리 `/internal/translations`(최대 50, GitHub Actions 1시간마다 — reminders.yml에 한 단계). 병원 예약 응답에 `translation_allowed` → 대시보드가 "동의 없음"과 "번역 실패(다시 시도)"를 나눠 보임
 - 바뀐 계약: contracts 변경 이력 1줄
