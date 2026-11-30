@@ -96,7 +96,9 @@ export default function InflowTab({ data, mode, dept }: TabProps) {
                       <code>{url}</code>
                       {!l.disabled_at && (
                         <span className="link-actions">
-                          <button type="button" className="chip-btn" onClick={() => copyPromo(url)}>복사</button>
+                          {/* 병원 id를 모르면 /hospitals/example 같은 없는 주소가 복사돼서 막음 (11/30 검증) */}
+                          <button type="button" className="chip-btn" onClick={() => copyPromo(url)} disabled={!profile?.hospital?.id}
+                            title={profile?.hospital?.id ? undefined : '병원 정보를 불러온 뒤 복사할 수 있어요'}>복사</button>
                           <button type="button" className="chip-btn" onClick={() => promoRun(() => promo.disable(l.id), `'${l.name}' 링크를 껐어요`)}>끄기</button>
                         </span>
                       )}
@@ -247,7 +249,7 @@ export default function InflowTab({ data, mode, dept }: TabProps) {
       </Card>
 
       <Card title="외국인 방문자가 많은 구 (2025, 연인원)" kind="public" source={data.visitors.source}>
-        <BarList items={data.visitors.byGu2025} highlight={SAMPLE_DISTRICT} label={(x) => `${Math.round(x.n / 10000)}만`} />
+        <BarList items={data.visitors.byGu2025} highlight={district ?? undefined} label={(x) => `${Math.round(x.n / 10000)}만`} />
       </Card>
 
       <Card title="대구 '외국인 자주 찾는 병원'의 주요 시술" kind="public" source={data.favorite.source} wide>

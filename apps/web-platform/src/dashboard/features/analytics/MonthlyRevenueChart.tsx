@@ -23,7 +23,8 @@ export default function MonthlyRevenueChart({ rows, rate, monthlyFee }: { rows: 
   const [sel, setSel] = useState<number | null>(null);
   const idx = sel != null && sel < data.length ? sel : data.length - 1;
 
-  if (!data.length) return <p className="note">방문 완료 후 결제 금액을 입력하면 여기에 월별로 쌓여요</p>;
+  // 서버는 결제가 없어도 12달을 0원으로 줌 → 다 0이면 빈 그래프(축 0.25·0.5…) 대신 안내 (11/30 검증)
+  if (!data.some((d) => d.revenue + (d.checking ?? 0) > 0)) return <p className="note">방문 완료 후 결제 금액을 입력하면 여기에 월별로 쌓여요</p>;
 
   const W = 720, H = 240, L = 48, R = 48, T = 14, B = 40;
   const maxRev = nice(Math.max(...data.map((d) => d.revenue + (d.checking ?? 0))));
