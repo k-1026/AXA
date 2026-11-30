@@ -3,11 +3,12 @@
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from modules.booking.models import CANCEL_REASONS
 from modules.booking.schemas import BookingOut
 from modules.consent.schemas import ConsentIn
+from modules.hospital.treatments import TREATMENTS_BY_DEPT
 
 Lang = Literal["ko", "en", "zh-TW", "zh-CN", "vi", "ja"]
 
@@ -22,7 +23,7 @@ class BookingCreate(BaseModel):
     nationality: str = Field(pattern=r"^[A-Z]{2}$")  # ISO 3166-1 alpha-2
     contact_method: str = Field(min_length=1, max_length=20)
     visa_needed: bool = False
-    treatment: str | None = Field(default=None, max_length=60)
+    treatment: str | None = Field(default=None, max_length=60)  # 관심 진료항목 코드 — 그 진료과 목록 안에서만 (11/30)
     message: str | None = Field(default=None, max_length=2000)  # 자유 입력 원문 (번역은 나중에)
     health_info: str | None = Field(default=None, max_length=2000)  # 있으면 health 동의 필수
     # 체류 형태: 국내 거주 외국인은 유치 대상이 아님 (의료법 제27조 제3항 제2호) → short_term만 받음
@@ -39,6 +40,12 @@ class BookingCreate(BaseModel):
             if s <= now:
                 raise ValueError("희망 일시는 지금 이후여야 합니다")
         return [s.astimezone(timezone.utc) for s in v]
+
+    @model_validator(mode="after")
+    def _treatment_in_department(self):
+        if self.treatment is not None and self.treatment not in TREATMENTS_BY_DEPT.get(self.department_code, ()):
+            raise ValueError("진료항목이 진료과 목록에 없습니다")
+        return self
 
 
 class CancelIn(BaseModel):
