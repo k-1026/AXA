@@ -6588,6 +6588,9 @@ body.chat-open {
 .popup-badge.is-premium {
   position: relative;
   cursor: help;
+  font: inherit;
+  font-size: 11px;
+  -webkit-tap-highlight-color: transparent;
 }
 .popup-tip {
   display: none;
@@ -6607,6 +6610,7 @@ body.chat-open {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 .popup-badge.is-premium:hover .popup-tip,
-.popup-badge.is-premium:focus-visible .popup-tip {
+.popup-badge.is-premium:focus-visible .popup-tip,
+.popup-badge.is-premium.is-open .popup-tip {
   display: block;
 }
