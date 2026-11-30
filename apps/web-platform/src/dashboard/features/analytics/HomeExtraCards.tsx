@@ -1,12 +1,13 @@
 // 홈 "요청 → 체결 → 방문" 옆 카드 2개 (운영 후 모드). 옛 /dashboard/legacy 통계 탭에서 가져와 새 디자인으로
 // 방문자 수 = 병원 상세 페이지 하루 고유 방문자 (page_events, 11/27) — GET /tenant/analytics/series?daily=true
-// 플랫폼 전체 집계는 백엔드에 아직 없어서 예시값 (sample.ts)
+// 플랫폼 비중 = GET /tenant/analytics/share (11/30, 비율만 — 다른 병원 숫자·순위는 서버가 안 줌). 미리보기는 예시값 (sample.ts)
 import { useEffect, useState } from 'react';
 import { DEPT_LABEL, type DeptKey } from './types';
 import { PLATFORM_SHARE } from './sample';
 import { Card, fmt } from './ui';
 import { staffGet } from './staffGet';
 import { todayKst } from './bookingShared';
+import { monthRange, previewMode, useAnalytics, type ShareRes } from './analyticsApi';
 
 type Daily = { now: number[]; prev: number[] };
 type SeriesRes = { buckets: { now: { views?: number }; prev: { views?: number } }[] };
@@ -66,20 +67,30 @@ export function VisitorsCard() {
 
 // 메디대구 전체 이용자 중 우리 병원 (비율만)
 export function PlatformShareCard({ dept }: { dept: DeptKey }) {
+  const preview = previewMode();
+  const share = useAnalytics<ShareRes>(preview ? null : `/tenant/analytics/share?${monthRange()}&dept=${dept}`);
+  const d = share.data;
+  const rows: { label: string; pct: number | null }[] = preview ? PLATFORM_SHARE
+    : d ? [{ label: '병원 페이지 방문자 비중', pct: d.views }, { label: '상담 요청 비중', pct: d.requests }, { label: '같은 진료과 안에서 방문자 비중', pct: d.deptViews }]
+    : [];
+  const deptName = DEPT_LABEL[(d?.dept as DeptKey) ?? dept] ?? DEPT_LABEL[dept];
   return (
-    <Card title="메디대구 전체 이용자 중 우리 병원" kind="example">
-      <ul className="share">
-        {PLATFORM_SHARE.map((s) => {
-          const label = s.label.replace('같은 진료과', `같은 진료과(${DEPT_LABEL[dept]})`);
-          return (
-            <li key={s.label}>
-              <span className="share-row"><span>{label}</span><b>{s.pct}%</b></span>
-              <span className="share-track"><span className="share-fill" style={{ width: `${Math.min(s.pct * 4, 100)}%` }} /></span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mini">전체 대비 비율만 보여요. 다른 병원의 순위·숫자는 보여주지 않아요 · 막대 길이는 25% = 끝까지</p>
+    <Card title="메디대구 전체 이용자 중 우리 병원" kind={preview ? 'example' : 'live'}>
+      {!preview && !d ? <p className="mini">{share.failed ? '서버에서 불러오지 못했어요' : '불러오는 중…'}</p> : (
+        <ul className="share">
+          {rows.map((s) => {
+            const label = s.label.replace('같은 진료과', `같은 진료과(${deptName})`);
+            const width = s.pct == null ? 0 : preview ? Math.min(s.pct * 4, 100) : Math.min(s.pct, 100);
+            return (
+              <li key={s.label}>
+                <span className="share-row"><span>{label}</span><b>{s.pct == null ? '집계 전' : `${s.pct}%`}</b></span>
+                <span className="share-track"><span className="share-fill" style={{ width: `${width}%` }} /></span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mini">이번 달 · 전체 대비 비율만 보여요. 다른 병원의 순위·숫자는 보여주지 않아요 · {preview ? '막대 길이는 25% = 끝까지' : '막대 길이 = 비율 · 전체 방문 30회·요청 5건부터 보여요'}</p>
     </Card>
   );
 }

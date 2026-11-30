@@ -22,7 +22,15 @@ export const ST: Record<string, string> = {
 export const NAT: Record<string, string> = { KR: '한국', TW: '대만', CN: '중국', JP: '일본', MN: '몽골', VN: '베트남', US: '미국', TH: '태국' };
 export const LANG: Record<string, string> = { 'zh-TW': '번체', 'zh-CN': '간체', en: '영어', vi: '베트남어', ja: '일본어', ko: '한국어' };
 export const DEPT: Record<string, string> = { dermatology: '피부과', plastic: '성형외과', ophthalmology: '안과', internal: '내과', dental: '치과', korean_medicine: '한방' };
-export const TRT: Record<string, string> = { laser_toning: '레이저 토닝', acne_scar: '여드름 흉터', botox: '보톡스', melasma: '기미 치료', filler: '필러' };
+export const TRT: Record<string, string> = {
+  laser_toning: '레이저 토닝', acne_scar: '여드름 흉터', botox: '보톡스', melasma: '기미 치료', filler: '필러',
+  lasik: '라식·라섹', smile_lasik: '스마일 라식', cataract: '백내장', dry_eye: '안구건조증', // 안과 (시연 데이터, 11/30)
+};
+// 집계 카드 라벨 (11/30): 환자 취소 사유(booking CANCEL_REASONS, 없으면 none) · 희망 요일 코드
+export const CANCEL_REASON: Record<string, string> = {
+  schedule: '일정 변경', cost: '비용', interpreter: '통역', transport: '교통', other_hospital: '다른 병원 선택', other: '기타', none: '미응답',
+};
+export const DAY_KO: Record<string, string> = { mon: '월', tue: '화', wed: '수', thu: '목', fri: '금', sat: '토', sun: '일' };
 export const REJECT: Record<string, string> = { fully_booked: '예약이 마감됐어요', not_offered: '하지 않는 진료예요', needs_consult: '대면 상담이 먼저 필요해요', other: '기타' };
 export const ERR: Record<string, string> = {
   'booking.invalid_transition': '이미 다른 상태로 바뀐 예약이에요. 목록을 새로 불러왔어요',
