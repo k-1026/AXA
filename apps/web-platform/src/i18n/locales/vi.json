@@ -649,7 +649,9 @@
       "sameDay": "Bạn đã có lịch hẹn (hoặc yêu cầu) ở bệnh viện này trong ngày đó. Để đổi giờ, hãy sửa trong Quản lý đặt lịch.",
       "tooMany": "Bạn có 5 yêu cầu đang chờ phản hồi. Hãy chờ bệnh viện trả lời hoặc hủy yêu cầu không cần, rồi thử lại."
     },
-    "choose": "Vui lòng chọn"
+    "choose": "Vui lòng chọn",
+    "treatment": "Dịch vụ quan tâm (không bắt buộc)",
+    "treatmentNone": "Không chọn"
   },
   "staff": {
     "whoLabel": "Loại tài khoản",
@@ -832,5 +834,16 @@
     "cta": "Tìm bệnh viện",
     "cta2": "Hỏi chatbot",
     "closeTitle": "Bắt đầu khám chữa bệnh ở Daegu ngay hôm nay"
+  },
+  "treatment": {
+    "laser_toning": "Laser toning",
+    "botox": "Tiêm Botox",
+    "filler": "Tiêm filler",
+    "acne_scar": "Điều trị sẹo mụn",
+    "melasma": "Điều trị nám",
+    "lasik": "Phẫu thuật LASIK·LASEK",
+    "smile_lasik": "Phẫu thuật SMILE",
+    "cataract": "Phẫu thuật đục thủy tinh thể",
+    "dry_eye": "Điều trị khô mắt"
   }
 }

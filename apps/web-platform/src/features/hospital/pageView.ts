@@ -34,3 +34,21 @@ export function recordPageView(hospital: string, lang: string): void {
     keepalive: true,
   }).catch(() => {});
 }
+
+// 상세 버튼(click)·관심 진료항목(interest) 기록 (11/30 B·C 묶음) → 대시보드 "상세페이지에서 누른 버튼"·"진료항목별 관심 → 상담"
+// 규칙은 조회와 같음: 직원 탭은 안 보냄, 같은 날 같은 대상은 한 번만, 실패해도 화면엔 영향 없음
+export type EventType = 'click' | 'interest';
+
+export function recordEvent(hospital: string, type: EventType, target: string, lang: string): void {
+  if (readStaffToken() || !target) return;
+  const day = todayKst();
+  const k = `${day}|${hospital}|${type}|${target}`;
+  if (sent.has(k)) return;
+  sent.add(k);
+  fetch(`${API_BASE}/hospitals/page-views`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hospital, visitor_key: visitorKey(day), lang, type, target }),
+    keepalive: true,
+  }).catch(() => {});
+}

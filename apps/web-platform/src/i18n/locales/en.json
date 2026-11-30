@@ -649,7 +649,9 @@
       "sameDay": "You already have a booking (or request) at this hospital on that day. To change the time, edit it in My bookings.",
       "tooMany": "You have 5 requests waiting for a reply. Wait for the hospitals to answer or cancel ones you don't need, then try again."
     },
-    "choose": "Please choose"
+    "choose": "Please choose",
+    "treatment": "Treatment of interest (optional)",
+    "treatmentNone": "Not selected"
   },
   "staff": {
     "whoLabel": "Account type",
@@ -832,5 +834,16 @@
     "cta": "Find a clinic",
     "cta2": "Ask the chatbot",
     "closeTitle": "Start your care in Daegu today"
+  },
+  "treatment": {
+    "laser_toning": "Laser toning",
+    "botox": "Botox",
+    "filler": "Filler",
+    "acne_scar": "Acne scars",
+    "melasma": "Melasma treatment",
+    "lasik": "LASIK·LASEK",
+    "smile_lasik": "SMILE LASIK",
+    "cataract": "Cataract surgery",
+    "dry_eye": "Dry eye treatment"
   }
 }

@@ -12,7 +12,7 @@ import type { Hospital } from '../features/hospital/types';
 import { HospitalAddress } from '../features/hospital/HospitalAddress';
 import { languageSupportOf, type SupportLang } from '../features/hospital/languageSupport';
 import { useIsResident } from '../components/auth';
-import { recordPageView } from '../features/hospital/pageView';
+import { recordEvent, recordPageView } from '../features/hospital/pageView';
 
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
@@ -35,6 +35,8 @@ export function HospitalDetailPage() {
   if (state.status === 'error') return <p className="list-status">{t('map.error')}</p>;
 
   const h = state.data.items.find((x) => x.id === id);
+  // 상세 버튼 기록 (11/30 B·C 묶음) → 대시보드 "상세페이지에서 누른 버튼"
+  const click = (target: string) => () => { if (h) recordEvent(h.id, 'click', target, i18n.language); };
   if (!h) {
     return (
       <section className="placeholder-page">
@@ -77,10 +79,10 @@ export function HospitalDetailPage() {
           ) : h.demo ? (
             // 목록 카드와 같은 두 버튼: 예약하기(달력 → 시간 → 신청) · 병원에 상담하기 (2026-11-26). 입점(가상) 병원만
             <div className="detail-actions">
-              <Link to={`/reserve/${encodeURIComponent(h.id)}`} className="detail-consult">
+              <Link to={`/reserve/${encodeURIComponent(h.id)}`} className="detail-consult" onClick={click('reserve')}>
                 {t('hospital.reserveBtn')}
               </Link>
-              <Link to={`/booking?hospital=${encodeURIComponent(h.id)}`} className="detail-consult is-secondary">
+              <Link to={`/booking?hospital=${encodeURIComponent(h.id)}`} className="detail-consult is-secondary" onClick={click('consult')}>
                 {t('consult.startWith')}
               </Link>
             </div>
@@ -93,14 +95,14 @@ export function HospitalDetailPage() {
             {h.tel && (
               <>
                 <dt>{t('popup.tel')}</dt>
-                <dd><a href={`tel:${h.tel}`}>{h.tel}</a></dd>
+                <dd><a href={`tel:${h.tel}`} onClick={click('call')}>{h.tel}</a></dd>
               </>
             )}
             {h.url && (
               <>
                 <dt>{t('hospital.homepage')}</dt>
                 <dd>
-                  <a href={h.url} target="_blank" rel="noopener noreferrer">
+                  <a href={h.url} target="_blank" rel="noopener noreferrer" onClick={click('homepage')}>
                     {h.url}
                   </a>
                 </dd>
@@ -109,7 +111,7 @@ export function HospitalDetailPage() {
             {h.email && (
               <>
                 <dt>{t('hospital.email')}</dt>
-                <dd><a href={`mailto:${h.email}`}>{h.email}</a></dd>
+                <dd><a href={`mailto:${h.email}`} onClick={click('email')}>{h.email}</a></dd>
               </>
             )}
             {h.languages && h.languages.length > 0 && (
@@ -122,7 +124,7 @@ export function HospitalDetailPage() {
               <>
                 <dt>{t('hospital.instagram')}</dt>
                 <dd>
-                  <a href={h.instagram} target="_blank" rel="noopener noreferrer">
+                  <a href={h.instagram} target="_blank" rel="noopener noreferrer" onClick={click('instagram')}>
                     {instagramHandle(h.instagram)}
                   </a>
                 </dd>

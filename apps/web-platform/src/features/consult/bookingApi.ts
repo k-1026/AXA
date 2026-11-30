@@ -30,6 +30,7 @@ interface HospitalRef {
 export interface BookingExtra {
   nationality: string; // ISO 2자리
   consents: { kind: 'privacy' | 'overseas_transfer'; version: string }[];
+  treatment?: string; // 관심 진료항목 코드 (선택, 11/30 B·C 묶음 — features/hospital/treatments.ts)
 }
 
 // 등록 병원 ykiho ↔ 백엔드 id (한 번만 불러 둠)
@@ -90,6 +91,7 @@ export async function createBooking(
       contact_method: 'email',
       visa_needed: false,
       message: b.note || undefined,
+      treatment: extra.treatment || undefined,
       residency: 'short_term',
       consents: extra.consents,
     },

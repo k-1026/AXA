@@ -649,7 +649,9 @@
       "sameDay": "您当天在这家医院已有预约（申请）。如需改时间，请到预约管理修改。",
       "tooMany": "您有5个申请正在等待回复。请等医院回复或取消不需要的申请后再试。"
     },
-    "choose": "请选择"
+    "choose": "请选择",
+    "treatment": "感兴趣的项目（选填）",
+    "treatmentNone": "不选择"
   },
   "staff": {
     "whoLabel": "账号类型",
@@ -832,5 +834,16 @@
     "cta": "查找医院",
     "cta2": "问问聊天机器人",
     "closeTitle": "在大邱就医，现在就开始吧"
+  },
+  "treatment": {
+    "laser_toning": "激光嫩肤",
+    "botox": "肉毒素注射",
+    "filler": "玻尿酸填充",
+    "acne_scar": "痘疤治疗",
+    "melasma": "黄褐斑治疗",
+    "lasik": "LASIK·LASEK 近视手术",
+    "smile_lasik": "全飞秒（SMILE）",
+    "cataract": "白内障手术",
+    "dry_eye": "干眼症治疗"
   }
 }
