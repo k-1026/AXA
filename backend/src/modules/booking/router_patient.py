@@ -32,11 +32,12 @@ Me = Annotated[PatientPrincipal, Depends(current_patient)]
 
 
 def _required_consents(body: BookingCreate) -> list[str]:
-    """privacy(병원에 전달) 항상 · 건강정보가 있으면 health · 글을 번역(해외 LLM)할 때 overseas_transfer."""
+    """privacy(병원에 전달) 항상 · 건강정보가 있으면 health · 글을 번역(해외 LLM)할 때 overseas_transfer.
+    상담 언어가 한국어면 번역하지 않으므로 overseas_transfer는 묻지 않음 (11/30)."""
     kinds = ["privacy"]
     if body.health_info:
         kinds.append("health")
-    if body.message or body.health_info:
+    if (body.message or body.health_info) and translate.needed(body.lang):
         kinds.append("overseas_transfer")
     return kinds
 

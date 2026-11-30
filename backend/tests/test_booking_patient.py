@@ -161,6 +161,13 @@ def test_메시지가_있으면_번역용_overseas_transfer_동의_필요(client
     assert r.json()["detail"]["missing"] == ["overseas_transfer"]
 
 
+def test_상담_언어가_한국어면_글이_있어도_번역_동의는_필요_없음(client, db):
+    # 상담 언어 ko는 번역(해외 LLM)을 하지 않음 → overseas_transfer를 묻지 않음 (11/30 사용자 결정)
+    r = post(client, make_hospital(db), patient(client), lang="ko", message="다음 주 화요일 가능할까요?")
+    assert r.status_code == 201, r.json()
+    assert r.json()["lang"] == "ko"
+
+
 def test_국내_거주는_요청_불가_422(client, db):
     r = post(client, make_hospital(db), patient(client), residency="resident")
     assert (r.status_code, r.json()["code"]) == (422, "validation")

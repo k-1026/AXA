@@ -24,6 +24,23 @@
 - 다음 할 일: 번역 시도 횟수 상한 (`docs/코드-점검-2026-11-30.md` 3-1)
 - B에게 요청: `create_request` 키워드 추가 확인
 - 막힌 것·질문: 요청서 글 번역은 여전히 저장 뒤 따로 (번역 실패가 요청을 막지 않게 — 결정 25 그대로)
+### 2026-11-30 · backend-A-ko-no-translate · Claude (상담 언어 한국어 = 번역 안 함)
+- 한 일: **B 모듈 `agent/translate.py` 수정 (사용자 지시)** — `needed(lang)`: 상담 언어 `ko`면 False. `for_request()`가 요청서 언어를 보고 `ko`면 LLM을 부르지 않음(요청서 글·방문 전 질문·병원 답장·사후관리 글 모두), `retry_missing()`도 `ko` 요청서는 건너뜀. `router_patient._required_consents`: `ko`면 `overseas_transfer`를 묻지 않음
+- 바뀐 계약: contracts 6-1(동의 조건)·변경 이력, 결정 39
+- 테스트: 백엔드·AI 594개 통과 (새 2개: `ko` 요청서는 동의가 있어도 번역·다시 번역 안 함 / `ko`면 글이 있어도 번역 동의 없이 201)
+- 다음 할 일: 대시보드 "번역 필요 없음" 표시 + 상담 폼 번역 동의 칸 (`frontend-ko-no-translate`)
+- B에게 요청: `agent/translate.py` 변경 확인
+- 막힌 것·질문: 없음
+### 2026-11-30 · backend-A-migration-dup · Claude (main에 0014 마이그레이션이 두 개)
+- 한 일: main에서 `20261126_0014_notification_reminder.py`(revision 0014) 삭제 — 0015로 이름을 바꾼 리마인드 마이그레이션이 #150 병합(ee66b85 "충돌은 둘 다 남김")으로 되살아나 head가 `0014`·`0018` 두 개였음 → `alembic upgrade head` 실패, main에서 `test_migrations.py` 2개 에러. 내용은 `0015_notification_reminder.py`와 번호만 다르고 같음. 공용 DB는 이미 0018이라 DB 작업 없음
+- 같은 일이 다시 생기지 않게 테스트 1개: 파일마다 revision 번호를 읽어 겹치면 파일 이름과 함께 실패 + head 1개 확인 (중복 파일을 되돌리면 실패하는 것 확인)
+- 브랜치: `backend`에는 이 파일이 없어서(main에만 있음) **origin/main 위에서** 만듦 → `backend`로 PR하면 main의 44개 커밋도 같이 들어감 (backend는 main보다 뒤, 앞선 커밋 없음)
+- 바뀐 계약: 없음 · 마이그레이션: 파일 삭제만 (DB 변경 없음)
+- 테스트: 백엔드·AI 593개 통과 (새 1개)
+- 다음 할 일: 상담 언어에서 한국어 빼기 (`docs/코드-점검-2026-11-30.md` 순서 2)
+- B에게 요청: 없음
+- 막힌 것·질문: 병합 충돌을 "둘 다 남김"으로 풀 때 `backend/alembic/versions/`는 따로 확인
+
 ### 2026-11-27 · backend-A-translate-retry · Claude (번역 실패는 다시 시도)
 - 한 일: **B 파일 `agent/translate.py`·`booking/router_tenant.py`·`booking/schemas.py` 수정 (사용자 지시)** — `translate()`가 실패·빈 답이면 0.6초 뒤 한 번 더. `retry_missing()`: 최근 30일 요청서 글·방문 전 질문·병원 답장·사후관리 글 중 번역이 빠지고 동의가 있는 것을 다시 번역. 직원 `POST /tenant/translations/retry`(최대 10), 정리 `/internal/translations`(최대 50, GitHub Actions 1시간마다 — reminders.yml에 한 단계). 병원 예약 응답에 `translation_allowed` → 대시보드가 "동의 없음"과 "번역 실패(다시 시도)"를 나눠 보임
 - 바뀐 계약: contracts 변경 이력 1줄
