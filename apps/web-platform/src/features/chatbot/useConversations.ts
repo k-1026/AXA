@@ -165,11 +165,11 @@ export function useConversations(routeId?: string) {
 
   // 마지막으로 보던 대화 기억 · /chatbot으로 돌아오면 그 대화로 (새 채팅에서 떠났으면 새 채팅 그대로)
   useEffect(() => {
-    if (routeId) return void writeSessionSetting(lastKey, routeId);
+    if (routeId) return void writeSessionSetting(lastKey, notFound ? null : routeId); // 없는 대화는 기억하지 않음
     const last = readSessionSetting(lastKey);
     if (last && !fresh) navigate(`/chatbot/${last}`, { replace: true });
     else writeSessionSetting(lastKey, null);
-  }, [lastKey, routeId, fresh]); // eslint-disable-line react-hooks/exhaustive-deps -- navigate는 바뀌지 않음
+  }, [lastKey, routeId, fresh, notFound]); // eslint-disable-line react-hooks/exhaustive-deps -- navigate는 바뀌지 않음
 
   // 서버 id가 생기면(첫 답) 주소를 그 id로 바꿈 — 방문 기록은 늘리지 않음 (뒤로 가기에 빈 화면이 끼지 않게)
   const showServerId = (localId: string, serverId: string | undefined) => {
