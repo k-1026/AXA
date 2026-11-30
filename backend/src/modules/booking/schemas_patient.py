@@ -9,6 +9,7 @@ from modules.booking.models import CANCEL_REASONS
 from modules.booking.schemas import BookingOut
 from modules.consent.schemas import ConsentIn
 from modules.hospital.treatments import TREATMENTS_BY_DEPT
+from modules.satisfaction.models import SAT_TAGS
 
 Lang = Literal["ko", "en", "zh-TW", "zh-CN", "vi", "ja"]
 
@@ -84,3 +85,19 @@ class PatientBookingOut(BookingOut):
     # 거절됐으면 병원이 고른 사유 코드 (fully_booked·not_offered·needs_consult·other, 없으면 None). 문장은 프론트 i18n
     reject_reason: str | None = None
     questions: list[QuestionOut] = []  # 방문 전 내가 보낸 질문 (보낸 순, 결정 32)
+    satisfaction_done: bool = False  # 방문 뒤 만족도를 냈는지만 (점수는 병원 내부용이라 안 돌려줌, 11/30)
+
+
+SatTag = Literal["kind", "explain", "interpreter", "wait", "price", "facility", "aftercare"]  # = satisfaction.models.SAT_TAGS
+
+
+class SatisfactionIn(BaseModel):
+    """방문 뒤 만족도 (11/30): 별점 필수, 칩은 선택 (별점 4~5 = 좋았던 점, 1~3 = 아쉬운 점). 글은 받지 않음."""
+
+    score: int = Field(ge=1, le=5)
+    tags: list[SatTag] = Field(default_factory=list, max_length=len(SAT_TAGS))
+
+    @field_validator("tags")
+    @classmethod
+    def _once(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(v))  # 같은 칩 두 번은 한 번으로 (순서 유지)
