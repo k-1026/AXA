@@ -59,3 +59,26 @@ def test_downgrade_0006_후_다시_upgrade(migrated_url):
     cfg = _config()
     command.downgrade(cfg, "0006")
     command.upgrade(cfg, "head")
+
+
+def test_리비전_번호가_겹치지_않고_head가_하나다():
+    """병합 충돌을 "둘 다 남김"으로 풀면 이름을 바꾸기 전 파일이 되살아날 수 있음 (11/30: 0014가 두 개 → head 2개)."""
+    import re
+    import warnings
+    from collections import defaultdict
+    from pathlib import Path
+
+    from alembic.script import ScriptDirectory
+
+    # 같은 번호가 있으면 alembic은 경고만 하고 하나를 버림 → 파일을 직접 읽어 셈
+    files: dict[str, list[str]] = defaultdict(list)
+    for p in sorted(Path(_config().get_main_option("script_location"), "versions").glob("*.py")):
+        m = re.search(r'^revision[^=]*=\s*["\']([^"\']+)["\']', p.read_text(encoding="utf-8"), re.M)
+        files[m.group(1) if m else p.stem].append(p.name)
+    dup = {rev: names for rev, names in files.items() if len(names) > 1}
+    assert dup == {}, f"같은 revision 번호를 쓰는 파일: {dup} → 한쪽을 지우거나 번호를 바꿀 것"
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        heads = ScriptDirectory.from_config(_config()).get_heads()
+    assert len(heads) == 1, f"head가 {len(heads)}개: {heads}"
