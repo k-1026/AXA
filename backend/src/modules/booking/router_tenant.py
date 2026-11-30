@@ -98,11 +98,8 @@ def analytics_summary(
     end: Annotated[date | None, Query(alias="to")] = None,
 ):
     """기본 기간 = 이번 달 1일 ~ 오늘 (한국 날짜)."""
-    today = datetime.now(ZoneInfo("Asia/Seoul")).date()
-    end = end or today
-    start = start or end.replace(day=1)
-    if start > end:
-        raise AppError(422, "validation", "기간이 올바르지 않습니다", {"errors": [{"loc": ["from"], "type": "range"}]})
+    today = _today()
+    start, end = analytics.period(start, end, today, limit=None)  # summary는 전처럼 기간 길이 제한 없음
     return analytics.summary(db, _tenant(staff), start, end, today)
 
 
@@ -116,13 +113,28 @@ def analytics_series(
 ):
     """그래프용 구간별 숫자 (최대 12구간, 이번 기간·지난 기간). 기간 기본값은 summary와 같음, 최대 366일.
     daily=true면 하루 = 한 점 (최대 62일) — 홈 "방문자 수 일별" 카드 (11/27)"""
-    today = datetime.now(ZoneInfo("Asia/Seoul")).date()
-    end = end or today
-    start = start or end.replace(day=1)
-    limit = analytics.SERIES_MAX_DAILY if daily else analytics.SERIES_MAX_DAYS
-    if start > end or (end - start).days + 1 > limit:
-        raise AppError(422, "validation", "기간이 올바르지 않습니다", {"errors": [{"loc": ["from"], "type": "range"}]})
+    start, end = analytics.period(start, end, _today(), analytics.SERIES_MAX_DAILY if daily else analytics.SERIES_MAX_DAYS)
     return analytics.series(db, _tenant(staff), start, end, daily=daily)
+
+
+def _today() -> date:
+    return datetime.now(ZoneInfo("Asia/Seoul")).date()
+
+
+From = Annotated[date | None, Query(alias="from")]
+To = Annotated[date | None, Query(alias="to")]
+
+
+@router.get("/analytics/inflow")
+def analytics_inflow(db: Db, staff: Staff, start: From = None, end: To = None):
+    """유입·관심 탭: 언어별 상담·예약(5건 미만 숨김) · 진료항목별 상담 (11/30)."""
+    return analytics.inflow(db, _tenant(staff), *analytics.period(start, end, _today()))
+
+
+@router.get("/analytics/booking")
+def analytics_booking(db: Db, staff: Staff, start: From = None, end: To = None):
+    """상담·예약 탭: 첫 답변(진료시간 기준) · 취소·거절 사유 · 반복 변경 · 희망 요일과 확정률 (11/30)."""
+    return analytics.booking(db, _tenant(staff), *analytics.period(start, end, _today()))
 
 
 @router.post("/translations/retry")
