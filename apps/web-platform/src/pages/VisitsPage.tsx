@@ -6,6 +6,7 @@ import { useHospitals } from '../features/hospital/useHospitals';
 import { HospitalThumb } from '../features/consult/HospitalThumb';
 import { bookingDateFull } from '../features/consult/format';
 import { VisitForm } from '../features/mypage/VisitForm';
+import { SatisfactionForm } from '../features/mypage/SatisfactionForm';
 import { ArrowLeftIcon, CalendarIcon, LockIcon } from '../features/mypage/icons';
 import { useVisitLog } from '../features/mypage/visitLog';
 import { useVisitedBookings } from '../features/mypage/visitedBookings';
@@ -86,6 +87,13 @@ export function VisitsPage() {
                   </p>
                 </div>
               </div>
+
+              {/* 방문 뒤 만족도 (서버 예약만, 병원에만 전달·비공개 — 11/30) */}
+              {booking.serverId && (
+                <div className="visit-sat">
+                  <SatisfactionForm serverId={booking.serverId} done={!!booking.satisfactionDone} />
+                </div>
+              )}
 
               {/* 환자가 쓰는 부분: 나의 경험 */}
               <div className="visit-mine">

@@ -289,7 +289,17 @@
       "errDate": "Choose a visit date that is today or earlier.",
       "errNote": "Enter your experience.",
       "auto": "From your booking",
-      "treatment": "Treatment"
+      "treatment": "Treatment",
+      "rate": "Rate your visit",
+      "rateTitle": "How was your visit?",
+      "rateStar": "{{n}} stars",
+      "rateGood": "What did you like?",
+      "rateBad": "What could be better?",
+      "rateOptional": "(optional)",
+      "ratePrivate": "Shared only with the clinic. It won't be made public.",
+      "rateSend": "Send",
+      "rateDone": "Rating sent",
+      "rateError": "Couldn't send. Please try again later."
     }
   },
   "legal": {
@@ -845,5 +855,14 @@
     "smile_lasik": "SMILE LASIK",
     "cataract": "Cataract surgery",
     "dry_eye": "Dry eye treatment"
+  },
+  "satTag": {
+    "kind": "Staff kindness",
+    "explain": "Explanation",
+    "interpreter": "Interpreting",
+    "wait": "Waiting time",
+    "price": "Cost information",
+    "facility": "Facilities",
+    "aftercare": "Aftercare"
   }
 }

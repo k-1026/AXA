@@ -240,7 +240,17 @@
       "errDate": "今日以前の来院日を選んでください。",
       "errNote": "体験メモを入力してください。",
       "auto": "予約から自動",
-      "treatment": "診療"
+      "treatment": "診療",
+      "rate": "満足度を送る",
+      "rateTitle": "今回の来院はいかがでしたか？",
+      "rateStar": "{{n}}点",
+      "rateGood": "良かった点",
+      "rateBad": "残念だった点",
+      "rateOptional": "（任意）",
+      "ratePrivate": "病院にのみ伝わり、公開されません。",
+      "rateSend": "送信",
+      "rateDone": "送信しました",
+      "rateError": "送信できませんでした。しばらくしてからもう一度お試しください。"
     }
   },
   "legal": {
@@ -806,5 +816,14 @@
     "smile_lasik": "スマイルレーシック",
     "cataract": "白内障手術",
     "dry_eye": "ドライアイ治療"
+  },
+  "satTag": {
+    "kind": "スタッフの対応",
+    "explain": "説明",
+    "interpreter": "通訳・コミュニケーション",
+    "wait": "待ち時間",
+    "price": "費用の説明",
+    "facility": "施設・清潔さ",
+    "aftercare": "アフターケア"
   }
 }

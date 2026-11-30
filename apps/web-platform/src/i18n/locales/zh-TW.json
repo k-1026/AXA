@@ -289,7 +289,17 @@
       "errDate": "請選擇今天或更早的就診日期。",
       "errNote": "請輸入您的經歷。",
       "auto": "來自預約",
-      "treatment": "診療"
+      "treatment": "診療",
+      "rate": "評價本次就診",
+      "rateTitle": "本次就診體驗如何？",
+      "rateStar": "{{n}}星",
+      "rateGood": "哪些方面滿意？",
+      "rateBad": "哪些方面需要改進？",
+      "rateOptional": "（選填）",
+      "ratePrivate": "僅傳送給醫院，不會公開。",
+      "rateSend": "送出",
+      "rateDone": "已送出評價",
+      "rateError": "送出失敗，請稍後再試。"
     }
   },
   "legal": {
@@ -845,5 +855,14 @@
     "smile_lasik": "全飛秒（SMILE）",
     "cataract": "白內障手術",
     "dry_eye": "乾眼症治療"
+  },
+  "satTag": {
+    "kind": "服務態度",
+    "explain": "解說",
+    "interpreter": "翻譯與溝通",
+    "wait": "等候時間",
+    "price": "費用說明",
+    "facility": "設施與衛生",
+    "aftercare": "術後管理"
   }
 }

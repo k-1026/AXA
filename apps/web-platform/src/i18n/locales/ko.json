@@ -289,7 +289,17 @@
       "errDate": "오늘 이전의 방문 날짜를 선택해 주세요.",
       "errNote": "경험을 입력해 주세요.",
       "auto": "예약에서 자동",
-      "treatment": "진료"
+      "treatment": "진료",
+      "rate": "만족도 남기기",
+      "rateTitle": "이번 방문은 어땠나요?",
+      "rateStar": "{{n}}점",
+      "rateGood": "좋았던 점",
+      "rateBad": "아쉬운 점",
+      "rateOptional": "(선택)",
+      "ratePrivate": "병원에만 전달되고 공개되지 않아요.",
+      "rateSend": "보내기",
+      "rateDone": "만족도를 보냈어요",
+      "rateError": "보내지 못했어요. 잠시 뒤 다시 시도해 주세요."
     }
   },
   "legal": {
@@ -845,5 +855,14 @@
     "smile_lasik": "스마일 라식",
     "cataract": "백내장",
     "dry_eye": "안구건조증"
+  },
+  "satTag": {
+    "kind": "친절",
+    "explain": "설명",
+    "interpreter": "통역·소통",
+    "wait": "대기 시간",
+    "price": "비용 안내",
+    "facility": "시설·청결",
+    "aftercare": "사후관리"
   }
 }

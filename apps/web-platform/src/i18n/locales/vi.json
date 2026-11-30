@@ -289,7 +289,17 @@
       "errDate": "Hãy chọn ngày khám từ hôm nay trở về trước.",
       "errNote": "Hãy nhập trải nghiệm của bạn.",
       "auto": "Tự động từ lịch hẹn",
-      "treatment": "Điều trị"
+      "treatment": "Điều trị",
+      "rate": "Đánh giá lần khám",
+      "rateTitle": "Lần khám này thế nào?",
+      "rateStar": "{{n}} sao",
+      "rateGood": "Bạn hài lòng điều gì?",
+      "rateBad": "Điều gì cần cải thiện?",
+      "rateOptional": "(không bắt buộc)",
+      "ratePrivate": "Chỉ gửi cho phòng khám, không công khai.",
+      "rateSend": "Gửi",
+      "rateDone": "Đã gửi đánh giá",
+      "rateError": "Không gửi được. Vui lòng thử lại sau."
     }
   },
   "legal": {
@@ -845,5 +855,14 @@
     "smile_lasik": "Phẫu thuật SMILE",
     "cataract": "Phẫu thuật đục thủy tinh thể",
     "dry_eye": "Điều trị khô mắt"
+  },
+  "satTag": {
+    "kind": "Thái độ nhân viên",
+    "explain": "Giải thích",
+    "interpreter": "Phiên dịch & giao tiếp",
+    "wait": "Thời gian chờ",
+    "price": "Thông tin chi phí",
+    "facility": "Cơ sở vật chất",
+    "aftercare": "Chăm sóc sau điều trị"
   }
 }

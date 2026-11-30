@@ -3778,6 +3778,89 @@ body.chat-open {
   height: 16px;
 }
 
+/* 방문 뒤 만족도 (11/30 B·C 묶음): 별점 → 칩(선택) → 보내기, 병원에만 전달·비공개 */
+.visit-sat {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.sat-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sat-stars {
+  display: flex;
+  gap: 4px;
+}
+
+.sat-stars button {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  font-size: 1.7rem;
+  line-height: 1;
+  color: var(--border);
+  cursor: pointer;
+}
+
+.sat-stars button.is-on {
+  color: #f5a524;
+}
+
+.sat-q {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.sat-q span,
+.sat-note {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.sat-note {
+  margin: 0;
+}
+
+.sat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sat-chips button {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: #fff;
+  color: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.sat-chips button.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sat-done {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.sat-error {
+  margin: 0;
+  color: #c0392b;
+  font-size: 0.85rem;
+}
+
 /* 카드 아래쪽: 환자가 쓰는 "나의 경험" */
 .visit-mine {
   display: flex;
