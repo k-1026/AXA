@@ -186,6 +186,51 @@ def test_빠진_번역은_나중에_다시_번역_동의_있는_것만(client, d
     assert client.post("/api/v1/tenant/translations/retry").status_code == 401
 
 
+def _failing_reply(db, monkeypatch):
+    """번역이 계속 실패하는 병원 답장 1개 + 시계 (now[0]을 바꾸면 retry_missing이 보는 시각이 바뀜)."""
+    from core.db import utcnow
+
+    fake = FakeLLM(fail=True)
+    monkeypatch.setattr(translate, "_llm", lambda: fake)
+    p, t = _patient(db), _tenant(db)
+    r = _req(db, p, t, visited=False)
+    _consent(db, p, r)
+    booking.staff_reply(db, t.id, str(uuid.uuid4()), r.id, "내일 오세요")  # 보낼 때 실패 (그 자리 재시도까지)
+    fake.calls.clear()
+    now = [utcnow()]
+    monkeypatch.setattr(translate, "utcnow", lambda: now[0])
+    return fake, t, now
+
+
+def test_다시_번역은_글마다_3번까지_10분_간격으로(client, db, monkeypatch, no_wait):
+    # 계속 실패하는 글이 대시보드(1분마다)·1시간 작업에서 LLM을 끝없이 부르지 않게 (11/30)
+    from modules.agent.models import TranslationAttempt
+
+    fake, t, now = _failing_reply(db, monkeypatch)
+    nothing = {"translated": 0, "failed": 0, "left": 0}
+    assert translate.retry_missing(db, t.id)["failed"] == 1
+    assert translate.retry_missing(db, t.id) == nothing  # 10분 안이면 건너뜀
+    for _ in range(translate.MAX_RETRIES - 1):
+        now[0] += translate.RETRY_GAP
+        assert translate.retry_missing(db, t.id)["failed"] == 1
+    now[0] += translate.RETRY_GAP
+    assert translate.retry_missing(db, t.id) == nothing  # 3번 실패 → 더 안 함
+    assert len(fake.calls) == translate.MAX_RETRIES * translate.ATTEMPTS
+    assert db.query(TranslationAttempt).one().attempts == translate.MAX_RETRIES
+
+
+def test_다시_번역에_성공하면_시도_기록을_지운다(client, db, monkeypatch, no_wait):
+    from modules.agent.models import TranslationAttempt
+
+    fake, t, now = _failing_reply(db, monkeypatch)
+    assert translate.retry_missing(db, t.id)["failed"] == 1
+    assert db.query(TranslationAttempt).count() == 1
+    fake.fail = False
+    now[0] += translate.RETRY_GAP
+    assert translate.retry_missing(db, t.id)["translated"] == 1
+    assert db.query(TranslationAttempt).count() == 0
+
+
 def test_정리_작업은_비밀값이_있어야(client, monkeypatch):
     from core.config import get_settings
     monkeypatch.setattr(get_settings(), "cron_secret", "s3cret-for-test")

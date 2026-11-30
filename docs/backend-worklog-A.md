@@ -17,6 +17,15 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-translate-retry-cap · Claude (번역 다시 시도 상한)
+- 한 일: 새 표 `translation_attempts` (마이그레이션 0019, 모델 `modules/agent/models.py`, RLS 켬). **B 모듈 `agent/translate.py` 수정 (사용자 지시)** — `retry_missing()`이 또 실패한 글을 (표 이름, id)로 셈 → `MAX_RETRIES`(3)번 실패했거나 `RETRY_GAP`(10분) 안에 시도한 글은 건너뜀, 성공하면 기록 삭제, 30일 지난 기록 삭제. 대시보드 두 개가 동시에 같은 글 기록을 만들면(유일 제약) 이번 결과는 버리고 다음에. 응답 모양 그대로 → 화면 수정 없음
+- 바뀐 계약: contracts 6-2 변경 이력, 결정 40 (39는 `backend-A-ko-no-translate`)
+- 마이그레이션: 0019 (새 표만, 기존 표 변경 없음)
+- 테스트: 백엔드·AI 594개 통과 (새 2개: 3번·10분 간격 뒤 LLM을 더 안 부름 / 성공하면 기록 삭제)
+- 공용 DB: **0019 적용함** (11/30, 사용자 확인, `alembic upgrade 0019`) — 표 생성·RLS 켜짐·0줄 확인, Supabase 보안 경고 없음
+- 다음 할 일: 없음
+- B에게 요청: `translate.py` 변경·새 표 확인
+- 막힌 것·질문: 대시보드 문구 "번역 실패 · 다시 번역하는 중…"은 3번 뒤에도 그대로 (화면이 상한을 모름) — 필요하면 응답에 표시 추가
 ### 2026-11-30 · backend-A-booking-consent-atomic · Claude (예약 요청서·동의 한 번에 저장)
 - 한 일: **B 파일 `booking/service.py` 수정 (사용자 지시)** — `create_request(..., commit=True)` 키워드: `False`면 flush까지만. `router_patient.create`가 `commit=False`로 부르고 동의를 기록한 뒤 한 번에 commit → 동의 기록이 실패하면 요청서·`booking_events`·병원 알림(`staff_notifications`)도 안 남음. 전에는 요청서·병원 알림을 먼저 commit해서 동의 없는 요청서가 병원 대시보드에 보일 수 있었음. 파일 맨 위 오래된 TODO(notify·consent) 정리
 - 바뀐 계약: contracts 5절(`create_request` 시그니처)·변경 이력
