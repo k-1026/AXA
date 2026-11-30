@@ -130,10 +130,10 @@ UNSUPPORTED_LANGUAGE_REPLY = (
     "Please write in English, 한국어, 简体中文, 繁體中文, Tiếng Việt or 日本語."
 )
 _SUPPORTED_LETTER = re.compile(
-    "[A-Za-zÀ-ɏḀ-ỿＡ-Ｚａ-ｚ"  # 로마자 (베트남어 성조 글자·전각 포함)
-    "ᄀ-ᇿ㄰-㆏가-힣"  # 한글
-    "぀-ヿㇰ-ㇿｦ-ﾟ"  # 가나
-    "㐀-䶿一-鿿豈-﫿\U00020000-\U0002ffff]"  # 한자
+    "[A-Za-z\u00c0-\u024f\u1e00-\u1eff\uff21-\uff3a\uff41-\uff5a"  # 로마자 (베트남어 성조 글자·전각 포함)
+    "\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3"  # 한글
+    "\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f"  # 가나
+    "\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002ffff]"  # 한자
 )
 
 
