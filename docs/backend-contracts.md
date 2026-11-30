@@ -122,7 +122,7 @@
 | `visa_needed` | bool | O | |
 | `message` | str | X | 자유 입력 원문 → 번역은 백그라운드 |
 | `health_info` | str | X | 있으면 `health` 동의 필수 |
-| `consents` | list[{kind, version}] | O | `privacy` 항상 · `health_info`가 있으면 `health` · `message`나 `health_info`가 있으면 번역(해외 LLM)용 `overseas_transfer` → 빠지면 422 `consent.required` (`detail.missing`). 받은 동의는 그 요청서에 묶어 기록(`consents.booking_request_id`) |
+| `consents` | list[{kind, version}] | O | `privacy` 항상 · `health_info`가 있으면 `health` · `message`나 `health_info`가 있으면 번역(해외 LLM)용 `overseas_transfer` (**상담 언어 `lang`이 `ko`면 번역하지 않으므로 묻지 않음**, 11/30) → 빠지면 422 `consent.required` (`detail.missing`). 받은 동의는 그 요청서에 묶어 기록(`consents.booking_request_id`) |
 | `residency` | `short_term` | O | 체류 형태(자기 신고). 국내 거주 외국인은 유치 대상이 아니라 요청 불가(의료법 제27조 제3항 제2호) → `short_term` 외에는 422 `validation` (2026-11-18 필수로). **제출 때 한 번 더 확인하는 값** — 판단 기준은 계정의 `residency`(6-6절, 결정 28) |
 | `treatment` | str | X | 진료항목 코드 (대시보드 1-2) |
 
@@ -256,6 +256,7 @@
 
 | 날짜 | 절 | 바뀐 것 | 누가 (A/B) | PR |
 |---|---|---|---|---|
+| 2026-11-30 | 6-1·6-2 | 상담 언어 `ko`면 번역 안 함: 요청서·방문 전 질문·답장·사후관리 글 모두 LLM을 부르지 않고(`translate.needed(lang)`), 다시 번역 대상도 아님. 요청서를 받을 때 `overseas_transfer` 동의도 묻지 않음 (결정 39) | A (**사용자 지시**, B 확인 필요 — `agent/translate.py`는 B 모듈) | `backend-A-ko-no-translate` → `backend` |
 | 2026-11-27 | 6-2 | 번역 실패 다시 시도: 번역은 실패하면 그 자리에서 한 번 더, 그래도 빠진 글은 `POST /tenant/translations/retry`(직원, 최대 10개)·`/internal/translations`(1시간마다, 최대 50개)가 다시 번역 (최근 30일·동의 있는 것만). 병원 예약 응답에 `translation_allowed`(번역 동의 여부) 추가 | A가 B 파일 수정 (**사용자 지시**) | `backend-A-translate-retry` → `backend` |
 | 2026-11-27 | 6-2 | `GET /tenant/analytics/series`에 `daily=true` (하루 = 한 점, 최대 62일) — 홈 "방문자 수 일별" 카드 | A가 B 파일 수정 (**사용자 지시**) | `backend-A-views-daily` → `backend` |
 | 2026-11-27 | 2 | 상태 `paid`(결제 확인) 추가: `visited → paid`, `POST /tenant/booking-requests/{id}/paid {amount, method}`, 응답에 `paid_amount`·`paid_method`, 알림 상태 `paid`, 사후관리는 `paid`도 (결정 38, 마이그레이션 0018) | A가 B 파일 수정 (**사용자 지시**) | `backend-A-paid` → `backend` |

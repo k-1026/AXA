@@ -17,6 +17,13 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-ko-no-translate · Claude (상담 언어 한국어 = 번역 안 함)
+- 한 일: **B 모듈 `agent/translate.py` 수정 (사용자 지시)** — `needed(lang)`: 상담 언어 `ko`면 False. `for_request()`가 요청서 언어를 보고 `ko`면 LLM을 부르지 않음(요청서 글·방문 전 질문·병원 답장·사후관리 글 모두), `retry_missing()`도 `ko` 요청서는 건너뜀. `router_patient._required_consents`: `ko`면 `overseas_transfer`를 묻지 않음
+- 바뀐 계약: contracts 6-1(동의 조건)·변경 이력, 결정 39
+- 테스트: 백엔드·AI 594개 통과 (새 2개: `ko` 요청서는 동의가 있어도 번역·다시 번역 안 함 / `ko`면 글이 있어도 번역 동의 없이 201)
+- 다음 할 일: 대시보드 "번역 필요 없음" 표시 + 상담 폼 번역 동의 칸 (`frontend-ko-no-translate`)
+- B에게 요청: `agent/translate.py` 변경 확인
+- 막힌 것·질문: 없음
 ### 2026-11-30 · backend-A-migration-dup · Claude (main에 0014 마이그레이션이 두 개)
 - 한 일: main에서 `20261126_0014_notification_reminder.py`(revision 0014) 삭제 — 0015로 이름을 바꾼 리마인드 마이그레이션이 #150 병합(ee66b85 "충돌은 둘 다 남김")으로 되살아나 head가 `0014`·`0018` 두 개였음 → `alembic upgrade head` 실패, main에서 `test_migrations.py` 2개 에러. 내용은 `0015_notification_reminder.py`와 번호만 다르고 같음. 공용 DB는 이미 0018이라 DB 작업 없음
 - 같은 일이 다시 생기지 않게 테스트 1개: 파일마다 revision 번호를 읽어 겹치면 파일 이름과 함께 실패 + head 1개 확인 (중복 파일을 되돌리면 실패하는 것 확인)

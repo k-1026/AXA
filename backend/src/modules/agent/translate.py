@@ -84,8 +84,21 @@ def translate(text: str | None, target: str, *, tenant_id: uuid.UUID | None = No
     return None
 
 
+NO_TRANSLATE_LANG = "ko"  # 상담 언어가 한국어면 환자·병원 모두 한국어 → 번역 안 함, 번역 동의도 묻지 않음 (11/30 사용자 결정)
+
+
+def needed(lang: str | None) -> bool:
+    """이 상담 언어에 번역이 필요한지. 요청서를 받을 때 overseas_transfer 동의를 물을지도 이것으로 (router_patient)."""
+    return lang != NO_TRANSLATE_LANG
+
+
 def for_request(db: Session, request_id: uuid.UUID, text: str | None, target: str, tenant_id: uuid.UUID | None = None) -> str | None:
-    """동의 확인 + 같은 언어면 건너뜀 + 번역."""
+    """상담 언어 확인(한국어면 안 함) + 동의 확인 + 같은 언어면 건너뜀 + 번역."""
+    from modules.booking.models import BookingRequest
+
+    req = db.get(BookingRequest, request_id)  # 부르는 쪽이 이미 읽은 요청서라 보통 DB를 다시 부르지 않음
+    if req is not None and not needed(req.lang):
+        return None
     if target == "ko" and _is_korean(text) or not allowed(db, request_id):
         return None
     return translate(text, target, tenant_id=tenant_id)
@@ -138,8 +151,8 @@ def retry_missing(db: Session, tenant_id: uuid.UUID | None = None, limit: int = 
     ok = allowed_many(db, list({r.id for *_, r, _ in jobs}))
     def needs(row: object, src: str, req: BookingRequest, target: str) -> bool:
         text = (getattr(row, src) or "").strip()
-        if req.id not in ok or target not in LANG_NAMES or not any(c.isalpha() for c in text):
-            return False  # 동의 없음 · 사진만(📷) · 모르는 언어
+        if not needed(req.lang) or req.id not in ok or target not in LANG_NAMES or not any(c.isalpha() for c in text):
+            return False  # 한국어 상담 · 동의 없음 · 사진만(📷) · 모르는 언어
         return not (target == "ko" and _is_korean(text))  # 한국어로 쓴 글을 한국어로는 안 함
 
     todo = [j for j in jobs if needs(j[0], j[1], j[3], j[4])]
