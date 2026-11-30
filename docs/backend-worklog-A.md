@@ -17,6 +17,19 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-dashboard-bc · Claude (대시보드 B·C 묶음)
+- 한 일: 설계 `docs/대시보드-BC-설계-2026-11-30.md`(사용자 승인 — 홍보 링크는 저장만)·계획 `docs/superpowers/plans/2026-11-30-dashboard-bc.md`대로
+  - 리비전 **0021**: `page_events`에 `target`·type click·interest, 새 표 `promo_links`·`manual_bookings`·`satisfaction` (RLS 켬). 오프라인 SQL로 제약 이름이 공용 DB 실제 이름과 같은 것 확인
+  - 상세 버튼·관심 진료항목 기록(`pageview`), 요청서 진료항목 확인(`hospital/treatments.py`), 홍보 링크(저장만)·수기 예약·만족도 API, 방문 전 질문 주제 키워드 규칙(`question/topics.py`)
+  - **B 영역 (사용자 지시)**: `booking/analytics.py`(inflow buttons·preVisitTopics·treatments.views, aftercare satisfaction), 새 모듈 `promo`·`manual_booking`·`satisfaction`(병원 계정·예약 영역)
+  - 시연 스크립트: 홍보 링크·버튼·관심·방문 전 질문·만족도 추가 — 따로 둔 난수(SEED+1)라 A 묶음 숫자(요청·결제·취소)는 그대로 (고치기 전/후 비교 확인)
+- 바뀐 계약: contracts 6-2·3-3 변경 이력, 결정 44, `dashboard-integration.md` 3절 상태
+- 테스트: 백엔드·AI 699개 통과 (새: `test_promo_links` 6 · `test_manual_bookings` 6 · `test_satisfaction` 7 · `test_question_topics` 19 · `test_analytics_bc` 6 · page_views 3 · booking_patient 1 · 시연 2). 각 테스트는 구현 전에 실패 확인
+- 기존 테스트 2곳 고침: 방문 기록 칸 목록에 `target`(개인정보 아님), aftercare `suppressed == []` → 만족도 0건이면 `satisfaction`이 들어가는 것이 새 계약
+- 다음 할 일: 공용 DB 0020 → 0021·시연 데이터 다시 넣기(사용자 확인 뒤), 로컬 크롬 확인, 화면 브랜치 `frontend-dashboard-bc`와 같이 main으로
+- B 확인 필요: `booking/analytics.py` 수정, 새 `promo`·`manual_booking`·`satisfaction` 모듈과 표 3개
+- 막힌 것·질문: 없음
+
 ### 2026-11-30 · backend-A-dashboard-analytics · Claude (대시보드 A 묶음: 집계 API + 시연 데이터)
 - 한 일: 설계 `docs/대시보드-A-집계-설계-2026-11-30.md`(사용자 승인)·계획 `docs/superpowers/plans/2026-11-30-dashboard-a-analytics.md`대로
   - 새 `booking/clinic_time.py`: 진료시간 기준 분 (화면 `waitTime.tsx` `clinicMinutes`와 같은 규칙)
