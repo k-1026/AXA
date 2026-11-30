@@ -95,6 +95,27 @@ def test_예약_요청은_pending으로_만들어지고_동의가_요청서에_�
     assert kinds == {"privacy", "overseas_transfer"}
 
 
+def test_동의_기록이_실패하면_요청서도_병원_알림도_남지_않는다(client, db, monkeypatch):
+    # 요청서·동의·병원 알림은 한 번에 저장 (11/30). 전에는 요청서·병원 알림을 먼저 commit해서,
+    # 동의 기록이 실패하면 동의 없는 요청서가 병원 대시보드에 이미 보였음
+    from modules.booking.models import BookingEvent, BookingRequest
+    from modules.consent import service as consent_service
+    from modules.notification.models import StaffNotification
+
+    h, me = make_hospital(db), patient(client)
+
+    def boom(*a, **kw):
+        raise RuntimeError("동의 저장 실패")
+
+    monkeypatch.setattr(consent_service, "record", boom)
+    r = post(client, h, me)
+    assert (r.status_code, r.json()["code"]) == (500, "internal")  # 처리 못 한 예외 → 500 (core/errors.py)
+    db.expire_all()
+    assert db.query(BookingRequest).count() == 0
+    assert db.query(BookingEvent).count() == 0
+    assert db.query(StaffNotification).count() == 0
+
+
 def test_로그인_없이_요청하면_401(client, db):
     h = make_hospital(db)
     assert client.post(f"/api/v1/hospitals/{h.id}/booking-requests", json=body()).status_code == 401

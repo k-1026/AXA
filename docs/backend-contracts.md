@@ -93,7 +93,7 @@
 
 | 함수 | 주인 | 호출하는 쪽 | 입력 → 출력 |
 |---|---|---|---|
-| `booking.service.create_request(db, patient_id, hospital_id, data: BookingCreate)` | B | A (환자 router) | → `BookingOut`. 동의 확인은 호출 전에 A가 |
+| `booking.service.create_request(db, patient_id, hospital_id, data: BookingCreate, *, commit=True)` | B | A (환자 router) | → `BookingOut`. 동의 확인은 호출 전에 A가. 환자 예약 API는 `commit=False`로 불러 요청서·병원 알림·동의 기록을 **한 번에** commit (11/30) |
 | `booking.service.list_for_patient(db, patient_id)` | B | A | → `list[BookingOut]` (승인된 답장만 포함) |
 | `booking.service.get_for_patient(db, patient_id, request_id)` | B | A | → `BookingOut` / 없으면 `not_found` |
 | `booking.service.patient_accept(db, patient_id, request_id)` | B | A | → `BookingOut` |
@@ -256,6 +256,7 @@
 
 | 날짜 | 절 | 바뀐 것 | 누가 (A/B) | PR |
 |---|---|---|---|---|
+| 2026-11-30 | 5 | `create_request`에 `commit=True` 키워드 추가: `False`면 부르는 쪽이 commit. 환자 예약 API가 요청서·병원 알림·동의를 한 번에 저장 (동의 기록이 실패하면 요청서도 안 남음). 기본값은 그대로라 다른 호출은 영향 없음 | A가 B 파일 수정 (**사용자 지시**, B 확인 필요) | `backend-A-booking-consent-atomic` → `backend` |
 | 2026-11-30 | 6-1·6-2 | 상담 언어 `ko`면 번역 안 함: 요청서·방문 전 질문·답장·사후관리 글 모두 LLM을 부르지 않고(`translate.needed(lang)`), 다시 번역 대상도 아님. 요청서를 받을 때 `overseas_transfer` 동의도 묻지 않음 (결정 39) | A (**사용자 지시**, B 확인 필요 — `agent/translate.py`는 B 모듈) | `backend-A-ko-no-translate` → `backend` |
 | 2026-11-27 | 6-2 | 번역 실패 다시 시도: 번역은 실패하면 그 자리에서 한 번 더, 그래도 빠진 글은 `POST /tenant/translations/retry`(직원, 최대 10개)·`/internal/translations`(1시간마다, 최대 50개)가 다시 번역 (최근 30일·동의 있는 것만). 병원 예약 응답에 `translation_allowed`(번역 동의 여부) 추가 | A가 B 파일 수정 (**사용자 지시**) | `backend-A-translate-retry` → `backend` |
 | 2026-11-27 | 6-2 | `GET /tenant/analytics/series`에 `daily=true` (하루 = 한 점, 최대 62일) — 홈 "방문자 수 일별" 카드 | A가 B 파일 수정 (**사용자 지시**) | `backend-A-views-daily` → `backend` |

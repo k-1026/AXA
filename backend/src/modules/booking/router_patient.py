@@ -93,10 +93,12 @@ def create(hospital_id: int, body: BookingCreate, db: Db, me: Me):
             health_info=body.health_info,
             patient_timezone=body.patient_timezone,
         ),
+        commit=False,  # 요청서·병원 알림·동의를 아래에서 한 번에 저장 (하나라도 실패하면 아무것도 안 남음, 11/30)
     )
     for c in body.consents:  # 이 요청서에 대한 동의로 기록 (consents.booking_request_id)
         consent_service.record(db, patient_id, c.kind, c.version, body.lang, request_id=req.id)
     db.commit()
+    db.refresh(req)
     if body.message:  # 병원 직원용 한국어 번역 (동의를 기록한 뒤, 실패하면 원문만 — 결정 25)
         ko = translate.for_request(db, req.id, body.message, "ko", tenant.id)
         if ko:
