@@ -17,6 +17,22 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-dashboard-analytics · Claude (대시보드 A 묶음: 집계 API + 시연 데이터)
+- 한 일: 설계 `docs/대시보드-A-집계-설계-2026-11-30.md`(사용자 승인)·계획 `docs/superpowers/plans/2026-11-30-dashboard-a-analytics.md`대로
+  - 새 `booking/clinic_time.py`: 진료시간 기준 분 (화면 `waitTime.tsx` `clinicMinutes`와 같은 규칙)
+  - **B 파일 `booking/analytics.py`·`router_tenant.py` 수정 (사용자 지시)**: `period()` 공통 기간 검사(summary는 전처럼 길이 제한 없음) + `inflow`·`booking`·`aftercare`·`revenue`·`share` 집계와 `GET /tenant/analytics/...` 5개. `pageview.service.count_views_by_hospital()` 추가(비율 계산용, 병원별 숫자는 응답에 X). 사후관리 집계는 analytics.py가 aftercare 모델을 직접 읽음 (B 확인 때 service 함수로 옮겨도 됨)
+  - 시연 스크립트 `backend/scripts/seed_dashboard_demo.py`: 가상 병원 9001~9004만, 최근 12개월 흐름 순서대로(요청 → 시간 제안 → 확정 → 방문 → 결제 / 취소·거절 사유 / 미방문), 응답은 그 병원 진료시간 안, 사후관리 대화·태그, 방문 기록 60일, 처리 전 병원당 2건(확인 대기 1·시간 제안 1), 알림 없음, 같은 결과, `--dry-run`·`--remove`
+- 바뀐 계약: contracts 6-2 변경 이력, 결정 43(42는 관리자 페이지 #159가 먼저 씀), `dashboard-integration.md` 3-1 표 상태
+- 테스트: 백엔드·AI 전체 통과 (새: `test_clinic_time.py` 7 · `test_analytics_tabs.py` 16 · `test_seed_dashboard_demo.py` 4). 각 테스트는 구현 전에 실패 확인
+- 공용 DB: **시연 데이터 넣음** (11/30, dry-run 숫자 확인 뒤) — 가상 환자 510명·요청 510(9001 275 · 9002 75 · 9003 78 · 9004 82)·결제 확인 327·취소 57·거절 68·답장 211·사후관리 84·방문 기록 2,409, 알림 0·KR/ko 0. 9001 월별 결제 금액 ₩234만(2025-12) → ₩1,497만(2026-11). 지우기: `--remove`
+- 추가 (11/30, 계획 밖): **B 파일 `aftercare/service.py` `tenant_list`** — 대화마다 DB를 2번씩 다시 불러(N+1) 시연 데이터로 대화 91개가 되자 `GET /tenant/aftercare`가 8~16초 → 메시지를 한 번에 불러 셈 (로컬 1.6~3.2초). 테스트 `test_aftercare_list_queries.py` (대화 6개에 조회 13번 → 2번, 고치기 전 실패 확인)
+- 화면 확인 (로컬 크롬, 9001 직원, 공용 DB): 카드 9곳이 SQL로 센 값과 같음 — 언어별(번체 57/27·영어 38/16·베트남어 17/7·간체 17/8·일본어 5 미만), 진료항목 33·26·25·22·21, 취소 미응답 11·일정 변경 3, 거절 22·12·12·6, 반복 변경 1, 11월 결제 22건 ₩14,970,000·월별 건수 12개월 일치. 새 API가 없는 서버(404)에서는 카드 9곳만 '서버에서 불러오지 못했어요'
+- 최종 검토(새 검토자) 뒤 고침: 시연 스크립트가 날짜에 따라 처리 전 요청을 2건 넘게 남기던 것(12/1에 돌리면 11건) → 처리 시각을 지금 앞으로 당김 · 플랫폼 비중은 비교 집단에서 우리를 뺀 병원(요청은 tenant)이 3곳 미만이면 숨김 (비율과 우리 숫자로 그 병원 숫자가 계산되던 것). 테스트 634개 통과
+- 화면 브랜치 `frontend-dashboard-analytics` push함 (origin/frontend + main 합친 위)
+- **남은 결정 (사용자)**: 12/4 시연 날 '이번 달'은 12/1~4라 카드가 거의 빔 → 카드 기간(이번 달 vs 최근 30일)과 시연 데이터를 다시 넣을 날
+- 미뤄 둔 것 (작은 것): booking.suppressed에 outsideHours·prevMedianMin null 미포함 · 설계 8절 테스트 일부(booking·aftercare·revenue 격리, 401/403, revenue 월 경계) · 문구 몇 곳 · dash-demo 이메일 로그인 시 500(NO_LOGIN이 해시 아님, flow-demo와 같음) · page_events day 인덱스
+- B에게 요청: `analytics.py`·`router_tenant.py` 추가분 확인
+- 막힌 것·질문: `share`는 시연 데이터가 가상 병원에만 있어 우리 병원 비중이 수십 %로 나옴 (실제 DB 비율 그대로)
 ### 2026-11-30 · backend-A-admin-page · Claude (관리자 페이지)
 - 한 일: 운영 관리자 페이지 백엔드 + 화면(`/admin`). 구성안 `docs/admin/관리자페이지-구성안.md`
   - 관리자 로그인: 환자 로그인(`/auth/patient/login`)에 `.env`의 `ADMIN_EMAIL`·`ADMIN_PASSWORD_HASH`(argon2, `backend/scripts/make_admin_hash.py`) → 관리자 토큰(role=admin, 8시간). 관리자 이메일은 환자 가입 불가

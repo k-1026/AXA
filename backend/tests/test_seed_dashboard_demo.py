@@ -1,0 +1,111 @@
+"""대시보드 시연 데이터 스크립트 (backend/scripts/seed_dashboard_demo.py, 11/30 — docs/대시보드-A-집계-설계-2026-11-30.md 7절).
+
+가상 병원에만 · 같은 결과 · 넣은 것만 지움 · 처리 전 요청 병원당 2건 이하 · 알림 없음 · 국적 KR·언어 ko 없음.
+"""
+
+import importlib.util
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from db_rows import demo_hospital, demo_partner
+from modules.booking.models import BookingRequest
+from modules.notification.models import Notification, StaffNotification
+from modules.pageview.models import PageEvent
+from modules.patient.models import Patient
+from modules.tenant.models import Tenant
+
+TODAY = date(2026, 11, 30)
+
+
+@pytest.fixture
+def seed():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "seed_dashboard_demo.py"
+    spec = importlib.util.spec_from_file_location("seed_dashboard_demo", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture
+def db(db_engine):
+    with Session(db_engine, expire_on_commit=False) as s:
+        yield s
+
+
+def _demo(db):
+    demo_partner(db, 9001, ("dermatology",))
+    demo_partner(db, 9002, ("dermatology",))
+
+
+def _real(db) -> Tenant:
+    """가상 병원이 아닌 병원 + 그 병원 요청 1건 (시연 스크립트가 건드리면 안 됨)"""
+    h = demo_hospital(db, 1234)
+    h.is_demo = False
+    t = Tenant(hospital_id=1234, display_name="실제 병원(테스트)", requests_enabled=True)
+    p = Patient(email="someone@example.test", password_hash="x", age14_confirmed_at=datetime(2026, 11, 1, tzinfo=timezone.utc))
+    db.add_all([t, p])
+    db.flush()
+    db.add(BookingRequest(patient_id=p.id, tenant_id=t.id, hospital_id=1234, status="pending", lang="en", nationality="US",
+                          contact_method="email", preferred_slots=["2026-12-07T01:00:00Z"], department_code="dermatology",
+                          visa_needed=False, patient_timezone="UTC"))
+    db.commit()
+    return t
+
+
+def test_build_twice_same_counts_and_remove(seed, db):
+    _demo(db)
+    a = seed.build(db, TODAY, (9001, 9002))
+    b = seed.build(db, TODAY, (9001, 9002))
+    assert a == b
+    assert a["paid"] > 0 and a["page_events"] > 0 and a["threads"] > 0 and a["replies"] > 0
+    assert a["requests"] == db.scalar(select(func.count()).select_from(BookingRequest))
+    assert seed.remove(db) > 0
+    assert db.scalar(select(func.count()).select_from(Patient).where(Patient.email.like("dash-demo-%"))) == 0
+    assert db.scalar(select(func.count()).select_from(BookingRequest)) == 0
+    assert db.scalar(select(func.count()).select_from(PageEvent)) == 0
+
+
+def test_build_only_demo_hospitals_and_leaves_others(seed, db):
+    _demo(db)
+    real = _real(db)
+    seed.build(db, TODAY, (9001, 1234))
+    assert db.scalar(select(func.count()).select_from(BookingRequest).where(BookingRequest.tenant_id == real.id)) == 1
+    assert db.scalar(select(func.count()).select_from(PageEvent).where(PageEvent.hospital_id == 1234)) == 0
+    seed.remove(db)
+    assert db.scalar(select(func.count()).select_from(BookingRequest).where(BookingRequest.tenant_id == real.id)) == 1
+
+
+def test_build_open_requests_at_most_2_and_no_notifications(seed, db):
+    _demo(db)
+    seed.build(db, TODAY, (9001, 9002))
+    for hid in (9001, 9002):
+        open_n = db.scalar(select(func.count()).select_from(BookingRequest).where(
+            BookingRequest.hospital_id == hid, BookingRequest.status.in_(("pending", "proposed"))))
+        assert open_n <= 2
+    assert db.scalar(select(func.count()).select_from(Notification)) == 0
+    assert db.scalar(select(func.count()).select_from(StaffNotification)) == 0
+
+
+def test_build_no_kr_or_ko_and_history_spans_12_months(seed, db):
+    _demo(db)
+    seed.build(db, TODAY, (9001,))
+    reqs = list(db.scalars(select(BookingRequest)))
+    assert all(r.nationality != "KR" and r.lang != "ko" for r in reqs)
+    months = {r.created_at.astimezone(timezone.utc).strftime("%Y-%m") for r in reqs}
+    assert len(months) >= 12
+    assert all(r.created_at <= datetime(2026, 11, 30, 15, tzinfo=timezone.utc) for r in reqs)  # 미래에 만든 요청 없음
+
+
+@pytest.mark.parametrize("run_day", [date(2026, 11, 26), date(2026, 12, 1), date(2026, 12, 4)])
+def test_open_requests_at_most_2_on_any_run_day(seed, db, run_day):
+    # 시연 직전(12/3~4)에 다시 넣어도 처리 전 요청이 병원당 2건을 넘지 않게 (11/30 최종 검토 — 12/1엔 11건이 남았음)
+    _demo(db)
+    seed.build(db, run_day, (9001, 9002))
+    for hid in (9001, 9002):
+        open_n = db.scalar(select(func.count()).select_from(BookingRequest).where(
+            BookingRequest.hospital_id == hid, BookingRequest.status.in_(("pending", "proposed"))))
+        assert open_n <= 2, (run_day, hid, open_n)
