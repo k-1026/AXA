@@ -95,6 +95,21 @@ def test_first_ask_creates_db_session_with_masked_text_only(client, llm, db_engi
         assert [(m.role, m.content) for m in msgs] == [("user", "Hi, my email is [email]"), ("assistant", "Hello!")]
 
 
+def test_unsupported_language_message_gets_english_notice_and_is_saved(client, llm, db_engine):
+    # 태국어로 쓰면 LLM 없이 영어 안내 (11/30 결정 41). API 응답·대화 저장까지
+    from ai.agent.core.orchestrator import UNSUPPORTED_LANGUAGE_REPLY
+
+    token = signup(client)
+    r = ask(client, token, "อยากจองคลินิกผิวหนังพรุ่งนี้", language="ko")
+    assert r.status_code == 200, r.json()
+    body = r.json()
+    assert body["text"] == UNSUPPORTED_LANGUAGE_REPLY and body["ai_generated"] is False and body["blocked"] is False
+    assert llm.calls == []
+    with db(db_engine) as s:
+        msgs = s.scalars(select(ChatMessage).order_by(ChatMessage.id)).all()
+        assert [m.role for m in msgs] == ["user", "assistant"] and msgs[1].content == UNSUPPORTED_LANGUAGE_REPLY
+
+
 def test_follow_up_reads_history_from_db_and_restores_shown_hospitals(client, llm, db_engine, files):
     # 챗봇 병원 찾기는 실제 병원 DB를 읽음 (modules/chatbot/hospitals.py) → 가상 값으로 2곳 적재
     load(db_engine, **files(

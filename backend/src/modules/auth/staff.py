@@ -1,5 +1,6 @@
 """병원 직원 가입·로그인 (A). 가입할 때 환자/병원 관계자를 나눔 — 병원 쪽은 입점 신청 = 병원 계정 + 대표 직원.
 
+- 가입하면 병원 계정은 **승인 대기**(`status=pending`, 상담 요청 못 받음) → 관리자 페이지에서 승인하면 열림 (11/30)
 - 가입: 등록 유치의료기관이고 영업 중인 병원만 (`hospital.service.require_requestable`)
   + 지금은 시연용 가상 병원(`is_demo`)만 — 실제 병원은 403 `auth.signup_closed` (설정 `STAFF_SIGNUP_REAL_HOSPITALS`, 11/25) · 병원 1곳 = 계정 1개
   (이미 입점했으면 409 `auth.hospital_taken`) · `terms`·`privacy` 동의 필수 (동의 기록은 환자용 표라 직원은 남기지 않음, 팀 확인)
@@ -14,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from core.config import get_settings
+from core.db import utcnow
 from core.errors import AppError
 from core.security import create_access_token
 from modules.auth import attempts
@@ -43,11 +45,14 @@ def signup(db: Session, data: StaffSignupRequest) -> TokenOut:
     if db.scalar(select(Tenant.id).where(Tenant.hospital_id == data.hospital_id)) is not None:
         raise AppError(409, "auth.hospital_taken", "이미 입점한 병원입니다 (병원 대표 계정에 문의)")
     try:
+        # 관리자 승인 전에는 승인 대기 — 대시보드는 열리지만 환자 상담 요청은 못 받음 (관리자 페이지, 11/30)
         tenant = Tenant(
             hospital_id=data.hospital_id,
             display_name=basic.name_ko,
             registration_no=data.registration_no,
-            requests_enabled=True,
+            requests_enabled=False,
+            status="pending",
+            requested_plan=data.plan,
         )
         db.add(tenant)
         db.flush()
@@ -76,7 +81,8 @@ def login(db: Session, data: StaffLoginRequest, client_ip: str | None = None) ->
     attempts.succeeded(key)
     if new_hash:
         staff.password_hash = new_hash
-        db.commit()
+    staff.last_login_at = utcnow()  # 관리자 페이지 '오늘 접속자'
+    db.commit()
     return _token(staff)
 
 

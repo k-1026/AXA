@@ -45,7 +45,7 @@ def test_same_visitor_same_day_counts_once(db):
 
 def test_no_personal_data_columns():
     cols = {c.name for c in PageEvent.__table__.columns}
-    assert cols == {"id", "hospital_id", "type", "visitor_key", "day", "lang", "created_at"}  # 환자 id·IP·기기 없음
+    assert cols == {"id", "hospital_id", "type", "target", "visitor_key", "day", "lang", "created_at"}  # 환자 id·IP·기기 없음 (target = 버튼·진료항목 코드, 0021)
 
 
 def test_api_records_without_login_and_validates(client, db):
@@ -93,3 +93,41 @@ def test_series_daily_one_point_per_day(client, db):
     h = {"Authorization": "Bearer " + create_access_token(str(uuid.uuid4()), "staff", tenant_id=str(t.id))}
     assert client.get("/api/v1/tenant/analytics/series?from=2026-11-01&to=2026-11-27&daily=true", headers=h).json()["size"] == 1
     assert client.get("/api/v1/tenant/analytics/series?from=2026-08-01&to=2026-11-27&daily=true", headers=h).status_code == 422
+
+
+# ---------- 상세 버튼·관심 진료항목 기록 (11/30 B·C 묶음, 리비전 0021) ----------
+
+def test_click_counts_once_per_target_per_day(db):
+    demo_hospital(db, 9001)
+    day = date(2026, 11, 30)
+    assert service.record_event(db, "DEMO-9001", KEY_A, "en", "view", today=day) is True
+    assert service.record_event(db, "DEMO-9001", KEY_A, "en", "click", "call", today=day) is True
+    assert service.record_event(db, "DEMO-9001", KEY_A, "en", "click", "call", today=day) is False  # 같은 버튼 두 번
+    assert service.record_event(db, "DEMO-9001", KEY_A, "en", "click", "homepage", today=day) is True
+    rows = {(e.type, e.target) for e in db.scalars(select(PageEvent))}
+    assert rows == {("view", ""), ("click", "call"), ("click", "homepage")}
+
+
+def test_interest_needs_known_treatment(client, db):
+    demo_hospital(db, 9001)
+    db.commit()
+    url = "/api/v1/hospitals/page-views"
+    base = {"hospital": "DEMO-9001", "visitor_key": KEY_A, "lang": "ja"}
+    assert client.post(url, json={**base, "type": "interest", "target": "botox"}).status_code == 204
+    assert client.post(url, json={**base, "type": "click", "target": "reserve"}).status_code == 204
+    for bad in ({"type": "interest", "target": "unknown"}, {"type": "interest", "target": ""},
+                {"type": "click", "target": "botox"}, {"type": "view", "target": "call"}, {"type": "share", "target": ""}):
+        assert client.post(url, json={**base, **bad}).status_code == 422, bad
+    assert {(e.type, e.target) for e in db.scalars(select(PageEvent))} == {("interest", "botox"), ("click", "reserve")}
+
+
+def test_views_count_ignores_clicks_and_interest(db):
+    h = demo_hospital(db, 9001)
+    day = date(2026, 11, 30)
+    service.record_event(db, "DEMO-9001", KEY_A, None, "view", today=day)
+    service.record_event(db, "DEMO-9001", KEY_A, None, "click", "call", today=day)
+    service.record_event(db, "DEMO-9001", KEY_B, None, "click", "email", today=day)
+    service.record_event(db, "DEMO-9001", KEY_B, None, "interest", "lasik", today=day)
+    assert service.count_views(db, h.id, day, day) == 1
+    assert service.views_per_day(db, h.id, day, day) == {day: 1}
+    assert service.count_views_by_hospital(db, day, day) == {h.id: 1}

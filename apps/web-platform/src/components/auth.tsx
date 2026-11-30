@@ -4,6 +4,7 @@ import { api, ApiError, setUnauthorizedHandler } from './api';
 import { accountKeyOf, removeAccountData, resetAccountMemory, setCurrentAccount, type AccountKey } from './account';
 import { readSessionSetting, readSetting, removeSetting, writeSessionSetting, writeSetting } from './storage';
 import { disablePush } from '../features/notifications/webPush';
+import { saveAdminToken, tokenRole } from '../features/admin/adminSession';
 import { withoutBlankNationality, type Residency, type ResidencyAnswers } from '../features/residency/ResidencyQuestions';
 
 // 로그인 상태
@@ -52,7 +53,7 @@ const AuthContext = createContext<{
   token: string | null; // 실제 회원의 API 토큰 (데모·비로그인은 null)
   ready: boolean; // 저장된 토큰 확인이 끝났는지
   loginDemo: () => void;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<'patient' | 'admin'>; // 관리자 계정이면 'admin' (환자 세션은 시작 안 함)
   signup: (input: SignupInput) => Promise<void>;
   withdraw: (password: string) => Promise<void>;
   setResidency: (answers: ResidencyAnswers) => Promise<Residency>;
@@ -63,7 +64,7 @@ const AuthContext = createContext<{
   token: null,
   ready: true,
   loginDemo: () => {},
-  login: async () => {},
+  login: async () => 'patient',
   signup: async () => {},
   withdraw: async () => {},
   setResidency: async () => 'short_term',
@@ -137,12 +138,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (me.preferred_lang && me.preferred_lang !== i18n.language) i18n.changeLanguage(me.preferred_lang);
   };
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string): Promise<'patient' | 'admin'> => {
     const r = await api<{ access_token: string }>('/auth/patient/login', {
       method: 'POST',
       body: { email, password },
     });
+    // 관리자 계정(11/30): 같은 로그인 칸 → 관리자 토큰. 환자 세션·계정 데이터는 건드리지 않고 /admin으로
+    if (tokenRole(r.access_token) === 'admin') {
+      saveAdminToken(r.access_token);
+      return 'admin';
+    }
     await startSession(r.access_token);
+    return 'patient';
   };
 
   const signup = async (input: SignupInput) => {
