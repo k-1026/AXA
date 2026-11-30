@@ -17,6 +17,13 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-booking-consent-atomic · Claude (예약 요청서·동의 한 번에 저장)
+- 한 일: **B 파일 `booking/service.py` 수정 (사용자 지시)** — `create_request(..., commit=True)` 키워드: `False`면 flush까지만. `router_patient.create`가 `commit=False`로 부르고 동의를 기록한 뒤 한 번에 commit → 동의 기록이 실패하면 요청서·`booking_events`·병원 알림(`staff_notifications`)도 안 남음. 전에는 요청서·병원 알림을 먼저 commit해서 동의 없는 요청서가 병원 대시보드에 보일 수 있었음. 파일 맨 위 오래된 TODO(notify·consent) 정리
+- 바뀐 계약: contracts 5절(`create_request` 시그니처)·변경 이력
+- 테스트: 백엔드·AI 593개 통과 (새 1개: 동의 기록 실패 → 500 `internal` + 요청서·이벤트·병원 알림 0건. 고치기 전에는 요청서 1건이 남아 실패하는 것 확인)
+- 다음 할 일: 번역 시도 횟수 상한 (`docs/코드-점검-2026-11-30.md` 3-1)
+- B에게 요청: `create_request` 키워드 추가 확인
+- 막힌 것·질문: 요청서 글 번역은 여전히 저장 뒤 따로 (번역 실패가 요청을 막지 않게 — 결정 25 그대로)
 ### 2026-11-27 · backend-A-translate-retry · Claude (번역 실패는 다시 시도)
 - 한 일: **B 파일 `agent/translate.py`·`booking/router_tenant.py`·`booking/schemas.py` 수정 (사용자 지시)** — `translate()`가 실패·빈 답이면 0.6초 뒤 한 번 더. `retry_missing()`: 최근 30일 요청서 글·방문 전 질문·병원 답장·사후관리 글 중 번역이 빠지고 동의가 있는 것을 다시 번역. 직원 `POST /tenant/translations/retry`(최대 10), 정리 `/internal/translations`(최대 50, GitHub Actions 1시간마다 — reminders.yml에 한 단계). 병원 예약 응답에 `translation_allowed` → 대시보드가 "동의 없음"과 "번역 실패(다시 시도)"를 나눠 보임
 - 바뀐 계약: contracts 변경 이력 1줄
