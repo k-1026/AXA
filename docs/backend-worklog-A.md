@@ -17,6 +17,17 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-dashboard-analytics · Claude (대시보드 A 묶음: 집계 API + 시연 데이터)
+- 한 일: 설계 `docs/대시보드-A-집계-설계-2026-11-30.md`(사용자 승인)·계획 `docs/superpowers/plans/2026-11-30-dashboard-a-analytics.md`대로
+  - 새 `booking/clinic_time.py`: 진료시간 기준 분 (화면 `waitTime.tsx` `clinicMinutes`와 같은 규칙)
+  - **B 파일 `booking/analytics.py`·`router_tenant.py` 수정 (사용자 지시)**: `period()` 공통 기간 검사(summary는 전처럼 길이 제한 없음) + `inflow`·`booking`·`aftercare`·`revenue`·`share` 집계와 `GET /tenant/analytics/...` 5개. `pageview.service.count_views_by_hospital()` 추가(비율 계산용, 병원별 숫자는 응답에 X). 사후관리 집계는 analytics.py가 aftercare 모델을 직접 읽음 (B 확인 때 service 함수로 옮겨도 됨)
+  - 시연 스크립트 `backend/scripts/seed_dashboard_demo.py`: 가상 병원 9001~9004만, 최근 12개월 흐름 순서대로(요청 → 시간 제안 → 확정 → 방문 → 결제 / 취소·거절 사유 / 미방문), 응답은 그 병원 진료시간 안, 사후관리 대화·태그, 방문 기록 60일, 처리 전 병원당 2건(확인 대기 1·시간 제안 1), 알림 없음, 같은 결과, `--dry-run`·`--remove`
+- 바뀐 계약: contracts 6-2 변경 이력, 결정 42, `dashboard-integration.md` 3-1 표 상태
+- 테스트: 백엔드·AI 전체 통과 (새: `test_clinic_time.py` 7 · `test_analytics_tabs.py` 16 · `test_seed_dashboard_demo.py` 4). 각 테스트는 구현 전에 실패 확인
+- 다음 할 일: 공용 DB에 시연 데이터 (dry-run 숫자 확인 뒤) → 화면 `frontend-dashboard-analytics`(origin/main 기준) 카드 9곳 연결
+- B에게 요청: `analytics.py`·`router_tenant.py` 추가분 확인
+- 막힌 것·질문: `share`는 시연 데이터가 가상 병원에만 있어 우리 병원 비중이 수십 %로 나옴 (실제 DB 비율 그대로)
+
 ### 2026-11-30 · backend-A-cleanup-1130 · Claude (코드 점검 9번 작은 정리)
 - 한 일: **공통 파일 `backend/AGENTS.md` 6절 수정** — "결제·건당 수수료·…·추천 기능 X"가 결정 38(`paid`)·요금안 v4(요율 수수료)·조건 맞춤 제안과 안 맞아서 "환자 결제 처리·정액 건당 수수료·순위·"추천"·후기·이벤트 할인가 X + 되는 것(결제 확인·요율 수수료·조건 맞춤 제안)"으로. **B 파일 `booking/service.py`** — 처리 전 요청 수를 행을 다 가져와 세던 것을 `select(func.count())`로 (동작 같음)
 - 바뀐 계약: 없음 · 공통 파일 변경 → **B 승인 필요**

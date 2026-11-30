@@ -116,9 +116,9 @@ confirmed ──(병원) 미방문 처리────▶ no_show
 |---|---|---|
 | `GET /tenant/analytics/summary?from=&to=` | `{ kpi: [...], today: {...} }` | `KPI`, `TODAY` |
 | `GET /tenant/analytics/series?from=&to=` (11/27) | `{ size, buckets: [{ from, to, now, prev }] }` — 그래프 구간을 한 번에 | 홈 "기간 성과" 그래프 |
-| `GET /tenant/analytics/inflow?from=&to=` | `{ channels, languages, treatments, buttons, preVisitTopics }` | `CHANNELS`, `LANGUAGES`, `TREATMENTS`, `BUTTONS`, `PRE_VISIT_QUESTIONS` |
-| `GET /tenant/analytics/booking?from=&to=` | `{ funnel, firstReply, cancelReasons, repeatChanges, preferredDays }` | `FUNNEL`, `FIRST_REPLY`, `CANCEL_REASONS`, `REPEAT_CHANGES`, `PREFERRED_DAYS` |
-| `GET /tenant/analytics/aftercare?from=&to=` | `{ status, keywords, sampleCase, improvements, satisfaction }` | `AFTERCARE_*`, `IMPROVEMENTS`, `SATISFACTION` |
+| `GET /tenant/analytics/inflow?from=&to=` ✅ 11/30 일부 | `{ channels, languages, treatments, buttons, preVisitTopics }` — 지금은 `languages`·`treatments`(상담 수)만, 나머지는 C 묶음 | `CHANNELS`, `LANGUAGES`, `TREATMENTS`, `BUTTONS`, `PRE_VISIT_QUESTIONS` |
+| `GET /tenant/analytics/booking?from=&to=` ✅ 11/30 | `{ firstReply, cancelReasons, rejectReasons, repeatChanges, preferredDays }` (`funnel`은 summary에 있음) | `FUNNEL`, `FIRST_REPLY`, `CANCEL_REASONS`, `REPEAT_CHANGES`, `PREFERRED_DAYS` |
+| `GET /tenant/analytics/aftercare?from=&to=` ✅ 11/30 일부 | `{ keywords, firstReply }` — 처리 현황은 `GET /tenant/aftercare`, 대표 사례·개선 기록·만족도는 뒤 묶음. 11/30 추가: `revenue?months=` (월별 매출) · `share?dept=` (플랫폼 비중, 비율만) | `AFTERCARE_*`, `IMPROVEMENTS`, `SATISFACTION` |
 
 응답 예시 (`summary`). 다른 응답도 `sample.ts`의 같은 이름 상수와 **칸 이름·모양을 똑같이** 맞춤
 

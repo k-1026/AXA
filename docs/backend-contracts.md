@@ -256,6 +256,7 @@
 
 | 날짜 | 절 | 바뀐 것 | 누가 (A/B) | PR |
 |---|---|---|---|---|
+| 2026-11-30 | 6-2 | 대시보드 A 묶음 집계 API 5개 (모두 GET, 직원 토큰, 우리 병원만): `/tenant/analytics/inflow`(언어별 상담·예약 — 5건 미만 `null`·진료항목별 상담) · `booking`(첫 답변 진료시간 기준·취소/거절 사유·반복 변경·희망 요일) · `aftercare`(태그별 수·첫 답변) · `revenue?months=`(방문 월별 결제 확인 금액) · `share?dept=`(플랫폼 비중, 비율만). 기간 `from`·`to` 규칙은 summary와 같음 (최대 366일). 응답 모양은 `docs/대시보드-A-집계-설계-2026-11-30.md` 5절 (결정 42) | A가 B 파일 수정 (**사용자 지시**, B 확인 필요) | `backend-A-dashboard-analytics` → `backend` |
 | 2026-11-30 | 6-2 | 번역 다시 시도에 상한: 또 실패한 글은 `translation_attempts`(0019)에 셈 → 글마다 3번까지, 같은 글은 10분에 한 번만. 성공하면 기록을 지움, 30일 지난 기록도 지움. 응답 `{translated, failed, left}` 모양은 그대로 (결정 40) | A가 B 모듈 수정 (**사용자 지시**, B 확인 필요) | `backend-A-translate-retry-cap` → `backend` |
 | 2026-11-30 | 5 | `create_request`에 `commit=True` 키워드 추가: `False`면 부르는 쪽이 commit. 환자 예약 API가 요청서·병원 알림·동의를 한 번에 저장 (동의 기록이 실패하면 요청서도 안 남음). 기본값은 그대로라 다른 호출은 영향 없음 | A가 B 파일 수정 (**사용자 지시**, B 확인 필요) | `backend-A-booking-consent-atomic` → `backend` |
 | 2026-11-30 | 6-1·6-2 | 상담 언어 `ko`면 번역 안 함: 요청서·방문 전 질문·답장·사후관리 글 모두 LLM을 부르지 않고(`translate.needed(lang)`), 다시 번역 대상도 아님. 요청서를 받을 때 `overseas_transfer` 동의도 묻지 않음 (결정 39) | A (**사용자 지시**, B 확인 필요 — `agent/translate.py`는 B 모듈) | `backend-A-ko-no-translate` → `backend` |
