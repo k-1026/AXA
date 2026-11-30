@@ -53,7 +53,8 @@ export default function ConsultChat({ rev, onExpired, onChanged }: { rev: number
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; msg: string } | null>(null);
-  const [open, setOpen] = useState<ActionMode | null>(null);
+  // 처리 창은 연 때의 요청을 그대로 들고 있음 — 목록이 바뀌어도 다른 환자를 확정·거절하지 않게 (11/30 검증)
+  const [open, setOpen] = useState<{ req: DbReq; mode: ActionMode } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const { hours, now } = useClinicClock();
   const waitMin = (r: DbReq) => { const since = waitingSince(r); return since ? clinicMinutes(since, now, hours) : null; };
@@ -70,7 +71,14 @@ export default function ConsultChat({ rev, onExpired, onChanged }: { rev: number
   }, [onExpired]);
   useEffect(() => { if (readStaffToken()) load(); }, [load, rev]);
 
-  const cur = useMemo(() => list?.find((r) => r.id === sel) ?? list?.[0] ?? null, [list, sel]);
+  // 보는 요청은 id로 고정: 처음엔 첫 줄을 골라 두고, 30초 새로고침·확정으로 목록 순서가 바뀌어도 그대로 (11/30 검증 —
+  // 전에는 "첫 줄"을 보던 중 목록이 바뀌면 다른 환자로 바뀌고, 쓰던 답장·확인 단계가 그 환자에게 갔음)
+  useEffect(() => { if (list?.length && sel === null) setSel(list[0].id); }, [list, sel]);
+  // 보던 요청이 목록에서 빠지면(환자 취소·거절·방문 처리 등) 쓰던 글·확인 단계를 비우고 고르지 않은 상태로
+  useEffect(() => {
+    if (list && sel !== null && !list.some((r) => r.id === sel)) { setSel(null); setText(''); setConfirming(false); }
+  }, [list, sel]);
+  const cur = useMemo(() => list?.find((r) => r.id === sel) ?? null, [list, sel]);
   const msgs = useMemo(() => (cur ? messages(cur) : []), [cur]);
   useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [msgs]);
 
@@ -126,7 +134,7 @@ export default function ConsultChat({ rev, onExpired, onChanged }: { rev: number
               <div className="day-acts">
                 {(ACTIONS[cur.status] ?? []).map((a) => (
                   <button key={a.mode} type="button" className={a.mode === 'reject' || a.mode === 'no_show' ? 'btn-ghost is-danger' : a.mode === 'confirm' || a.mode === 'visited' ? 'btn' : 'btn-ghost'}
-                    onClick={() => { setNote(null); setOpen(a.mode); }}>{a.label}</button>
+                    onClick={() => { setNote(null); setOpen({ req: cur, mode: a.mode }); }}>{a.label}</button>
                 ))}
               </div>
             </div>
@@ -169,8 +177,8 @@ export default function ConsultChat({ rev, onExpired, onChanged }: { rev: number
       </div>
       <p className="mini">AI는 시술 횟수·효과 같은 의료 판단을 하지 않아요. 환자에게 가는 글은 직원이 확인해야 발송되고, 예약 확정도 직원이 눌러야 돼요</p>
 
-      {open && cur && (
-        <ActionDialog req={cur} mode={open} onExpired={onExpired} onClose={() => { setOpen(null); load(); }}
+      {open && (
+        <ActionDialog req={open.req} mode={open.mode} onExpired={onExpired} onClose={() => { setOpen(null); load(); }}
           onDone={(msg) => { setOpen(null); if (msg) setNote({ ok: true, msg }); onChanged(); }} />
       )}
     </section>
