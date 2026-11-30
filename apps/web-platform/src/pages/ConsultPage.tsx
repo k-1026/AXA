@@ -179,6 +179,7 @@ export function ConsultPage() {
               {form && (
                 <BookingForm
                   hospital={hospitals.status === 'ready' ? hospitals.data.items.find((x) => x.id === active.hospitalId) : undefined}
+                  dept={active.dept}
                   member={consult.mode === 'member'}
                   onSubmit={async (b, extra) => {
                     await consult.requestBooking(b, extra);

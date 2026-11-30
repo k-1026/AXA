@@ -93,7 +93,7 @@
 
 | 함수 | 주인 | 호출하는 쪽 | 입력 → 출력 |
 |---|---|---|---|
-| `booking.service.create_request(db, patient_id, hospital_id, data: BookingCreate)` | B | A (환자 router) | → `BookingOut`. 동의 확인은 호출 전에 A가 |
+| `booking.service.create_request(db, patient_id, hospital_id, data: BookingCreate, *, commit=True)` | B | A (환자 router) | → `BookingOut`. 동의 확인은 호출 전에 A가. 환자 예약 API는 `commit=False`로 불러 요청서·병원 알림·동의 기록을 **한 번에** commit (11/30) |
 | `booking.service.list_for_patient(db, patient_id)` | B | A | → `list[BookingOut]` (승인된 답장만 포함) |
 | `booking.service.get_for_patient(db, patient_id, request_id)` | B | A | → `BookingOut` / 없으면 `not_found` |
 | `booking.service.patient_accept(db, patient_id, request_id)` | B | A | → `BookingOut` |
@@ -122,7 +122,7 @@
 | `visa_needed` | bool | O | |
 | `message` | str | X | 자유 입력 원문 → 번역은 백그라운드 |
 | `health_info` | str | X | 있으면 `health` 동의 필수 |
-| `consents` | list[{kind, version}] | O | `privacy` 항상 · `health_info`가 있으면 `health` · `message`나 `health_info`가 있으면 번역(해외 LLM)용 `overseas_transfer` → 빠지면 422 `consent.required` (`detail.missing`). 받은 동의는 그 요청서에 묶어 기록(`consents.booking_request_id`) |
+| `consents` | list[{kind, version}] | O | `privacy` 항상 · `health_info`가 있으면 `health` · `message`나 `health_info`가 있으면 번역(해외 LLM)용 `overseas_transfer` (**상담 언어 `lang`이 `ko`면 번역하지 않으므로 묻지 않음**, 11/30) → 빠지면 422 `consent.required` (`detail.missing`). 받은 동의는 그 요청서에 묶어 기록(`consents.booking_request_id`) |
 | `residency` | `short_term` | O | 체류 형태(자기 신고). 국내 거주 외국인은 유치 대상이 아니라 요청 불가(의료법 제27조 제3항 제2호) → `short_term` 외에는 422 `validation` (2026-11-18 필수로). **제출 때 한 번 더 확인하는 값** — 판단 기준은 계정의 `residency`(6-6절, 결정 28) |
 | `treatment` | str | X | 진료항목 코드 (대시보드 1-2) |
 
@@ -256,6 +256,12 @@
 
 | 날짜 | 절 | 바뀐 것 | 누가 (A/B) | PR |
 |---|---|---|---|---|
+| 2026-11-30 | 6-2·3-3 | **대시보드 B·C 묶음** (리비전 0021): `POST /hospitals/page-views`에 `type`(view·click·interest, 기본 view)·`target`(click=버튼 reserve·consult·call·homepage·instagram·email, interest=진료과 목록 코드, view='') — 안 맞으면 422, 같은 방문자·같은 날·같은 대상은 1번 · `POST /hospitals/{id}/booking-requests`의 `treatment`는 그 진료과 목록 안에서만(`hospital/treatments.py`, 밖이면 422) · 새 `GET·POST /tenant/promo-links`·`POST /tenant/promo-links/{id}/disable`(저장만, 코드 8자, 켜진 링크 20개 — 넘으면 409 `promo.limit`) · 새 `GET(from·to)·POST·PATCH·DELETE /tenant/manual-bookings`(병원별 수기 예약) · 새 `POST /me/booking-requests/{id}/satisfaction {score 1~5, tags}`(visited·paid 1번, 두 번째 409 `satisfaction.exists`), `/me/booking-requests` 응답에 `satisfaction_done`만(점수 X) · `inflow`에 `buttons`·`preVisitTopics`·`treatments[].views`(방문 30회 미만이면 null + suppressed `buttons`·`treatments.views`) · `aftercare`에 `satisfaction {avg, n, good, bad}`(3건 미만이면 avg null·칩 [] + suppressed `satisfaction`) (결정 44) | A가 B 영역 포함 (**사용자 지시**, B 확인 필요) | `backend-A-dashboard-bc` → `backend` |
+| 2026-11-30 | 6-2 | 대시보드 A 묶음 집계 API 5개 (모두 GET, 직원 토큰, 우리 병원만): `/tenant/analytics/inflow`(언어별 상담·예약 — 5건 미만 `null`·진료항목별 상담) · `booking`(첫 답변 진료시간 기준·취소/거절 사유·반복 변경·희망 요일) · `aftercare`(태그별 수·첫 답변) · `revenue?months=`(방문 월별 결제 확인 금액) · `share?dept=`(플랫폼 비중, 비율만). 기간 `from`·`to` 규칙은 summary와 같음 (최대 366일). 응답 모양은 `docs/대시보드-A-집계-설계-2026-11-30.md` 5절 (결정 43) | A가 B 파일 수정 (**사용자 지시**, B 확인 필요) | `backend-A-dashboard-analytics` → `backend` |
+| 2026-11-30 | 3 | 토큰 역할에 `admin` 추가 (sub="admin", tenant_id·sid 없음, 관리자 API는 `current_admin`). 직원 가입 = tenant `status=pending`·`requests_enabled=False` → 관리자 승인 후 사용. `/tenant/me` 응답에 status·reject_reason·plan·premium_end | A | (이 PR) |
+| 2026-11-30 | 6-2 | 번역 다시 시도에 상한: 또 실패한 글은 `translation_attempts`(0019)에 셈 → 글마다 3번까지, 같은 글은 10분에 한 번만. 성공하면 기록을 지움, 30일 지난 기록도 지움. 응답 `{translated, failed, left}` 모양은 그대로 (결정 40) | A가 B 모듈 수정 (**사용자 지시**, B 확인 필요) | `backend-A-translate-retry-cap` → `backend` |
+| 2026-11-30 | 5 | `create_request`에 `commit=True` 키워드 추가: `False`면 부르는 쪽이 commit. 환자 예약 API가 요청서·병원 알림·동의를 한 번에 저장 (동의 기록이 실패하면 요청서도 안 남음). 기본값은 그대로라 다른 호출은 영향 없음 | A가 B 파일 수정 (**사용자 지시**, B 확인 필요) | `backend-A-booking-consent-atomic` → `backend` |
+| 2026-11-30 | 6-1·6-2 | 상담 언어 `ko`면 번역 안 함: 요청서·방문 전 질문·답장·사후관리 글 모두 LLM을 부르지 않고(`translate.needed(lang)`), 다시 번역 대상도 아님. 요청서를 받을 때 `overseas_transfer` 동의도 묻지 않음 (결정 39) | A (**사용자 지시**, B 확인 필요 — `agent/translate.py`는 B 모듈) | `backend-A-ko-no-translate` → `backend` |
 | 2026-11-27 | 6-2 | 번역 실패 다시 시도: 번역은 실패하면 그 자리에서 한 번 더, 그래도 빠진 글은 `POST /tenant/translations/retry`(직원, 최대 10개)·`/internal/translations`(1시간마다, 최대 50개)가 다시 번역 (최근 30일·동의 있는 것만). 병원 예약 응답에 `translation_allowed`(번역 동의 여부) 추가 | A가 B 파일 수정 (**사용자 지시**) | `backend-A-translate-retry` → `backend` |
 | 2026-11-27 | 6-2 | `GET /tenant/analytics/series`에 `daily=true` (하루 = 한 점, 최대 62일) — 홈 "방문자 수 일별" 카드 | A가 B 파일 수정 (**사용자 지시**) | `backend-A-views-daily` → `backend` |
 | 2026-11-27 | 2 | 상태 `paid`(결제 확인) 추가: `visited → paid`, `POST /tenant/booking-requests/{id}/paid {amount, method}`, 응답에 `paid_amount`·`paid_method`, 알림 상태 `paid`, 사후관리는 `paid`도 (결정 38, 마이그레이션 0018) | A가 B 파일 수정 (**사용자 지시**) | `backend-A-paid` → `backend` |

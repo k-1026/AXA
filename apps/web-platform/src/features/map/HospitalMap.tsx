@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import { canvas, divIcon, type Layer } from 'leaflet';
 import { useTranslation } from 'react-i18next';
@@ -98,15 +98,7 @@ export function HospitalMap({ hospitals, fetchedAt, selectedDept, focus = null }
         {membership && (
           <p className="popup-badges">
             <span className="popup-badge">{t('popup.partner')}</span>
-            {membership === 'premium' && (
-              // 설명은 평소에 숨기고 커서를 대거나 키보드로 초점을 줄 때만
-              <span className="popup-badge is-premium" tabIndex={0} aria-describedby={`premium-tip-${h.id}`}>
-                {t('popup.premium')}
-                <span id={`premium-tip-${h.id}`} role="tooltip" className="popup-tip">
-                  {t('popup.premiumTip')}
-                </span>
-              </span>
-            )}
+            {membership === 'premium' && <PremiumBadge id={h.id} label={t('popup.premium')} tip={t('popup.premiumTip')} />}
           </p>
         )}
         <dl className="popup-info">
@@ -160,5 +152,25 @@ export function HospitalMap({ hospitals, fetchedAt, selectedDept, focus = null }
         </Marker>
       ))}
     </MapContainer>
+  );
+}
+
+// '프리미엄' 배지 설명: PC는 커서를 대거나 키보드 초점, 휴대폰은 배지를 눌러 열고 닫음 (11/30 — 전에는 휴대폰에서 안 보였음)
+function PremiumBadge({ id, label, tip }: { id: string | number; label: string; tip: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <button
+      type="button"
+      className={open ? 'popup-badge is-premium is-open' : 'popup-badge is-premium'}
+      aria-describedby={`premium-tip-${id}`}
+      aria-expanded={open}
+      onClick={() => setOpen((v) => !v)}
+      onBlur={() => setOpen(false)}
+    >
+      {label}
+      <span id={`premium-tip-${id}`} role="tooltip" className="popup-tip">
+        {tip}
+      </span>
+    </button>
   );
 }

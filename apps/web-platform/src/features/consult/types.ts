@@ -29,6 +29,7 @@ export interface BookingRequest {
   treatment?: ChatText; // 병원이 기록한 진료·시술 이름 (방문 완료로 보일 때 표시)
   serverId?: string; // 실제 회원: 백엔드 예약 요청 id (POST /hospitals/{id}/booking-requests)
   rejectReason?: RejectReason; // 거절 사유 코드 (병원이 고름, 없을 수 있음)
+  satisfactionDone?: boolean; // 방문 뒤 만족도를 냈는지 (서버 예약만, 11/30)
 }
 
 // 병원 거절 사유 (docs/backend-contracts.md 2절) → 문장은 bookings.rejectReason.*
