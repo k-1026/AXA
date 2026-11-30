@@ -469,8 +469,12 @@ def aftercare(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> dict
 
 def _satisfaction(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> dict:
     """기간 안 낸 만족도 (11/30 B·C 묶음): 평균(소수 1자리)·응답 수·칩 (4~5점 = 좋았던 점, 1~3점 = 아쉬운 점).
-    3건 미만이면 평균과 칩을 숨김 — 누가 무엇을 골랐는지 짐작되지 않게."""
-    a, b = _utc_range(start, end)
+    3건 미만이면 평균과 칩을 숨김 — 누가 무엇을 골랐는지 짐작되지 않게.
+    기간은 걸친 달 전체로 묶음 (11/30 코드 검증): 하루씩 범위를 바꿔 빼면 한 명의 별점·칩이 나와서.
+    대시보드는 늘 "이번 달"로 부름. 남은 한계: 진행 중인 달을 매일 보면 하루 사이 늘어난 1건은 여전히 짐작 가능"""
+    first = start.replace(day=1)
+    last = (end.replace(day=1) + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    a, b = _utc_range(first, last)
     rows = db.execute(select(Satisfaction.score, Satisfaction.tags)
                       .join(BookingRequest, BookingRequest.id == Satisfaction.request_id)
                       .where(BookingRequest.tenant_id == tenant_id, Satisfaction.created_at >= a, Satisfaction.created_at < b)).all()
