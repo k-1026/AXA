@@ -14,27 +14,34 @@ from modules.pageview.models import PageEvent, SiteVisit
 KST = ZoneInfo("Asia/Seoul")
 
 
-def record_view(db: Session, ykiho: str, visitor_key: str, lang: str | None, today: date | None = None) -> bool:
-    """→ 새로 셌으면 True, 오늘 이미 센 방문자면 False. 없는 병원은 404."""
+def record_event(db: Session, ykiho: str, visitor_key: str, lang: str | None, type: str = "view", target: str = "",
+                 today: date | None = None) -> bool:
+    """조회(view)·상세 버튼(click)·관심 진료항목(interest) 기록 → 새로 셌으면 True, 오늘 이미 센 것이면 False.
+    같은 방문자·같은 날·같은 종류·같은 대상은 한 줄. 없는 병원은 404. type·target 확인은 router (PageViewIn)."""
     hospital_id = db.scalar(select(Hospital.id).where(Hospital.ykiho == ykiho))
     if hospital_id is None:
         raise AppError(404, "not_found", "병원을 찾을 수 없습니다")
     day = today or datetime.now(KST).date()
     seen = db.scalar(
         select(PageEvent.id).where(
-            PageEvent.hospital_id == hospital_id, PageEvent.type == "view",
+            PageEvent.hospital_id == hospital_id, PageEvent.type == type, PageEvent.target == target,
             PageEvent.visitor_key == visitor_key, PageEvent.day == day,
         )
     )
     if seen is not None:
         return False
-    db.add(PageEvent(hospital_id=hospital_id, type="view", visitor_key=visitor_key, day=day, lang=lang))
+    db.add(PageEvent(hospital_id=hospital_id, type=type, target=target, visitor_key=visitor_key, day=day, lang=lang))
     try:
         db.commit()
     except IntegrityError:  # 같은 순간 두 번 (새로고침 연타) → 하나만
         db.rollback()
         return False
     return True
+
+
+def record_view(db: Session, ykiho: str, visitor_key: str, lang: str | None, today: date | None = None) -> bool:
+    """상세 페이지 조회 (11/27부터 쓰던 함수 — record_event의 view)."""
+    return record_event(db, ykiho, visitor_key, lang, "view", "", today)
 
 
 def count_views(db: Session, hospital_id: int, start: date, end: date) -> int:
