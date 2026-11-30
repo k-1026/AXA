@@ -11,6 +11,7 @@ import { useStaffExpired } from '../useStaffExpired';
 import { useAutoRefresh } from '../autoRefresh';
 import MonthlyRevenueChart from '../MonthlyRevenueChart';
 import { MONTHLY_REVENUE } from '../sample';
+import { previewMode, useAnalytics, type RevenueRes } from '../analyticsApi';
 
 const METHODS = { card: '카드', cash: '현금', transfer: '계좌이체', other: '기타' } as const;
 type Method = keyof typeof METHODS;
@@ -31,6 +32,9 @@ export default function ReceiptTab({ mode }: TabProps) {
   const [edit, setEdit] = useState<DbReq | null>(null);
   const rate = tier === 'basic' ? 0.13 : 0.08;
   const pct = Math.round(rate * 100);
+  // 월별 매출 추이: 결제 확인 금액을 방문 월별로 최근 12개월 (GET /tenant/analytics/revenue, 11/30). 미리보기는 예시값
+  const preview = previewMode();
+  const rev12 = useAnalytics<RevenueRes>(operating && !preview ? '/tenant/analytics/revenue?months=12' : null);
   const tierName = tier === 'basic' ? '기본' : '프리미엄';
 
   const load = useCallback(async () => {
@@ -82,9 +86,11 @@ export default function ReceiptTab({ mode }: TabProps) {
         </div>
       </section>
 
-      <Card title="월별 매출 추이" kind="example" wide>
-        <MonthlyRevenueChart rows={MONTHLY_REVENUE} rate={rate} monthlyFee={fee} />
-        <p className="mini">수수료 = 확인 완료 진료비 × {tierName} 요율 {pct}% · 예시 데이터 (월별 실제 값 연결은 다음 단계)</p>
+      <Card title="월별 매출 추이" kind={preview ? 'example' : 'live'} wide>
+        {preview ? <MonthlyRevenueChart rows={MONTHLY_REVENUE} rate={rate} monthlyFee={fee} />
+          : rev12.data ? <MonthlyRevenueChart rows={rev12.data.months} rate={rate} monthlyFee={fee} />
+          : <p className="mini">{rev12.failed ? '서버에서 불러오지 못했어요' : '불러오는 중…'}</p>}
+        <p className="mini">수수료 = 확인 완료 진료비 × {tierName} 요율 {pct}% · 방문 월 기준, 결제 확인된 진료비(부가세 제외){preview ? ' · 예시 데이터' : ''}</p>
       </Card>
 
       <Card title={`방문 완료·결제 확인 — ${rows?.length ?? 0}건`} kind="live" wide>

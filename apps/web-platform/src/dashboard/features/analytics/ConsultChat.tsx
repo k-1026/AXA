@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readStaffToken } from '../../../features/staff/staffSession';
 import {
   ACTIONS, ActionDialog, Expired, ST, call, errText, loadOpenRequests, reqId, reqTitle, reqWho, slotLabel,
-  type ActionMode, type DbReq, TR_RETRYING, retryTranslations } from './bookingShared';
+  type ActionMode, type DbReq, TR_KO_CONSULT, TR_RETRYING, isKoConsult, retryTranslations } from './bookingShared';
 import { WaitBadge, WaitLegend, clinicMinutes, useClinicClock, waitLevel } from './waitTime';
 
 type Msg = { from: 'patient' | 'staff'; main: string; sub: string | null; at: string };
@@ -31,12 +31,15 @@ const sub = (r: DbReq) =>
   + (r.visa_needed ? ' · 예약확인서 필요' : '');
 
 function messages(r: DbReq): Msg[] {
-  // 번역이 비었을 때: 동의가 있으면 실패한 것 → 서버가 다시 번역 중, 없으면 원문만 (11/27)
+  // 번역이 비었을 때: 한국어 상담이면 번역할 필요 없음(11/30), 동의가 있으면 실패한 것 → 서버가 다시 번역 중, 없으면 원문만 (11/27)
+  const ko = isKoConsult(r.lang);
   const missing = r.translation_allowed ? TR_RETRYING : '(번역 동의 없음 — 원문만)';
-  const tr = (t: string | null, orig: string | null) => t || (isKo(orig) ? null : missing);
+  const tr = (t: string | null, orig: string | null) => t || (ko || isKo(orig) ? null : missing);
+  const staffMissing = ko ? TR_KO_CONSULT
+    : r.translation_allowed ? `${TR_RETRYING} (지금은 환자에게 한국어 원문)` : '(번역 동의 없음 — 환자에게 한국어 원문)';
   const first: Msg[] = r.message_original ? [{ from: 'patient', main: r.message_original, sub: tr(r.message_translated, r.message_original), at: r.created_at }] : [];
   const rest: Msg[] = [
-    ...(r.replies ?? []).map((x) => ({ from: 'staff' as const, main: x.text_ko, sub: x.text_translated || (r.translation_allowed ? `${TR_RETRYING} (지금은 환자에게 한국어 원문)` : '(번역 동의 없음 — 환자에게 한국어 원문)'), at: x.sent_at })),
+    ...(r.replies ?? []).map((x) => ({ from: 'staff' as const, main: x.text_ko, sub: x.text_translated || staffMissing, at: x.sent_at })),
     ...(r.questions ?? []).map((x) => ({ from: 'patient' as const, main: x.text_original, sub: tr(x.text_translated, x.text_original), at: x.created_at })),
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   return [...first, ...rest];

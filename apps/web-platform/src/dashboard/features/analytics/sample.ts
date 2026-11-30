@@ -26,11 +26,13 @@ export const CHANNELS = [
   { name: '유치업체 A 링크', visits: 100, consults: 7, bookings: 4 },
 ];
 
+// 합계는 위 CHANNELS와 같게 (상담 86 · 예약 31). 일본어 추가 (11/30)
 export const LANGUAGES = [
-  { name: '중국어(번체)', consults: 31, bookings: 13 },
-  { name: '영어', consults: 22, bookings: 9 },
-  { name: '중국어(간체)', consults: 18, bookings: 6 },
-  { name: '베트남어', consults: 12, bookings: 1 },
+  { name: '중국어(번체)', consults: 28, bookings: 12 },
+  { name: '영어', consults: 20, bookings: 8 },
+  { name: '중국어(간체)', consults: 16, bookings: 5 },
+  { name: '베트남어', consults: 11, bookings: 1 },
+  { name: '일본어', consults: 8, bookings: 3 },
   { name: '한국어', consults: 3, bookings: 2 },
 ];
 

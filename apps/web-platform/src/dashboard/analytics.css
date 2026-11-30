@@ -404,7 +404,8 @@
 /* 유입 */
 .hd .preview { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
 .hd .preview > div:last-child { display: flex; flex-direction: column; gap: 4px; }
-.hd .preview-photo { aspect-ratio: 4 / 3; border-radius: 10px; background: var(--surface-muted); display: grid; place-items: center; font-size: .72rem; color: var(--text-muted); }
+.hd .preview-photo { aspect-ratio: 4 / 3; border-radius: 10px; background: var(--surface-muted); display: grid; place-items: center; font-size: .72rem; color: var(--text-muted); overflow: hidden; position: relative; }
+.hd .preview-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hd .preview-langs { display: flex; flex-wrap: wrap; gap: 4px; }
 .hd .preview-langs span { font-size: .7rem; padding: 1px 6px; border: 1px solid var(--border); border-radius: 99px; }
 .hd .links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -413,6 +414,14 @@
 .hd .links code { font-size: .75rem; background: var(--surface-muted); padding: 2px 6px; border-radius: 4px; word-break: break-all; }
 .hd .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .hd .chip-btn { border: 1px dashed var(--setup); color: var(--setup); background: var(--surface); border-radius: 99px; padding: 3px 10px; font-size: .8rem; cursor: pointer; }
+/* 홍보 링크 서버 저장 (11/30 B·C): 복사·끄기, 꺼진 링크는 흐리게, 직접 이름 붙여 만들기 */
+.hd .links li.is-off { opacity: .55; }
+.hd .links li small { font-weight: 400; color: var(--text-muted); }
+.hd .links .link-actions { display: inline-flex; gap: 4px; min-width: 0; font-weight: 400; }
+.hd .chip-btn:disabled { opacity: .5; cursor: default; }
+.hd .link-new { display: flex; gap: 6px; }
+.hd .link-new input { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: .82rem; }
+.hd .mini.is-bad { color: var(--bad); }
 .hd .qs, .hd .faq, .hd .fav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: .85rem; }
 .hd .qs li { display: flex; flex-wrap: wrap; gap: 2px 8px; }
 .hd .qs em { font-style: normal; color: var(--setup); flex-basis: 100%; font-size: .8rem; }
