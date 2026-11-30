@@ -7,6 +7,7 @@ import { HospitalSearch } from '../features/map/HospitalSearch';
 import { useHospitals } from '../features/hospital/useHospitals';
 import type { DepartmentKey, Hospital } from '../features/hospital/types';
 import { onMap } from '../features/hospital/filters';
+import { hasAftercare } from '../features/hospital/membership';
 
 // 메인 하단 광고 배너 (비의료 일반 광고주만 · 5초마다 두 칸씩 넘어감)
 const ADS: Ad[] = [
@@ -23,6 +24,8 @@ export function MainPage() {
   // 병원 이름 검색 결과. 있으면 그 병원만 지도에 표시하고 확대
   const [found, setFound] = useState<Hospital[] | null>(null);
   const [searchKey, setSearchKey] = useState(0);
+  // 사후관리 가능한 병원만 보기 (지도 위 작은 체크)
+  const [aftercareOnly, setAftercareOnly] = useState(false);
 
   const search = (result: Hospital[] | null) => {
     setFound(result);
@@ -44,9 +47,9 @@ export function MainPage() {
   const visible = useMemo(() => {
     if (state.status !== 'ready') return [];
     if (found) return found;
-    const items = mapItems;
+    const items = aftercareOnly ? mapItems.filter(hasAftercare) : mapItems;
     return dept ? items.filter((h) => h.depts.includes(dept)) : items;
-  }, [mapItems, dept, found]);
+  }, [mapItems, dept, found, aftercareOnly]);
 
   return (
     <div className="main-page">
@@ -56,6 +59,23 @@ export function MainPage() {
           {/* 개수는 제목 옆, 검색창은 오른쪽 끝 고정 (개수 글자 길이에 따라 검색창이 밀리지 않게) */}
           {state.status === 'ready' && (
             <span className="map-count">{t('map.count', { count: visible.length })}</span>
+          )}
+          {state.status === 'ready' && (
+            <label className="map-toggle" title={t('map.aftercareHint')}>
+              <input
+                id="map-aftercare-only"
+                type="checkbox"
+                checked={aftercareOnly}
+                onChange={(e) => {
+                  setAftercareOnly(e.target.checked);
+                  if (found) {
+                    setFound(null);
+                    setSearchKey((k) => k + 1);
+                  }
+                }}
+              />
+              <span>{t('map.aftercareOnly')}</span>
+            </label>
           )}
           {state.status === 'ready' && (
             <HospitalSearch key={searchKey} hospitals={mapItems} onSearch={search} />
