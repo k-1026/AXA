@@ -51,6 +51,11 @@ def _data(**kw) -> dict:
     return base
 
 
+def _future_slot(days: int = 10) -> datetime:
+    """지금부터 며칠 뒤 UTC 01:00 (한국 10:00) — 지난 제안 시간은 수락할 수 없어서 (11/30)"""
+    return (datetime.now(timezone.utc) + timedelta(days=days)).replace(hour=1, minute=0, second=0, microsecond=0)
+
+
 def _staff_headers(tenant: Tenant) -> dict:
     token = create_access_token(str(uuid.uuid4()), "staff", tenant_id=str(tenant.id))
     return {"Authorization": f"Bearer {token}"}
@@ -104,7 +109,7 @@ def test_staff_cannot_confirm_time_overlapping_patients_other_confirmed_booking(
 def test_full_flow_each_change_logs_one_event(db):
     p, t = _patient(db), _tenant(db)
     req = service.create_request(db, p.id, t.id, _data())
-    slot = datetime(2026, 11, 21, 1, 0, tzinfo=timezone.utc)
+    slot = _future_slot()  # 지난 제안 시간은 수락할 수 없음 (11/30)
     service.staff_act(db, t.id, "staff-1", req.id, "propose", slot)
     service.patient_accept(db, p.id, req.id)
     req = service.staff_act(db, t.id, "staff-1", req.id, "visited")
@@ -318,7 +323,7 @@ def test_hospital_cannot_confirm_its_own_proposal_patient_accepts(db):
     # 확정은 양쪽이 동의한 시간만: 환자가 고른 시간(pending)은 병원이 확정, 병원이 제안한 시간은 환자가 수락 (11/24 사용자 결정)
     p, t = _patient(db), _tenant(db)
     req = service.create_request(db, p.id, t.id, _data())
-    service.staff_act(db, t.id, "staff-1", req.id, "propose", datetime(2026, 11, 20, 1, 0, tzinfo=timezone.utc))
+    service.staff_act(db, t.id, "staff-1", req.id, "propose", _future_slot())
     with pytest.raises(Exception) as e:
         service.staff_act(db, t.id, "staff-1", req.id, "confirm")
     assert e.value.code == "booking.invalid_transition"

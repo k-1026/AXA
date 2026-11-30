@@ -16,6 +16,7 @@ from core.db import get_db
 from core.errors import AppError
 from modules.maintenance import service
 from modules.agent import translate
+from modules.booking import service as booking_service
 from modules.notification import reminders
 
 router = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=False)
@@ -38,8 +39,9 @@ def purge(db: Annotated[Session, Depends(get_db)]) -> dict[str, int]:
 
 @router.api_route("/reminders", methods=["GET", "POST"], dependencies=[Depends(require_cron_secret)])
 def send_reminders(db: Annotated[Session, Depends(get_db)]) -> dict[str, int]:
-    """확정 예약 방문 48·24·2시간 전 알림 → 보낸 수. 1시간마다 불러야 함 (.github/workflows/reminders.yml)."""
-    return {"reminders": reminders.send_due(db)}
+    """확정 예약 방문 48·24·2시간 전 알림 → 보낸 수. 1시간마다 불러야 함 (.github/workflows/reminders.yml).
+    같은 김에 희망 날짜(제안 시간)가 모두 지난 대기·제안 요청을 expired로 (11/30 코드 검증)."""
+    return {"reminders": reminders.send_due(db), "expired": booking_service.expire_due(db)}
 
 
 @router.api_route("/translations", methods=["GET", "POST"], dependencies=[Depends(require_cron_secret)])
