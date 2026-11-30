@@ -16,6 +16,9 @@ from modules.booking.models import BookingRequest
 from modules.notification.models import Notification, StaffNotification
 from modules.pageview.models import PageEvent
 from modules.patient.models import Patient
+from modules.promo.models import PromoLink
+from modules.question.models import BookingQuestion
+from modules.satisfaction.models import Satisfaction
 from modules.tenant.models import Tenant
 
 TODAY = date(2026, 11, 30)
@@ -62,6 +65,8 @@ def test_build_twice_same_counts_and_remove(seed, db):
     b = seed.build(db, TODAY, (9001, 9002))
     assert a == b
     assert a["paid"] > 0 and a["page_events"] > 0 and a["threads"] > 0 and a["replies"] > 0
+    # 11/30 B·C 묶음: 홍보 링크·상세 버튼·관심 진료항목·방문 전 질문·만족도
+    assert all(a[k] > 0 for k in ("promo_links", "clicks", "interests", "questions", "satisfaction")), a
     assert a["requests"] == db.scalar(select(func.count()).select_from(BookingRequest))
     assert seed.remove(db) > 0
     assert db.scalar(select(func.count()).select_from(Patient).where(Patient.email.like("dash-demo-%"))) == 0
@@ -75,6 +80,7 @@ def test_build_only_demo_hospitals_and_leaves_others(seed, db):
     seed.build(db, TODAY, (9001, 1234))
     assert db.scalar(select(func.count()).select_from(BookingRequest).where(BookingRequest.tenant_id == real.id)) == 1
     assert db.scalar(select(func.count()).select_from(PageEvent).where(PageEvent.hospital_id == 1234)) == 0
+    assert db.scalar(select(func.count()).select_from(PromoLink).where(PromoLink.tenant_id == real.id)) == 0
     seed.remove(db)
     assert db.scalar(select(func.count()).select_from(BookingRequest).where(BookingRequest.tenant_id == real.id)) == 1
 
@@ -109,3 +115,36 @@ def test_open_requests_at_most_2_on_any_run_day(seed, db, run_day):
         open_n = db.scalar(select(func.count()).select_from(BookingRequest).where(
             BookingRequest.hospital_id == hid, BookingRequest.status.in_(("pending", "proposed"))))
         assert open_n <= 2, (run_day, hid, open_n)
+
+
+def test_remove_cleans_new_tables_but_keeps_staff_links(seed, db):
+    # 시연 중 직원이 직접 만든 홍보 링크는 남기고, 스크립트가 넣은 것만 지움
+    _demo(db)
+    t = db.scalar(select(Tenant).where(Tenant.hospital_id == 9001))
+    db.add(PromoLink(tenant_id=t.id, name="직원이 만든 링크", code="staff001"))
+    db.commit()
+    seed.build(db, TODAY, (9001, 9002))
+    seed.remove(db)
+    for model in (Satisfaction, BookingQuestion):
+        assert db.scalar(select(func.count()).select_from(model)) == 0, model
+    assert db.scalar(select(func.count()).select_from(PageEvent).where(PageEvent.type != "view")) == 0
+    assert [x.code for x in db.scalars(select(PromoLink))] == ["staff001"]
+
+
+def test_new_records_use_known_codes(seed, db):
+    from modules.hospital.treatments import ALL_TREATMENTS
+    from modules.pageview.models import CLICK_TARGETS
+    from modules.satisfaction.models import SAT_TAGS
+
+    _demo(db)
+    seed.build(db, TODAY, (9001,))
+    ev = list(db.scalars(select(PageEvent).where(PageEvent.type != "view")))
+    assert all(e.target in CLICK_TARGETS for e in ev if e.type == "click")
+    assert all(e.target in ALL_TREATMENTS for e in ev if e.type == "interest")
+    sats = list(db.scalars(select(Satisfaction)))
+    assert all(1 <= x.score <= 5 and set(x.tags) <= set(SAT_TAGS) for x in sats)
+    rated = {r.status for r in db.scalars(select(BookingRequest).where(BookingRequest.id.in_([x.request_id for x in sats])))}
+    assert rated <= {"visited", "paid"}
+    now = datetime(2026, 11, 30, 8, tzinfo=timezone.utc)  # 17시 KST
+    assert all(x.created_at.replace(tzinfo=timezone.utc) <= now for x in sats)
+    assert all(q.created_at.replace(tzinfo=timezone.utc) <= now for q in db.scalars(select(BookingQuestion)))
