@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useParams } from 'react-router-dom';
 import { ChatSidebar } from '../features/chatbot/ChatSidebar';
 import { ChatMessages } from '../features/chatbot/ChatMessages';
 import { ChatComposer } from '../features/chatbot/ChatComposer';
@@ -12,9 +13,11 @@ import type { Conversation } from '../features/chatbot/types';
 
 // 챗봇 화면. 사이트 헤더·메뉴는 공통 레이아웃 그대로 두고, 대화 기록은 이 영역 안에 따로 둔다
 // 모바일 대화 기록 서랍도 이 영역 안에서만 열려 사이트 메뉴를 가리지 않는다. 광고 없음 (docs/compliance.md)
+// 주소: /chatbot = 새 채팅, /chatbot/{대화 id} = 저장된 대화 (11/30 — useConversations)
 export function ChatbotPage() {
   const { t } = useTranslation();
-  const chat = useConversations();
+  const { id } = useParams();
+  const chat = useConversations(id);
   const [drawer, setDrawer] = useState(false);
   const [deleting, setDeleting] = useState<Conversation | null>(null);
   useVisualViewport();
@@ -72,7 +75,7 @@ export function ChatbotPage() {
             <h1 id="chat-title">{t('chat.title')}</h1>
             <p>{t('chat.subtitle')}</p>
           </div>
-          {active && (
+          {active && !chat.isDraft && (
             <>
               <span className="chat-date-chip">{dotDate(active.createdAt)}</span>
               <MoreMenu
@@ -115,11 +118,23 @@ export function ChatbotPage() {
           <ChatMessages conversation={active} onChip={(c) => chat.choose(c.label, c.action)} onRetry={() => chat.retryLoad(active.id)} />
         )}
 
-        <ChatComposer
-          busy={chat.busy}
-          onSend={chat.send}
-          onTopic={(topic) => chat.choose(t(`chat.topic.${topic}`), { kind: 'topic', topic })}
-        />
+        {/* 지워졌거나 남의 대화 주소 → 안내 + 새 채팅 */}
+        {chat.notFound && (
+          <div className="chat-delete-confirm" role="alert">
+            <p>{t('chat.api.notFound')}</p>
+            <button type="button" onClick={chat.startNew}>
+              {t('chat.new')}
+            </button>
+          </div>
+        )}
+
+        {!chat.notFound && (
+          <ChatComposer
+            busy={chat.busy}
+            onSend={chat.send}
+            onTopic={(topic) => chat.choose(t(`chat.topic.${topic}`), { kind: 'topic', topic })}
+          />
+        )}
       </section>
     </div>
   );
