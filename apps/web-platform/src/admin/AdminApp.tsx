@@ -48,10 +48,10 @@ const md = (iso: string) => {
   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 const diff = (a: number, b: number) => (a - b > 0 ? `▲ 어제보다 +${a - b}` : a - b < 0 ? `▼ 어제보다 ${a - b}` : '어제와 같음');
+// 날짜 글자 그대로 1년 더함 (Date·toISOString은 시간대 때문에 하루 밀림). 2/29 → 2/28
 const plusYear = (iso: string) => {
-  const d = new Date(`${iso}T00:00:00`);
-  d.setFullYear(d.getFullYear() + 1);
-  return d.toISOString().slice(0, 10);
+  const [y, m, d] = iso.split('-');
+  return `${Number(y) + 1}-${m}-${m === '02' && d === '29' ? '28' : d}`;
 };
 
 export default function AdminApp() {
@@ -316,6 +316,13 @@ function ManageDetail({ row, month, call, reload }: { row: TenantRow; month: str
   const [memo, setMemo] = useState('');
   const [showItems, setShowItems] = useState(false);
   const [busy, setBusy] = useState(false);
+  // 저장 뒤 목록을 다시 불러오면 입력칸도 서버 값으로 (예: 프리미엄으로 바꾸면 서버가 정한 시작·만료일)
+  useEffect(() => {
+    setPlan(row.plan);
+    setStart(row.premium_start ?? '');
+    setEnd(row.premium_end ?? '');
+    setPaid(row.premium_paid);
+  }, [row.plan, row.premium_start, row.premium_end, row.premium_paid]);
 
   const loadSide = useCallback(() => {
     call<Detail>(`/admin/tenants/${row.id}/settlement${month ? `?month=${month}` : ''}`).then(setDetail).catch(() => {});

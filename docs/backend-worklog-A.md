@@ -25,7 +25,7 @@
   - `modules/admin`: `/admin/summary`·`/admin/tenants`(그 달 정산: 결제 확인 진료비 × 13%/8%, 회원비, 종별 상한, 확인할 것 표시)·approve·reject·PATCH·settlement·logs·memo
   - `POST /site-visits` (오늘 접속자, page_events와 같은 규칙)
 - 바뀐 계약: contracts 3절 토큰에 관리자 역할 · tenant 상태(새 가입은 pending) → 8절 변경 이력
-- 테스트: 백엔드 전체 370개 통과 (새 `test_admin.py` 15개, `test_auth_staff`·`test_security` 새 규칙으로 고침)
+- 테스트: 백엔드 전체 370개 통과 (새 `test_admin.py` 14개, `test_auth_staff`·`test_security` 새 규칙으로 고침)
 - 다음 할 일: Supabase에 0020 적용(A) · 운영 `.env`에 관리자 계정
 - B에게 요청: `tenant` 모델·`/tenant/me` 응답에 칸 추가함(관리자 페이지 요청) — 확인 부탁. 승인 전 병원은 `requests_enabled=False`라 기존 요청 차단 규칙 그대로 씀
 - 막힌 것·질문: 수수료는 계산·표시만(결제·청구 X). 등급을 바꾸면 그 달 수수료는 바뀐 요율로 다시 계산됨 (결제 시점 등급은 저장 안 함)

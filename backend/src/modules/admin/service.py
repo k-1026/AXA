@@ -29,6 +29,7 @@ from modules.tenant.models import StaffUser, Tenant
 KST = ZoneInfo("Asia/Seoul")
 FEE_RATE = {"basic": 0.13, "premium": 0.08}  # 요금안 v4 (가정값, docs/subscription-plans.md)
 PREMIUM_MONTHLY = 150_000  # 연 180만 원 ÷ 12
+PLAN_KO = {"basic": "기본", "premium": "프리미엄"}
 REJECT_REASONS = ("no_registration", "not_in_registry", "info_mismatch", "other")
 EXPIRING_DAYS = 14  # 프리미엄 만료 이만큼 남으면 '확인할 것'
 
@@ -153,7 +154,7 @@ def _flags(t: Tenant, s: dict | None, today: date) -> list[str]:
 
 def list_tenants(db: Session, status: str | None = None, month: str | None = None) -> dict:
     first, last = month_range(month)
-    q = select(Tenant, Hospital).join(Hospital, Hospital.id == Tenant.hospital_id).order_by(Tenant.created_at.desc())
+    q = select(Tenant, Hospital).outerjoin(Hospital, Hospital.id == Tenant.hospital_id).order_by(Tenant.created_at.desc())
     if status:
         q = q.where(Tenant.status.in_(status.split(",")))
     rows = db.execute(q).all()
@@ -167,10 +168,11 @@ def list_tenants(db: Session, status: str | None = None, month: str | None = Non
     today = today_kst()
     items = []
     for t, h in rows:
-        s = _settle(t, h.type_name_ko, amounts.get(t.id, []), first, last) if t.status in ("approved", "suspended") else None
+        htype = h.type_name_ko if h else None
+        s = _settle(t, htype, amounts.get(t.id, []), first, last) if t.status in ("approved", "suspended") else None
         items.append(dict(
-            id=t.id, hospital_id=h.id, name=t.display_name, district=h.sggu, type_name=h.type_name_ko,
-            registration_no=t.registration_no, in_registry=h.is_registered_facility, is_demo=h.is_demo,
+            id=t.id, hospital_id=t.hospital_id, name=t.display_name, district=h.sggu if h else None, type_name=htype,
+            registration_no=t.registration_no, in_registry=bool(h and h.is_registered_facility), is_demo=bool(h and h.is_demo),
             owner_email=_mask(owners.get(t.id)), status=t.status, reject_reason=t.reject_reason,
             requests_enabled=t.requests_enabled, plan=t.plan, requested_plan=t.requested_plan,
             premium_start=t.premium_start, premium_end=t.premium_end, premium_paid=t.premium_paid,
@@ -233,7 +235,7 @@ def approve(db: Session, tenant_id: uuid.UUID, plan: str | None = None) -> Tenan
         t.premium_start = today_kst()
         t.premium_end = _premium_year(t.premium_start)
         t.premium_paid = False
-    _log(db, t.id, "approve", f"등급 {t.plan}")
+    _log(db, t.id, "approve", f"등급 {PLAN_KO[t.plan]}")
     db.commit()
     return t
 
@@ -256,7 +258,7 @@ def update(db: Session, tenant_id: uuid.UUID, changes: dict) -> Tenant:
     done = []
     if changes.get("plan") and changes["plan"] != t.plan:
         t.plan = changes["plan"]
-        done.append(f"등급 {t.plan}")
+        done.append(f"등급 {PLAN_KO[t.plan]}")
         if t.plan == "premium" and "premium_start" not in changes:
             t.premium_start = today_kst()
             t.premium_end = _premium_year(t.premium_start)
@@ -264,7 +266,7 @@ def update(db: Session, tenant_id: uuid.UUID, changes: dict) -> Tenant:
     for key in ("premium_start", "premium_end"):
         if key in changes and changes[key] != getattr(t, key):
             setattr(t, key, changes[key])
-            done.append(f"{key} {changes[key]}")
+            done.append(f"{'프리미엄 시작일' if key == 'premium_start' else '프리미엄 만료일'} {changes[key]}")
     if t.premium_start and t.premium_end and t.premium_end < t.premium_start:
         db.rollback()
         raise _bad("프리미엄 만료일이 시작일보다 빠릅니다", field="premium_end")
