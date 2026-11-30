@@ -38,6 +38,9 @@ TRANSITIONS: dict[tuple[str, str], str] = {
     ("proposed", "patient_accept"): "confirmed",
     ("pending", "patient_cancel"): "cancelled",
     ("proposed", "patient_cancel"): "cancelled",  # 제안 거절 = 취소 (B 결정 2026-11-17)
+    # 시스템: 희망 날짜(제안 시간)가 모두 지남 (계약 2절, 11/30 코드 검증 — 그런 코드가 없었음)
+    ("pending", "expire"): "expired",
+    ("proposed", "expire"): "expired",
 }
 STAFF_ACTIONS = ("confirm", "reject", "propose", "visited", "no_show", "paid")
 
@@ -109,6 +112,23 @@ def _utc(d: datetime) -> datetime:
     return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
 
 
+def _is_past(r: BookingRequest, now: datetime) -> bool:
+    """잡고 있는 시간(희망 시간·제안 시간)이 모두 지났는지. 시간이 없으면 지나지 않은 것으로 봄."""
+    held = _held_slots(r)
+    return bool(held) and max(held) <= _utc(now)
+
+
+def expire_due(db: Session, now: datetime | None = None) -> int:
+    """희망 날짜(제안 시간)가 모두 지난 대기·제안 요청을 expired로 (시스템, 환자에게 알림). 바꾼 수.
+    매시간 /maintenance/reminders에서 부름 (.github/workflows/reminders.yml)."""
+    now = now or utcnow()
+    due = [r for r in db.scalars(select(BookingRequest).where(BookingRequest.status.in_(("pending", "proposed")))).all()
+           if _is_past(r, now)]
+    for r in due:
+        _move(db, r, "expire", "system", None)
+    return len(due)
+
+
 def _held_slots(r: BookingRequest) -> list[datetime]:
     """그 예약이 잡고 있는 시간 (UTC). 시간 제안·확정이면 그 시간, 확인 대기면 희망 시간 전부."""
     if r.status in ("proposed", "confirmed") and r.confirmed_slot is not None:
@@ -164,8 +184,11 @@ def create_request(
     if tenant is None or not tenant.requests_enabled:
         raise _not_found()
     # 처리 전 요청 수 제한 (예전 '같은 병원 처리 전 1건'은 풀음, e9f282c). 행을 다 가져오지 않고 DB에서 셈 (11/30)
-    open_count = db.scalar(select(func.count()).select_from(BookingRequest).where(
-        BookingRequest.patient_id == patient_id, BookingRequest.status.in_(("pending", "proposed")))) or 0
+    # 희망 날짜가 모두 지난 요청은 세지 않음 (매시간 expired로 바뀌기 전에도, 11/30 코드 검증)
+    open_rows = db.scalars(select(BookingRequest).where(
+        BookingRequest.patient_id == patient_id, BookingRequest.status.in_(("pending", "proposed")))).all()
+    now = utcnow()
+    open_count = sum(1 for r in open_rows if not _is_past(r, now))
     if open_count >= MAX_OPEN:
         raise AppError(409, "booking.too_many", f"처리 전 요청은 {MAX_OPEN}건까지 보낼 수 있습니다", {"max": MAX_OPEN})
     slots = [datetime.fromisoformat(str(s).replace("Z", "+00:00")) for s in data.get("preferred_slots") or []]
@@ -203,6 +226,9 @@ def get_for_patient(db: Session, patient_id: uuid.UUID, request_id: uuid.UUID) -
 
 def patient_accept(db: Session, patient_id: uuid.UUID, request_id: uuid.UUID) -> BookingRequest:
     req = get_for_patient(db, patient_id, request_id)
+    if req.status == "proposed" and _is_past(req, utcnow()):  # 지난 제안 시간으로 확정되지 않게 (11/30 코드 검증)
+        raise AppError(409, "booking.invalid_transition", "제안한 시간이 이미 지났습니다",
+                       {"from": req.status, "action": "patient_accept", "reason": "past"})
     if req.status == "proposed" and req.confirmed_slot is not None:
         # 병원이 제안한 시간이 이미 확정된 다른 예약과 겹치면 수락 불가 (확인 대기 요청끼리는 막지 않음)
         _check_patient_slots(db, patient_id, req.tenant_id, [req.confirmed_slot], exclude=req.id, statuses=("confirmed",))
@@ -271,6 +297,10 @@ def staff_act(
         req.paid_amount, req.paid_method = amount, method
     if action == "propose" and slot is not None:
         _check_open(db, req.hospital_id, slot)
+    if action == "confirm" and slot is not None and req.status == "pending" and _utc(slot) not in _held_slots(req):
+        # 확정은 환자가 고른 희망 시간 중 하나만 (다른 시간은 "다른 시간 제안"으로, 11/30 검증 — 전에는 아무 시각·지난 시각도 확정됨)
+        raise AppError(422, "validation", "확정은 환자가 고른 희망 시간 중에서만 할 수 있습니다",
+                       {"errors": [{"loc": ["slot"], "type": "not_preferred"}]})
     if action in ("confirm", "propose") and req.patient_id is not None:
         # 병원이 정하려는 시간이 그 환자의 다른 확정 예약과 1시간 이내면 다른 시간을 고르게 함
         when = slot or req.confirmed_slot or next(iter(_held_slots(req)), None)

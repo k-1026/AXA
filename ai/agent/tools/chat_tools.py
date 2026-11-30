@@ -319,6 +319,18 @@ def retrieve_docs(args: JSON, ctx: ToolContext) -> JSON:
 
 def check_availability(args: JSON, ctx: ToolContext) -> JSON:
     h = _booking_hospital(ctx, args["hospital_id"])
+    # 시간 후보는 메디대구로 요청을 보낼 수 있을 때만 (prepare_booking_request와 같은 조건, 11/30 코드 검증 —
+    # 전에는 실제 병원·국내 거주자에게도 진료시간으로 "상담 가능 시간"을 만들었음. 예약은 가상 입점 병원만, 결정 31)
+    if ctx.residency == "resident":
+        return {"status": "not_available",
+                "reason": "Consultation requests through MediDaegu are for short-term visitors. Please contact the hospital directly.",
+                "hospital_tel": daegu_tel(h["tel"])}
+    if not h.get("accepts_requests", True):
+        return {"status": "not_available",
+                "reason": "This hospital is not a MediDaegu partner hospital, so we can't offer consultation times here. "
+                          "Don't make up times. Use recommend_hospitals to suggest MediDaegu partner hospitals (demo), "
+                          "or share the hospital's phone.",
+                "hospital_tel": daegu_tel(h["tel"])}
     start = _parse_date(args["date_from"], "date_from")
     end = _parse_date(args.get("date_to") or args["date_from"], "date_to")
     if end < start:

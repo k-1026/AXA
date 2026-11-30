@@ -98,3 +98,16 @@ def test_satisfaction_hidden_under_3(client, db):
     d = _get(client, t, f"aftercare?{NOV}")
     assert d["satisfaction"] == {"avg": None, "n": 2, "good": [], "bad": []}  # 2명뿐이면 누가 뭘 골랐는지 짐작되지 않게 칩도 숨김
     assert "satisfaction" in d["suppressed"]
+
+
+def test_satisfaction_is_whole_months_so_day_ranges_cannot_isolate_one_patient(client, db):
+    """11/30 코드 검증: 11/1~4(3건)와 11/1~5(4건)를 비교하면 11/5에 낸 1명의 별점·칩이 그대로 나왔음.
+    만족도는 기간이 걸친 달 전체로 묶어서, 하루 단위로 범위를 바꿔도 같은 값."""
+    t, p = _tenant(db), _patient(db)
+    for i, (score, tags) in enumerate(((5, ["kind"]), (5, ["kind"]), (4, ["explain"]), (2, ["wait", "price"]))):
+        _rate(db, _req(db, t, p, kst(2026, 11, 1, 10 + i), status="visited"), score, tags, kst(2026, 11, 1 + i if i < 3 else 5, 10))
+    db.commit()
+    a = _get(client, t, "aftercare?from=2026-11-01&to=2026-11-04")["satisfaction"]
+    b = _get(client, t, "aftercare?from=2026-11-01&to=2026-11-05")["satisfaction"]
+    one_day = _get(client, t, "aftercare?from=2026-11-05&to=2026-11-05")["satisfaction"]
+    assert a == b == one_day and a["n"] == 4
