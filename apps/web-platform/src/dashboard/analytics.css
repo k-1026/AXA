@@ -400,7 +400,8 @@
 /* 유입 */
 .hd .preview { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
 .hd .preview > div:last-child { display: flex; flex-direction: column; gap: 4px; }
-.hd .preview-photo { aspect-ratio: 4 / 3; border-radius: 10px; background: var(--surface-muted); display: grid; place-items: center; font-size: .72rem; color: var(--text-muted); }
+.hd .preview-photo { aspect-ratio: 4 / 3; border-radius: 10px; background: var(--surface-muted); display: grid; place-items: center; font-size: .72rem; color: var(--text-muted); overflow: hidden; position: relative; }
+.hd .preview-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hd .preview-langs { display: flex; flex-wrap: wrap; gap: 4px; }
 .hd .preview-langs span { font-size: .7rem; padding: 1px 6px; border: 1px solid var(--border); border-radius: 99px; }
 .hd .links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

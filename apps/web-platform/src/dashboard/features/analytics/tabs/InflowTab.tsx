@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { TabProps } from './props';
 import { BarList, Card, Locked, fmt, masked } from '../ui';
 import { BUTTONS, CHANNELS, LANGUAGES, PRE_VISIT_QUESTIONS, SAMPLE_DISTRICT, TREATMENTS } from '../sample';
 import { DEPT_LABEL } from '../types';
 import { LANG, TRT } from '../bookingShared';
 import { monthRange, previewMode, useAnalytics, type InflowRes } from '../analyticsApi';
+import { loadHospitalProfile, type HospitalProfile } from '../hospitalProfile';
+import { readStaffToken } from '../../../../features/staff/staffSession';
+import { LANGUAGES as SITE_LANGUAGES } from '../../../../i18n';
 
 const CHANNEL_PRESETS = ['인스타그램', '블로그', '유치업체', '샤오홍슈', '카카오톡 채널'];
 
@@ -18,21 +21,31 @@ export default function InflowTab({ data, mode, dept }: TabProps) {
   const preview = previewMode();
   const inflow = useAnalytics<InflowRes>(operating && !preview ? `/tenant/analytics/inflow?${monthRange()}` : null);
   const waiting = <p className="mini">{inflow.failed ? '서버에서 불러오지 못했어요' : '불러오는 중…'}</p>;
+  // 우리 병원 페이지 미리보기: 로그인한 병원의 이름·구·대표사진 (11/30 — 전에는 로그인해도 "예시 ○○의원 · 수성구"). 미리보기 모드는 예시 그대로
+  const [profile, setProfile] = useState<HospitalProfile | null>(null);
+  useEffect(() => {
+    if (preview) return;
+    let alive = true;
+    loadHospitalProfile(readStaffToken()).then((p) => { if (alive) setProfile(p); });
+    return () => { alive = false; };
+  }, [preview]);
+  const photo = profile?.hospital?.photo;
+  const district = profile ? profile.district : SAMPLE_DISTRICT;
 
   return (
     <div className="grid">
       <Card title="환자에게 보이는 우리 병원 페이지" kind="setup">
         <div className="preview">
-          <div className="preview-photo">대표사진 없음</div>
+          <div className="preview-photo">{photo ? <img src={photo} alt="" /> : '대표사진 없음'}</div>
           <div>
-            <b>예시 {deptName}의원</b>
-            <span className="mini">대구 {SAMPLE_DISTRICT} · {deptName}</span>
+            <b>{profile ? profile.name : `예시 ${deptName}의원`}</b>
+            <span className="mini">대구{district ? ` ${district}` : ''} · {deptName}</span>
             <div className="preview-langs">
-              {['한국어', 'English', '简体中文', '繁體中文', 'Tiếng Việt'].map((l) => <span key={l}>{l}</span>)}
+              {SITE_LANGUAGES.map((l) => <span key={l.code}>{l.label}</span>)}
             </div>
           </div>
         </div>
-        <p className="note">5개 언어로 같은 형식이 보여요. 병원 소개·가격 안내를 채우면 여기에 반영돼요</p>
+        <p className="note">{SITE_LANGUAGES.length}개 언어로 같은 형식이 보여요. 병원 소개·가격 안내를 채우면 여기에 반영돼요</p>
       </Card>
 
       <Card title="채널별 홍보 링크" kind="setup">
