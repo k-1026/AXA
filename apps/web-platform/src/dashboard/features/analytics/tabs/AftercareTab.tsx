@@ -7,6 +7,7 @@ import AftercareStatusTiles, { type AcFilter, type AcThread } from '../Aftercare
 import AftercarePatientList, { acTid } from '../AftercarePatientList';
 import AftercareChat from '../AftercareChat';
 import { useStaffExpired } from '../useStaffExpired';
+import { useAutoRefresh } from '../autoRefresh';
 
 const GUIDE_TEMPLATE = [
   '귀국 후 주의사항 (병원이 작성)',
@@ -26,6 +27,7 @@ export default function AftercareTab({ mode }: TabProps) {
   const [checked, setChecked] = useState<boolean[]>(GUIDE_TEMPLATE.map((_, i) => i > 2));
   const onExpired = useStaffExpired();
   const [rev, setRev] = useState(0); // 채팅에서 답장·상태를 바꾸면 처리 현황도 다시 불러옴
+  const live = rev + useAutoRefresh(); // + 30초마다·탭으로 돌아올 때·새 글 실시간 알림 (11/30 검증, 예약 탭과 같게)
   // 처리 현황 타일을 누르면 열리는 환자 목록 (처리 현황과 반복 키워드 사이)
   const [filter, setFilter] = useState<AcFilter | null>(null);
   const [threads, setThreads] = useState<{ list: AcThread[] | null; sample: boolean }>({ list: null, sample: false });
@@ -63,7 +65,7 @@ export default function AftercareTab({ mode }: TabProps) {
 
       {operating ? (
         <>
-          <AftercareStatusTiles key={rev} onExpired={onExpired} filter={filter} onFilter={(f) => { setFilter(f); setOpenMsg(''); }} onList={onList} />
+          <AftercareStatusTiles rev={live} onExpired={onExpired} filter={filter} onFilter={(f) => { setFilter(f); setOpenMsg(''); }} onList={onList} />
           {filter && (
             <AftercarePatientList filter={filter} list={threads.list} sample={threads.sample} onClose={() => setFilter(null)} onOpen={openChat} />
           )}
@@ -88,7 +90,7 @@ export default function AftercareTab({ mode }: TabProps) {
               {!preview && ' · 지난 기간 = 이번 달 1일 앞 같은 일수'}
             </p>
           </Card>
-          <AftercareChat rev={rev} onExpired={onExpired} onChanged={() => setRev((n) => n + 1)} />
+          <AftercareChat rev={live} onExpired={onExpired} onChanged={() => setRev((n) => n + 1)} />
           </div>
         </>
       ) : (

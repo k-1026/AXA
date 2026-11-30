@@ -4,8 +4,9 @@ import { ApiError } from '../../components/api';
 import { useAuth } from '../../components/auth';
 import { uid } from '../../lib/common';
 import { useConsultThreads } from '../consult/useConsultThreads';
+import { useNotifications } from '../notifications/NotificationsProvider';
 import { SAMPLE_AFTERCARE } from './sampleAftercare';
-import { displayStatus } from '../consult/types';
+import { displayStatus, isVisitDone } from '../consult/types';
 import { getAftercare, listAftercare, PHOTO_ONLY, sendAftercare, toLocalMessage, uploadAftercare, type ServerThread } from './aftercareApi';
 import type { AftercareMessage, Attachment } from './types';
 
@@ -51,6 +52,10 @@ export function useAftercare() {
   const [error, setError] = useState<AftercareError>(null);
   const accountRef = useRef(account);
   accountRef.current = account;
+  // 의료진 답장 알림이 오면 대화를 다시 불러옴 (상담 화면의 serverSignal과 같은 방식, 11/30 검증 —
+  // 전엔 이 화면을 열어 둔 채면 알림만 읽음 처리되고 새 답장은 다른 화면에 갔다 와야 보였음)
+  const { notices } = useNotifications();
+  const serverSignal = notices.filter((n) => n.kind === 'aftercare').map((n) => `${n.key}:${n.count}`).join('|');
 
   useEffect(() => {
     setStore(load(account, mode));
@@ -68,7 +73,7 @@ export function useAftercare() {
 
   // 실제 회원: 방문 완료 예약의 서버 대화를 불러옴 (요청서 id = booking.serverId)
   const visitedIds = consult.bookings
-    .filter((b) => displayStatus(b.booking) === 'visited' && b.booking.serverId)
+    .filter((b) => isVisitDone(displayStatus(b.booking)) && b.booking.serverId)
     .map((b) => `${b.message.id}:${b.booking.serverId}`)
     .join(',');
   useEffect(() => {
@@ -94,13 +99,13 @@ export function useAftercare() {
     return () => {
       alive = false;
     };
-  }, [mode, token, account, visitedIds, update]);
+  }, [mode, token, account, visitedIds, update, serverSignal]);
 
   // 방문일이 최근인 순
   const visits = useMemo(
     () =>
       consult.bookings
-        .filter((b) => displayStatus(b.booking) === 'visited') // 병원이 방문 완료 표시한 예약 (데모 계정은 확정 + 방문 일시 지남, consult/types.ts)
+        .filter((b) => isVisitDone(displayStatus(b.booking))) // 병원이 방문 완료(또는 결제 확인) 표시한 예약 (데모 계정은 확정 + 방문 일시 지남, consult/types.ts)
         .map((b) => ({ id: b.message.id, thread: b.thread, booking: b.booking, ...(store[b.message.id] ?? { messages: [], unread: 0 }) }))
         .sort((a, b) => `${b.booking.date}T${b.booking.time}`.localeCompare(`${a.booking.date}T${a.booking.time}`)),
     [consult.bookings, store],

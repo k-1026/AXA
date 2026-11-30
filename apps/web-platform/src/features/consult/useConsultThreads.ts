@@ -6,7 +6,9 @@ import { useHospitals } from '../hospital/useHospitals';
 import { hospitalNames } from '../hospital/name';
 import { acceptMine, askQuestion, cancelMine, createBooking, listMine, toLocal, ykihoOf, type BookingExtra } from './bookingApi';
 import { useNotifications } from '../notifications/NotificationsProvider';
+import { readSetting, writeSetting } from '../../components/storage';
 import { checkBookingRules } from './bookingRules';
+import { ChangeFailedError } from './bookingErrors';
 import { SAMPLE_THREADS } from './sampleThreads';
 import type { BookingRequest, ConsultThread } from './types';
 
@@ -38,6 +40,15 @@ type NewThread = Omit<ConsultThread, 'messages' | 'unread'>;
 const replyId = (requestId: string, sentAt: string) => `reply-${requestId}-${sentAt}`;
 const questionId = (requestId: string, at: string) => `question-${requestId}-${at}`;
 
+// 상담마다 마지막으로 읽은 시각 (계정별, 이 브라우저). 메모리는 새로고침하면 비어서 예전 답장까지 다시 '안 읽음'으로 셌음 (11/30 검증)
+const readKey = (account: AccountKey) => `consultRead@${account}`;
+function readMarks(account: AccountKey): Record<string, string> {
+  try { return JSON.parse(readSetting(readKey(account)) ?? '{}') as Record<string, string>; } catch { return {}; }
+}
+function markRead(account: AccountKey, hospitalId: string) {
+  writeSetting(readKey(account), JSON.stringify({ ...readMarks(account), [hospitalId]: new Date().toISOString() }));
+}
+
 export function useConsultThreads() {
   const { user, account, token } = useAuth();
   const mode: Mode = user?.demo ? 'demo' : 'member';
@@ -65,6 +76,7 @@ export function useConsultThreads() {
       const rows = await Promise.all(mine.map(async (s) => ({ s, ykiho: await ykihoOf(s.hospital_id) })));
       if (!alive || accountRef.current !== key) return;
       const byId = new Map(hospitals.data.items.map((h) => [h.id, h]));
+      const marks = readMarks(key);
       setList((prev) => {
         let next = prev;
         for (const { s, ykiho } of rows) {
@@ -79,7 +91,7 @@ export function useConsultThreads() {
             const has = t.messages.some((m) => m.booking?.serverId === s.id);
             let messages = has
               ? t.messages.map((m) => (m.booking?.serverId === s.id ? { ...m, booking: { ...m.booking, ...local } } : m))
-              : [...t.messages, { id: uid(), from: 'user' as const, at: s.created_at, booking: local }];
+              : [...t.messages, { id: `booking-${s.id}`, from: 'user' as const, at: s.created_at, booking: local }]; // 새로고침해도 같은 id (11/30 검증)
             // 병원 답장 (서버 저장). 아직 없던 것만 붙이고 안 읽은 수에 더함. 번역 전이면 한국어 원문
             const fresh = (s.replies ?? []).filter((r) => !messages.some((m) => m.id === replyId(s.id, r.sent_at)));
             // 방문 전 내가 보낸 질문 (챗봇 카드·상담 화면, 결정 32). 내 글은 원문 그대로, 안 읽은 수에는 넣지 않음
@@ -89,7 +101,8 @@ export function useConsultThreads() {
               ...fresh.map((r) => ({ id: replyId(s.id, r.sent_at), from: 'staff' as const, at: r.sent_at, text: r.text_translated || r.text_ko })),
               ...asked.map((q) => ({ id: questionId(s.id, q.created_at), from: 'user' as const, at: q.created_at, text: q.text_original })),
             ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-            return { ...t, messages, unread: t.unread + fresh.length };
+            const readAt = Date.parse(marks[ykiho] ?? '') || 0; // 읽은 뒤에 온 답장만 안 읽음으로
+            return { ...t, messages, unread: t.unread + fresh.filter((r) => Date.parse(r.sent_at) > readAt).length };
           });
         }
         save(key, next);
@@ -123,6 +136,7 @@ export function useConsultThreads() {
   // 상담을 열면 병원 답변을 읽은 것으로 처리
   const select = (id: string) => {
     setActiveId(id);
+    markRead(account, id);
     update((prev) => prev.map((t) => (t.hospitalId === id && t.unread ? { ...t, unread: 0 } : t)));
   };
 
@@ -157,7 +171,17 @@ export function useConsultThreads() {
     const old = bookingOf(id, messageId);
     if (mode === 'member' && token && thread) {
       if (old?.serverId) await cancelMine(token, old.serverId);
-      const next = await toServer(thread, b, extra, messageId);
+      let next: BookingRequest;
+      try {
+        // 바꿀 때도 그 요청서의 진료과·관심 진료항목 그대로 (변경 폼에는 진료항목 칸이 없음, 11/30 검증)
+        next = await toServer({ ...thread, dept: old?.dept ?? thread.dept }, b,
+          extra && { ...extra, treatment: extra.treatment ?? old?.treatmentCode }, messageId);
+      } catch (e) {
+        if (!old?.serverId) throw e;
+        // 기존 요청은 이미 취소됨 → 카드도 취소로 바꾸고 알림 (전에는 "확인 대기"로 남아 다시 누르면 409, 11/30 검증)
+        editBooking(id, messageId, (o) => ({ ...o, status: 'cancelled', cancelledAt: new Date().toISOString() }));
+        throw new ChangeFailedError(e);
+      }
       editBooking(id, messageId, () => next);
     } else {
       editBooking(id, messageId, (o) => ({ ...o, ...b, status: 'pending', bookingNo: undefined }));

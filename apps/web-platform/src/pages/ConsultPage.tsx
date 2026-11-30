@@ -219,7 +219,7 @@ export function ConsultPage() {
                   aria-label={t('consult.placeholder')}
                   enterKeyHint="send"
                   autoComplete="off"
-                  maxLength={2000} // 서버 질문 길이 한도
+                  maxLength={1000} // 서버 질문 길이 한도 (QuestionIn 1000자 — 2000이면 1001자부터 이유 없이 실패, 11/30 검증)
                   disabled={!consult.canSend}
                 />
                 <button type="submit" className="chat-send" disabled={!draft.trim() || sending || !consult.canSend} aria-label={t('consult.send')}>

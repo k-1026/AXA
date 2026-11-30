@@ -27,6 +27,7 @@ export function AftercarePage() {
   const [draft, setDraft] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
   const [error, setError] = useState('');
+  const [sending, setSending] = useState(false); // 사진 업로드·전송 중 두 번 누르면 같은 글이 두 번 가던 것 (11/30 검증)
   const picker = useRef<HTMLInputElement>(null);
   useVisualViewport();
 
@@ -85,11 +86,16 @@ export function AftercarePage() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!draft.trim() && !files.length) return;
-    if (!(await care.send(draft, files))) return; // 못 보냈으면 글·첨부를 그대로 둠
-    setDraft('');
-    setFiles([]);
-    setError('');
+    if (sending || (!draft.trim() && !files.length)) return;
+    setSending(true);
+    try {
+      if (!(await care.send(draft, files))) return; // 못 보냈으면 글·첨부를 그대로 둠
+      setDraft('');
+      setFiles([]);
+      setError('');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -182,8 +188,9 @@ export function AftercarePage() {
                   aria-label={t('aftercare.placeholder')}
                   enterKeyHint="send"
                   autoComplete="off"
+                  maxLength={4000} // 서버 한도 (aftercare 글 4000자, 11/30 검증)
                 />
-                <button type="submit" className="chat-send" disabled={!draft.trim() && !files.length} aria-label={t('consult.send')}>
+                <button type="submit" className="chat-send" disabled={sending || (!draft.trim() && !files.length)} aria-label={t('consult.send')}>
                   <SendIcon />
                 </button>
               </form>

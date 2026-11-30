@@ -16,7 +16,7 @@ const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // 실시간 연결은 화면 전체에 하나만 (요청 목록·달력·상태 칸·오늘 할 일이 같이 씀)
 let liveCount = 0;
 const listeners = new Set<() => void>();
-let started = false;
+let connectedToken: string | null = null; // 지금 채널을 연 직원 토큰 (다른 병원으로 다시 로그인하면 바꿔 연결)
 let client: SupabaseClient | null = null;
 let channel: RealtimeChannel | null = null;
 let timer = 0;
@@ -33,9 +33,10 @@ function reconnect(ms: number) {
 }
 
 async function connect() {
+  const token = readStaffToken();
+  connectedToken = token; // 기다리기 전에 표시 (여러 화면이 동시에 불러도 한 번만 연결)
   if (channel && client) await client.removeChannel(channel).catch(() => {});
   channel = null;
-  const token = readStaffToken();
   if (!token || !PUBLISHABLE_KEY) return; // 로그인 전이거나 설정 없음 → 30초 확인만
   try {
     const res = await fetch(`${API_BASE}/tenant/notifications/realtime-token`, { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
@@ -75,10 +76,9 @@ export function useAutoRefresh(ms = AUTO_REFRESH_MS): number {
   useEffect(() => {
     const on = () => setLive(liveCount);
     listeners.add(on);
-    if (!started && readStaffToken()) { // 직원 로그인 뒤 처음 쓰일 때 한 번 연결
-      started = true;
-      void connect();
-    }
+    // 직원 로그인 뒤 처음 쓰일 때 연결 · 같은 탭에서 로그아웃하고 다른 병원으로 로그인했으면 그 병원 채널로 다시 (11/30 검증 —
+    // 전엔 처음 병원 채널에 남아 새 병원의 실시간 알림이 안 오고 앞 병원 알림이 들어왔음)
+    if (readStaffToken() !== connectedToken) void connect();
     return () => { listeners.delete(on); };
   }, []);
   return n + live;
