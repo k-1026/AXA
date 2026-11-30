@@ -24,7 +24,8 @@
   - 시연 스크립트 `backend/scripts/seed_dashboard_demo.py`: 가상 병원 9001~9004만, 최근 12개월 흐름 순서대로(요청 → 시간 제안 → 확정 → 방문 → 결제 / 취소·거절 사유 / 미방문), 응답은 그 병원 진료시간 안, 사후관리 대화·태그, 방문 기록 60일, 처리 전 병원당 2건(확인 대기 1·시간 제안 1), 알림 없음, 같은 결과, `--dry-run`·`--remove`
 - 바뀐 계약: contracts 6-2 변경 이력, 결정 42, `dashboard-integration.md` 3-1 표 상태
 - 테스트: 백엔드·AI 전체 통과 (새: `test_clinic_time.py` 7 · `test_analytics_tabs.py` 16 · `test_seed_dashboard_demo.py` 4). 각 테스트는 구현 전에 실패 확인
-- 다음 할 일: 공용 DB에 시연 데이터 (dry-run 숫자 확인 뒤) → 화면 `frontend-dashboard-analytics`(origin/main 기준) 카드 9곳 연결
+- 공용 DB: **시연 데이터 넣음** (11/30, dry-run 숫자 확인 뒤) — 가상 환자 510명·요청 510(9001 275 · 9002 75 · 9003 78 · 9004 82)·결제 확인 327·취소 57·거절 68·답장 211·사후관리 84·방문 기록 2,409, 알림 0·KR/ko 0. 9001 월별 결제 금액 ₩234만(2025-12) → ₩1,497만(2026-11). 지우기: `--remove`
+- 다음 할 일: 화면 `frontend-dashboard-analytics`(origin/main 기준) 카드 9곳 연결
 - B에게 요청: `analytics.py`·`router_tenant.py` 추가분 확인
 - 막힌 것·질문: `share`는 시연 데이터가 가상 병원에만 있어 우리 병원 비중이 수십 %로 나옴 (실제 DB 비율 그대로)
 
