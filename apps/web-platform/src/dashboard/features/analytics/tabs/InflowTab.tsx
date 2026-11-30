@@ -3,6 +3,8 @@ import type { TabProps } from './props';
 import { BarList, Card, Locked, fmt, masked } from '../ui';
 import { BUTTONS, CHANNELS, LANGUAGES, PRE_VISIT_QUESTIONS, SAMPLE_DISTRICT, TREATMENTS } from '../sample';
 import { DEPT_LABEL } from '../types';
+import { LANG, TRT } from '../bookingShared';
+import { monthRange, previewMode, useAnalytics, type InflowRes } from '../analyticsApi';
 
 const CHANNEL_PRESETS = ['인스타그램', '블로그', '유치업체', '샤오홍슈', '카카오톡 채널'];
 
@@ -12,6 +14,10 @@ export default function InflowTab({ data, mode, dept }: TabProps) {
   const p = data.patients;
   const deptName = DEPT_LABEL[dept];
   const deptRow = dept === 'internal' ? '내과통합' : dept === 'dermatology' ? '피부과' : '안과';
+  // 언어별 상담·예약, 진료항목별 상담: 이번 달 실제 값 (GET /tenant/analytics/inflow, 11/30). 경로·버튼·방문 전 질문·조회 수는 C 묶음까지 예시
+  const preview = previewMode();
+  const inflow = useAnalytics<InflowRes>(operating && !preview ? `/tenant/analytics/inflow?${monthRange()}` : null);
+  const waiting = <p className="mini">{inflow.failed ? '서버에서 불러오지 못했어요' : '불러오는 중…'}</p>;
 
   return (
     <div className="grid">
@@ -59,19 +65,47 @@ export default function InflowTab({ data, mode, dept }: TabProps) {
             </table>
             <p className="note">인스타그램은 방문이 많은데 예약이 적어요 → 광고 내용과 병원 정보가 맞는지 확인</p>
           </Card>
-          <Card title="언어별 상담·예약" kind="example">
-            <table className="tbl">
-              <thead><tr><th>언어</th><th>상담</th><th>예약</th></tr></thead>
-              <tbody>
-                {LANGUAGES.map((l) => <tr key={l.name}><td>{l.name}</td><td>{masked(l.consults)}</td><td>{masked(l.bookings)}</td></tr>)}
-              </tbody>
-            </table>
-            <p className="note">베트남어 문의는 많은데 예약이 적어요 → 번역 안내·응대 가능 여부 점검. 5명 미만 칸은 숨김</p>
-          </Card>
-          <Card title="진료항목별 조회 → 상담" kind="example">
-            <BarList items={TREATMENTS[dept].map((t) => ({ ...t, n: t.views }))} label={(t) => `조회 ${t.views} · 상담 ${t.consults}`} />
-            <p className="note">조회는 많은데 상담이 적은 항목 → 비용·절차 설명 보강</p>
-          </Card>
+          {preview ? (
+            <>
+              <Card title="언어별 상담·예약" kind="example">
+                <table className="tbl">
+                  <thead><tr><th>언어</th><th>상담</th><th>예약</th></tr></thead>
+                  <tbody>
+                    {LANGUAGES.map((l) => <tr key={l.name}><td>{l.name}</td><td>{masked(l.consults)}</td><td>{masked(l.bookings)}</td></tr>)}
+                  </tbody>
+                </table>
+                <p className="note">베트남어 문의는 많은데 예약이 적어요 → 번역 안내·응대 가능 여부 점검. 5명 미만 칸은 숨김</p>
+              </Card>
+              <Card title="진료항목별 조회 → 상담" kind="example">
+                <BarList items={TREATMENTS[dept].map((t) => ({ ...t, n: t.views }))} label={(t) => `조회 ${t.views} · 상담 ${t.consults}`} />
+                <p className="note">조회는 많은데 상담이 적은 항목 → 비용·절차 설명 보강</p>
+              </Card>
+            </>
+          ) : (
+            <>
+              <Card title="언어별 상담·예약" kind="live">
+                {!inflow.data ? waiting : inflow.data.languages.length ? (
+                  <table className="tbl">
+                    <thead><tr><th>언어</th><th>상담</th><th>예약</th></tr></thead>
+                    <tbody>
+                      {inflow.data.languages.map((l) => (
+                        <tr key={l.lang}><td>{LANG[l.lang] ?? l.lang}</td>
+                          <td>{l.consults == null ? '5 미만' : fmt(l.consults)}</td><td>{l.bookings == null ? '5 미만' : fmt(l.bookings)}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : <p className="mini">이번 달 상담 요청이 아직 없어요</p>}
+                <p className="note">이번 달 · 예약 = 확정까지 간 요청 · 상담 5건 미만 언어는 숨김 (서버에서)</p>
+              </Card>
+              <Card title="진료항목별 조회 → 상담" kind="live">
+                {!inflow.data ? waiting : inflow.data.treatments.length ? (
+                  <BarList items={inflow.data.treatments.map((t) => ({ name: TRT[t.treatment] ?? t.treatment, n: t.consults }))}
+                    label={(t) => `상담 ${fmt(t.n)}`} />
+                ) : <p className="mini">이번 달 상담 요청이 아직 없어요</p>}
+                <p className="note">이번 달 상담 수 · 상세페이지 진료항목 조회 수는 집계 전 (조회 기록을 모으면 채워져요)</p>
+              </Card>
+            </>
+          )}
           <Card title="상세페이지에서 누른 버튼" kind="example">
             <BarList items={BUTTONS} />
           </Card>

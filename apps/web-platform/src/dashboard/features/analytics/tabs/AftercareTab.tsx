@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { TabProps } from './props';
 import { Card, Locked } from '../ui';
 import { AFTERCARE_KEYWORDS } from '../sample';
+import { monthRange, previewMode, useAnalytics, type AftercareRes } from '../analyticsApi';
 import AftercareStatusTiles, { type AcFilter, type AcThread } from '../AftercareStatusTiles';
 import AftercarePatientList, { acTid } from '../AftercarePatientList';
 import AftercareChat from '../AftercareChat';
@@ -17,6 +18,11 @@ const GUIDE_TEMPLATE = [
 
 export default function AftercareTab({ mode }: TabProps) {
   const operating = mode === 'operating';
+  // 반복 키워드: 이번 달·지난 기간 대화의 태그별 수 (GET /tenant/analytics/aftercare, 11/30). 미리보기는 예시값
+  const preview = previewMode();
+  const ac = useAnalytics<AftercareRes>(operating && !preview ? `/tenant/analytics/aftercare?${monthRange()}` : null);
+  const keywords = preview ? AFTERCARE_KEYWORDS : ac.data?.keywords.map((k) => ({ name: k.tag, now: k.now, prev: k.prev })) ?? null;
+  const rising = keywords?.filter((k) => k.now > k.prev).map((k) => `‘${k.name}’`) ?? [];
   const [checked, setChecked] = useState<boolean[]>(GUIDE_TEMPLATE.map((_, i) => i > 2));
   const onExpired = useStaffExpired();
   const [rev, setRev] = useState(0); // 채팅에서 답장·상태를 바꾸면 처리 현황도 다시 불러옴
@@ -64,16 +70,22 @@ export default function AftercareTab({ mode }: TabProps) {
           {openMsg && <p className="dlg-err card-wide" role="status">{openMsg}</p>}
           {/* 반복 키워드(1) | 사후관리 채팅(2) 한 줄 */}
           <div className="row-1-2">
-          <Card title="반복 키워드 (지난달 대비)" kind="example">
-            <table className="tbl">
-              <thead><tr><th>키워드</th><th>이번 달</th><th>지난달</th></tr></thead>
-              <tbody>
-                {AFTERCARE_KEYWORDS.map((k) => (
-                  <tr key={k.name}><td>{k.name}</td><td className={k.now > k.prev ? 'is-bad' : undefined}>{k.now}</td><td>{k.prev}</td></tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="note">&lsquo;안내 부족&rsquo;과 &lsquo;비용 설명&rsquo;이 늘었어요 → 안내문에 미리 넣을 내용 확인</p>
+          <Card title="반복 키워드 (지난달 대비)" kind={preview ? 'example' : 'live'}>
+            {!keywords ? <p className="mini">{ac.failed ? '서버에서 불러오지 못했어요' : '불러오는 중…'}</p> : keywords.length ? (
+              <table className="tbl">
+                <thead><tr><th>키워드</th><th>이번 달</th><th>지난달</th></tr></thead>
+                <tbody>
+                  {keywords.map((k) => (
+                    <tr key={k.name}><td>{k.name}</td><td className={k.now > k.prev ? 'is-bad' : undefined}>{k.now}</td><td>{k.prev}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <p className="mini">이번 달·지난달 태그가 붙은 문의가 없어요</p>}
+            <p className="note">
+              {preview ? <>&lsquo;안내 부족&rsquo;과 &lsquo;비용 설명&rsquo;이 늘었어요 → 안내문에 미리 넣을 내용 확인</>
+                : rising.length ? `${rising.slice(0, 2).join('과 ')}이 늘었어요 → 안내문에 미리 넣을 내용 확인 · 직원이 붙인 태그 기준`
+                : '직원이 사후관리 대화에 붙인 태그 기준 (대화 시작한 달)'}
+            </p>
           </Card>
           <AftercareChat rev={rev} onExpired={onExpired} onChanged={() => setRev((n) => n + 1)} />
           </div>
