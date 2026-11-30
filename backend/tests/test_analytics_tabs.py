@@ -241,19 +241,38 @@ def _views(db, hospital_id: int, n: int, day=None):
 
 def test_share_ratio_only(client, db):
     from db_rows import demo_hospital
+    mine, p = _tenant(db), _patient(db)
+    others = [_tenant(db, f"다른 병원 {h}", h) for h in (9002, 9003, 9004)]
+    demo_hospital(db, 9005)
+    for h in (9001, 9002, 9003, 9004):
+        _dept(db, h, "dermatology")
+    _dept(db, 9005, "internal")
+    _views(db, 9001, 10), _views(db, 9002, 10), _views(db, 9003, 10), _views(db, 9004, 10), _views(db, 9005, 20)
+    for i in range(2):
+        _req(db, mine, p, kst(2026, 11, 3 + i, 10))
+    for t in others:
+        for i in range(2):
+            _req(db, t, p, kst(2026, 11, 3 + i, 11))
+    db.commit()
+    r = _get(client, mine, f"share?{NOV}&dept=dermatology")
+    assert set(r) == {"period", "dept", "views", "requests", "deptViews", "suppressed"}  # 다른 병원 숫자 없음
+    assert r["dept"] == "dermatology" and r["views"] == 16.7 and r["deptViews"] == 25.0 and r["requests"] == 25.0
+    assert r["suppressed"] == []
+
+
+def test_share_hides_when_few_other_hospitals(client, db):
+    # 비교 집단에 다른 병원이 1~2곳이면 우리 숫자(홈 KPI)와 비율로 그 병원 숫자를 그대로 계산할 수 있음 → 숨김 (11/30 최종 검토)
     mine, other, p = _tenant(db), _tenant(db, "다른 병원", 9002), _patient(db)
-    demo_hospital(db, 9003)
-    _dept(db, 9001, "dermatology"), _dept(db, 9002, "dermatology"), _dept(db, 9003, "internal")
-    _views(db, 9001, 10), _views(db, 9002, 30), _views(db, 9003, 20)
+    _dept(db, 9001, "dermatology"), _dept(db, 9002, "dermatology")
+    _views(db, 9001, 10), _views(db, 9002, 40)
     for i in range(2):
         _req(db, mine, p, kst(2026, 11, 3 + i, 10))
     for i in range(6):
         _req(db, other, p, kst(2026, 11, 3 + i, 11))
     db.commit()
     r = _get(client, mine, f"share?{NOV}&dept=dermatology")
-    assert set(r) == {"period", "dept", "views", "requests", "deptViews", "suppressed"}  # 다른 병원 숫자 없음
-    assert r["dept"] == "dermatology" and r["views"] == 16.7 and r["deptViews"] == 25.0 and r["requests"] == 25.0
-    assert r["suppressed"] == []
+    assert r["views"] is None and r["deptViews"] is None and r["requests"] is None
+    assert {"views", "deptViews", "requests"} <= set(r["suppressed"])
 
 
 def test_share_null_when_small(client, db):

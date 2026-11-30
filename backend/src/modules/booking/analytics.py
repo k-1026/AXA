@@ -341,6 +341,7 @@ def booking(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> dict:
 
 REVENUE_MAX_MONTHS = 24
 SHARE_MIN_VIEWS = 30  # 조회 30회 미만이면 비율 숨김 (dashboard-integration.md 5-2)
+SHARE_MIN_PEERS = 3  # 비교 집단에서 우리를 뺀 병원이 3곳 미만이면 숨김 — 우리 숫자(홈 KPI)와 비율로 그 병원 숫자가 계산됨 (11/30 검토, 5-1)
 
 
 def _month_start_utc(y: int, m: int) -> datetime:
@@ -380,21 +381,23 @@ def share(db: Session, tenant_id: uuid.UUID, start: date, end: date, dept: str |
     by_hospital = pageview.count_views_by_hospital(db, start, end)
     mine = by_hospital.get(hospital_id, 0)
     a, b = _utc_range(start, end)
-    all_requests = db.scalar(select(func.count()).select_from(BookingRequest).where(
-        BookingRequest.created_at >= a, BookingRequest.created_at < b)) or 0
-    my_requests = _count_requests(db, tenant_id, a, b)
+    req_by_tenant = dict(db.execute(select(BookingRequest.tenant_id, func.count()).where(
+        BookingRequest.created_at >= a, BookingRequest.created_at < b).group_by(BookingRequest.tenant_id)).all())
+    all_requests, my_requests = sum(req_by_tenant.values()), req_by_tenant.get(tenant_id, 0)
+    enough = lambda counts, me: sum(1 for k, n in counts if k != me and n > 0) >= SHARE_MIN_PEERS  # noqa: E731
     my_depts = list(db.scalars(select(HospitalDepartment.dept_code).where(
         HospitalDepartment.hospital_id == hospital_id).order_by(HospitalDepartment.dept_code)))
     chosen = dept if dept in my_depts else (my_depts[0] if my_depts else None)
     dept_views = None
     if chosen:
         peers = set(db.scalars(select(HospitalDepartment.hospital_id).where(HospitalDepartment.dept_code == chosen)))
-        dept_views = _pct(mine, sum(n for h, n in by_hospital.items() if h in peers), SHARE_MIN_VIEWS)
+        group = [(h, n) for h, n in by_hospital.items() if h in peers]
+        dept_views = _pct(mine, sum(n for _, n in group), SHARE_MIN_VIEWS) if enough(group, hospital_id) else None
     out = {
         "period": _period_out(start, end),
         "dept": chosen,
-        "views": _pct(mine, sum(by_hospital.values()), SHARE_MIN_VIEWS),
-        "requests": _pct(my_requests, all_requests, SMALL_N),
+        "views": _pct(mine, sum(by_hospital.values()), SHARE_MIN_VIEWS) if enough(by_hospital.items(), hospital_id) else None,
+        "requests": _pct(my_requests, all_requests, SMALL_N) if enough(req_by_tenant.items(), tenant_id) else None,
         "deptViews": dept_views,
     }
     out["suppressed"] = [k for k in ("views", "requests", "deptViews") if out[k] is None]
