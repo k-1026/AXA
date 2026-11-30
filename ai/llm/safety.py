@@ -20,6 +20,7 @@ LLM을 부르기 **전에** 코드로 하는 검사 (LLM 호출 없음 → 무�
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 
 # ------------------------------------------------------------------ 1. 응급
@@ -44,7 +45,28 @@ EMERGENCY_WORDS = [
     "เจ็บหน้าอก", "หายใจไม่ออก", "เลือดออกมาก", "หมดสติ",
     # ru
     "боль в груди", "не могу дышать", "трудно дышать", "сильное кровотечение", "без сознания",
+    # 흔한 생략·띄어 쓴 형태 (11/30 코드 검증)
+    "cant breathe", "can not breathe", "wont stop bleeding",
 ]
+
+
+def _norm(text: str) -> str:
+    """비교용으로 맞춤: 조합형 글자 합치기(NFKC)·소문자·둥근 따옴표 → '·공백 여러 칸 → 한 칸"""
+    text = unicodedata.normalize("NFKC", text).lower()
+    text = text.replace("\u2019", "'").replace("\u2018", "'").replace("`", "'")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+# 한글·한자·가나·태국 글자 키워드는 띄어쓰기 없이 쓴 글("가슴이아파요")도 잡도록 공백을 빼고도 비교
+_NO_SPACE_SCRIPT = re.compile(r"[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
+_EMERGENCY = [(w, w.replace(" ", "") if _NO_SPACE_SCRIPT.search(w) else None) for w in map(_norm, EMERGENCY_WORDS)]
+
+
+def _is_emergency(text: str) -> bool:
+    low = _norm(text)
+    compact = low.replace(" ", "")
+    return any(w in low or (c is not None and c in compact) for w, c in _EMERGENCY)
+
 
 EMERGENCY_REPLY = {
     "ko": "응급 상황으로 보입니다. 지금 바로 119에 전화하세요. 119는 무료이며 외국어 통역을 연결해 줍니다. 저는 응급 상황을 도울 수 없습니다.",
@@ -152,8 +174,7 @@ class SafetyResult:
 
 
 def check(text: str, language: str = "en") -> SafetyResult:
-    low = text.lower()
-    if any(w.lower() in low for w in EMERGENCY_WORDS):
+    if _is_emergency(text):
         key = "zh" if language == "zh-CN" else language  # 백엔드·프론트 코드는 zh-CN, 문구 표는 zh
         reply = EMERGENCY_REPLY.get(key, EMERGENCY_REPLY["en"])
         if key not in ("en", "ko"):

@@ -17,6 +17,27 @@ def test_emergency_is_blocked_with_119(text, lang):
     assert r.action == "block" and r.categories == ["emergency"] and "119" in r.reply
 
 
+# 11/30 코드 검증: 흔한 입력 변형이 응급 차단을 빠져나갔음 (둥근 따옴표·생략형·붙여 쓰기·공백 두 칸·조합형 글자)
+@pytest.mark.parametrize("text,lang", [
+    ("I can’t breathe", "en"),          # 아이폰 기본 둥근 따옴표
+    ("my wife won’t stop bleeding", "en"),
+    ("I cant breathe", "en"),
+    ("I can not breathe", "en"),
+    ("chest  pain", "en"),                    # 공백 두 칸
+    ("가슴이아파요", "ko"),                   # 띄어쓰기 없이
+    ("숨이안쉬어져요", "ko"),
+    ("khó thở", "vi"),  # 조합형(NFD) khó thở
+])
+def test_emergency_catches_common_variants(text, lang):
+    r = check(text, lang)
+    assert r.action == "block" and r.categories == ["emergency"]
+
+
+@pytest.mark.parametrize("text", ["I can breathe fine after the laser", "가슴 성형 상담하고 싶어요", "chest  filler price?"])
+def test_emergency_variants_do_not_block_ordinary_questions(text):
+    assert check(text, "en").action != "block"
+
+
 def test_emergency_reply_adds_english_for_other_languages():
     assert "Call 119" in check("khó thở", "vi").reply
     assert "Call 119" in check("chest pain", "xx").reply  # 모르는 언어 코드 → 영어
