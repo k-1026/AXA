@@ -91,6 +91,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler((used) => {
       if (used !== tokenRef.current) return;
+      // 브라우저 웹 푸시 구독도 풀기 — 같은 기기의 다음 사용자에게 앞 사람 알림이 가고 토글이 "켜짐"으로 보이던 것 (11/30 검증).
+      // 토큰이 끝나 서버 구독은 못 지움 → 다음 사람이 켜면 새로 등록됨
+      disablePush(null);
       clearToken();
       resetAccountMemory();
       setUser(null);

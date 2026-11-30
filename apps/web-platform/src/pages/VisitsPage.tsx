@@ -57,7 +57,7 @@ export function VisitsPage() {
       <section className="mp-saved-list">
         {visited.length === 0 && <p className="mp-saved-empty">{t('mypage.visits.none')}</p>}
         {visited.map(({ thread, message, booking }) => {
-          const key = message.id;
+          const key = booking.serverId ?? message.id; // 서버 예약은 요청서 id (화면 메시지 id는 새로고침마다 바뀌어 메모가 안 보였음, 11/30 검증)
           const note = noteFor(key);
           const inData = hospitals.some((h) => h.id === thread.hospitalId);
           const name = text(thread.name);

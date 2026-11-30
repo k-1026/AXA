@@ -4,6 +4,7 @@ import { ApiError } from '../../components/api';
 import { useAuth } from '../../components/auth';
 import { uid } from '../../lib/common';
 import { useConsultThreads } from '../consult/useConsultThreads';
+import { useNotifications } from '../notifications/NotificationsProvider';
 import { SAMPLE_AFTERCARE } from './sampleAftercare';
 import { displayStatus, isVisitDone } from '../consult/types';
 import { getAftercare, listAftercare, PHOTO_ONLY, sendAftercare, toLocalMessage, uploadAftercare, type ServerThread } from './aftercareApi';
@@ -51,6 +52,10 @@ export function useAftercare() {
   const [error, setError] = useState<AftercareError>(null);
   const accountRef = useRef(account);
   accountRef.current = account;
+  // 의료진 답장 알림이 오면 대화를 다시 불러옴 (상담 화면의 serverSignal과 같은 방식, 11/30 검증 —
+  // 전엔 이 화면을 열어 둔 채면 알림만 읽음 처리되고 새 답장은 다른 화면에 갔다 와야 보였음)
+  const { notices } = useNotifications();
+  const serverSignal = notices.filter((n) => n.kind === 'aftercare').map((n) => `${n.key}:${n.count}`).join('|');
 
   useEffect(() => {
     setStore(load(account, mode));
@@ -94,7 +99,7 @@ export function useAftercare() {
     return () => {
       alive = false;
     };
-  }, [mode, token, account, visitedIds, update]);
+  }, [mode, token, account, visitedIds, update, serverSignal]);
 
   // 방문일이 최근인 순
   const visits = useMemo(

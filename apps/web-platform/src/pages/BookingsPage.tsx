@@ -46,6 +46,7 @@ export function BookingsPage() {
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [accepting, setAccepting] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false); // 확인을 두 번 누르면 취소는 됐는데 409 오류가 같이 뜨던 것 (11/30 검증)
 
   const all = consult.bookings;
   const count = (f: Filter) => (f === 'all' ? all.length : all.filter((b) => group(b) === f).length);
@@ -177,12 +178,17 @@ export function BookingsPage() {
                     <button
                       type="button"
                       className="is-danger"
+                      disabled={cancelBusy}
                       onClick={async () => {
+                        if (cancelBusy) return;
+                        setCancelBusy(true);
                         try {
                           await consult.cancelBooking(thread.hospitalId, message.id, t('bookings.cancelMsg', { when: bookingDateFull(booking.date, booking.time, i18n.language) }));
                           setCancelError(null);
                         } catch (err) {
                           setCancelError(t(bookingErrorKey(err)));
+                        } finally {
+                          setCancelBusy(false);
                         }
                         setCancelling(null);
                       }}
