@@ -22,7 +22,7 @@
   - 새 `booking/clinic_time.py`: 진료시간 기준 분 (화면 `waitTime.tsx` `clinicMinutes`와 같은 규칙)
   - **B 파일 `booking/analytics.py`·`router_tenant.py` 수정 (사용자 지시)**: `period()` 공통 기간 검사(summary는 전처럼 길이 제한 없음) + `inflow`·`booking`·`aftercare`·`revenue`·`share` 집계와 `GET /tenant/analytics/...` 5개. `pageview.service.count_views_by_hospital()` 추가(비율 계산용, 병원별 숫자는 응답에 X). 사후관리 집계는 analytics.py가 aftercare 모델을 직접 읽음 (B 확인 때 service 함수로 옮겨도 됨)
   - 시연 스크립트 `backend/scripts/seed_dashboard_demo.py`: 가상 병원 9001~9004만, 최근 12개월 흐름 순서대로(요청 → 시간 제안 → 확정 → 방문 → 결제 / 취소·거절 사유 / 미방문), 응답은 그 병원 진료시간 안, 사후관리 대화·태그, 방문 기록 60일, 처리 전 병원당 2건(확인 대기 1·시간 제안 1), 알림 없음, 같은 결과, `--dry-run`·`--remove`
-- 바뀐 계약: contracts 6-2 변경 이력, 결정 42, `dashboard-integration.md` 3-1 표 상태
+- 바뀐 계약: contracts 6-2 변경 이력, 결정 43(42는 관리자 페이지 #159가 먼저 씀), `dashboard-integration.md` 3-1 표 상태
 - 테스트: 백엔드·AI 전체 통과 (새: `test_clinic_time.py` 7 · `test_analytics_tabs.py` 16 · `test_seed_dashboard_demo.py` 4). 각 테스트는 구현 전에 실패 확인
 - 공용 DB: **시연 데이터 넣음** (11/30, dry-run 숫자 확인 뒤) — 가상 환자 510명·요청 510(9001 275 · 9002 75 · 9003 78 · 9004 82)·결제 확인 327·취소 57·거절 68·답장 211·사후관리 84·방문 기록 2,409, 알림 0·KR/ko 0. 9001 월별 결제 금액 ₩234만(2025-12) → ₩1,497만(2026-11). 지우기: `--remove`
 - 추가 (11/30, 계획 밖): **B 파일 `aftercare/service.py` `tenant_list`** — 대화마다 DB를 2번씩 다시 불러(N+1) 시연 데이터로 대화 91개가 되자 `GET /tenant/aftercare`가 8~16초 → 메시지를 한 번에 불러 셈 (로컬 1.6~3.2초). 테스트 `test_aftercare_list_queries.py` (대화 6개에 조회 13번 → 2번, 고치기 전 실패 확인)
@@ -33,6 +33,18 @@
 - 미뤄 둔 것 (작은 것): booking.suppressed에 outsideHours·prevMedianMin null 미포함 · 설계 8절 테스트 일부(booking·aftercare·revenue 격리, 401/403, revenue 월 경계) · 문구 몇 곳 · dash-demo 이메일 로그인 시 500(NO_LOGIN이 해시 아님, flow-demo와 같음) · page_events day 인덱스
 - B에게 요청: `analytics.py`·`router_tenant.py` 추가분 확인
 - 막힌 것·질문: `share`는 시연 데이터가 가상 병원에만 있어 우리 병원 비중이 수십 %로 나옴 (실제 DB 비율 그대로)
+### 2026-11-30 · backend-A-admin-page · Claude (관리자 페이지)
+- 한 일: 운영 관리자 페이지 백엔드 + 화면(`/admin`). 구성안 `docs/admin/관리자페이지-구성안.md`
+  - 관리자 로그인: 환자 로그인(`/auth/patient/login`)에 `.env`의 `ADMIN_EMAIL`·`ADMIN_PASSWORD_HASH`(argon2, `backend/scripts/make_admin_hash.py`) → 관리자 토큰(role=admin, 8시간). 관리자 이메일은 환자 가입 불가
+  - 리비전 `0020`: `tenants` status(pending/approved/rejected/suspended, 기존 approved)·reject_reason·reviewed_at·plan·requested_plan·premium_start/end·premium_paid, `staff_users.last_login_at`, 새 표 `site_visits`·`admin_logs` (RLS)
+  - 직원 가입 → **승인 대기**(requests_enabled False). 관리자 승인하면 열림. `/tenant/me`에 status·reject_reason·plan·premium_end 추가 (대시보드 안내 띠)
+  - `modules/admin`: `/admin/summary`·`/admin/tenants`(그 달 정산: 결제 확인 진료비 × 13%/8%, 회원비, 종별 상한, 확인할 것 표시)·approve·reject·PATCH·settlement·logs·memo
+  - `POST /site-visits` (오늘 접속자, page_events와 같은 규칙)
+- 바뀐 계약: contracts 3절 토큰에 관리자 역할 · tenant 상태(새 가입은 pending) → 8절 변경 이력
+- 테스트: 백엔드 전체 370개 통과 (새 `test_admin.py` 14개, `test_auth_staff`·`test_security` 새 규칙으로 고침)
+- 다음 할 일: Supabase에 0020 적용(A) · 운영 `.env`에 관리자 계정
+- B에게 요청: `tenant` 모델·`/tenant/me` 응답에 칸 추가함(관리자 페이지 요청) — 확인 부탁. 승인 전 병원은 `requests_enabled=False`라 기존 요청 차단 규칙 그대로 씀
+- 막힌 것·질문: 수수료는 계산·표시만(결제·청구 X). 등급을 바꾸면 그 달 수수료는 바뀐 요율로 다시 계산됨 (결제 시점 등급은 저장 안 함)
 
 ### 2026-11-30 · backend-A-cleanup-1130 · Claude (코드 점검 9번 작은 정리)
 - 한 일: **공통 파일 `backend/AGENTS.md` 6절 수정** — "결제·건당 수수료·…·추천 기능 X"가 결정 38(`paid`)·요금안 v4(요율 수수료)·조건 맞춤 제안과 안 맞아서 "환자 결제 처리·정액 건당 수수료·순위·"추천"·후기·이벤트 할인가 X + 되는 것(결제 확인·요율 수수료·조건 맞춤 제안)"으로. **B 파일 `booking/service.py`** — 처리 전 요청 수를 행을 다 가져와 세던 것을 `select(func.count())`로 (동작 같음)

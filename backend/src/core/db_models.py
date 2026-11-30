@@ -3,6 +3,7 @@
 새 모듈에 models.py를 만들면 여기에 한 줄 추가 (A·B 공동 파일).
 """
 
+from modules.admin import models as admin_models  # noqa: F401
 from modules.aftercare import models as aftercare_models  # noqa: F401
 from modules.agent import models as agent_models  # noqa: F401
 from modules.audit import models as audit_models  # noqa: F401

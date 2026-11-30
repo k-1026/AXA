@@ -1,6 +1,7 @@
 """병원 계정 API (B). 대시보드 머리말·사후관리 지원 스위치."""
 
 import uuid
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -27,6 +28,11 @@ class TenantOut(BaseModel):
     registration_no: str | None
     requests_enabled: bool
     aftercare_enabled: bool
+    # 관리자 페이지 (11/30): 승인 대기면 대시보드에 안내, 등급은 '마이 병원'에 표시
+    status: str
+    reject_reason: str | None
+    plan: str
+    premium_end: date | None
 
 
 class TenantUpdate(BaseModel):

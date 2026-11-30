@@ -32,3 +32,18 @@ class PageEvent(Base):
         UniqueConstraint("hospital_id", "type", "visitor_key", "day", name="uq_page_events_once_a_day"),
         Index("ix_page_events_hospital_day", "hospital_id", "day"),
     )
+
+
+class SiteVisit(Base):
+    """사이트 방문 (관리자 페이지 '오늘 접속자', 11/30 리비전 0020). page_events와 같은 규칙: 개인정보 없음,
+    visitor_key는 브라우저 무작위 값(하루마다 바뀜), 같은 방문자·같은 한국 날짜는 한 줄 → 줄 수 = 그날 방문자 수"""
+
+    __tablename__ = "site_visits"
+
+    id: Mapped[int] = mapped_column(BigIntId, Identity(), primary_key=True)
+    visitor_key: Mapped[str] = mapped_column(String(64))
+    day: Mapped[date] = mapped_column(Date)  # 한국 날짜
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    __table_args__ = (UniqueConstraint("visitor_key", "day", name="uq_site_visits_once_a_day"),
+                      Index("ix_site_visits_day", "day"))

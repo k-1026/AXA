@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from core.errors import AppError
 from modules.hospital.models import Hospital
-from modules.pageview.models import PageEvent
+from modules.pageview.models import PageEvent, SiteVisit
 
 KST = ZoneInfo("Asia/Seoul")
 
@@ -63,3 +63,17 @@ def count_views_by_hospital(db: Session, start: date, end: date) -> dict[int, in
         .group_by(PageEvent.hospital_id)
     )
     return {h: n for h, n in rows}
+
+
+def record_site_visit(db: Session, visitor_key: str, today: date | None = None) -> bool:
+    """사이트 방문 (관리자 페이지 '오늘 접속자'). 같은 방문자·같은 한국 날짜는 한 번만 → 새로 셌으면 True"""
+    day = today or datetime.now(KST).date()
+    if db.scalar(select(SiteVisit.id).where(SiteVisit.visitor_key == visitor_key, SiteVisit.day == day)) is not None:
+        return False
+    db.add(SiteVisit(visitor_key=visitor_key, day=day))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return False
+    return True

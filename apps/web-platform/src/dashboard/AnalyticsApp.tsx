@@ -24,6 +24,8 @@ const TABS = [
   { key: 'myhospital', label: '마이 병원', q: '환자에게 보이는 병원 정보를 직접 고치고, 회원 등급을 정해요', C: MyHospitalTab },
 ] as const;
 
+const REJECT_LABEL: Record<string, string> = { no_registration: '등록번호 없음', not_in_registry: '등록 명단에 없음', info_mismatch: '정보 불일치', other: '기타' };
+
 const tabFromHash = () => TABS.find((t) => `#${t.key}` === window.location.hash)?.key ?? 'home';
 
 export default function App() {
@@ -76,6 +78,15 @@ export default function App() {
         </div>
         <button type="button" className="btn-ghost" onClick={() => { clearStaffToken(); navigate('/login', { replace: true, state: { who: 'staff' } }); }}>로그아웃</button>
       </header>
+
+      {/* 입점 승인 상태 (관리자 페이지, 11/30): 승인 전·반려·일시정지면 환자 상담 요청을 받지 않음 */}
+      {profile && profile.status !== 'approved' && (
+        <p className={`status-banner status-${profile.status}`} role="status">
+          {profile.status === 'pending' && '입점 신청을 확인하고 있어요. 메디대구가 승인하면 환자 상담 요청을 받을 수 있어요 (보통 1~2일).'}
+          {profile.status === 'rejected' && `입점 신청이 반려됐어요${profile.rejectReason ? ` (사유: ${REJECT_LABEL[profile.rejectReason] ?? profile.rejectReason})` : ''}. 내용을 고쳐 메디대구 팀에 문의해 주세요.`}
+          {profile.status === 'suspended' && '지금은 일시정지 상태라 새 상담 요청을 받지 않아요. 메디대구 팀에 문의해 주세요.'}
+        </p>
+      )}
 
       <nav className="tabs">
         {TABS.map((t) => (
