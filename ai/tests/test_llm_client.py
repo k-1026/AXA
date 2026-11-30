@@ -167,6 +167,20 @@ def test_timeout_retries_then_falls_back():
     assert make_client(handler).chat([{"role": "user", "content": "x"}]).provider == "nemotron"
 
 
+# 11/30 코드 검증: 모델 종료(410)·이 계정에 없음(404)·키 폐기(401·403)는 그 제공자만의 문제라 다음 모델로 넘어가야 함
+# (전엔 요청 오류로 묶여 예비 모델이 있어도 매 턴 503)
+@pytest.mark.parametrize("status", [401, 403, 404, 410])
+def test_provider_specific_errors_fall_back_to_next_provider(status):
+    calls = []
+
+    def handler(req):
+        calls.append(req.url.host)
+        return httpx.Response(status, json={"error": "gone"}) if req.url.host == "gemini.test" else ok_text("from nemotron")
+
+    res = make_client(handler).chat([{"role": "user", "content": "x"}])
+    assert res.provider == "nemotron" and calls == ["gemini.test", "nim.test"]  # 재시도 없이 바로 넘어감
+
+
 def test_400_raises_without_fallback():
     calls = []
 

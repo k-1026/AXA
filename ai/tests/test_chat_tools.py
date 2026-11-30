@@ -66,7 +66,7 @@ def test_booking_draft_rules():
     with_health = R.run("prepare_booking_request", {**args, "health_info": "scars on cheeks since 2024"}, SHORT)
     assert with_health["consents_required"] == ["privacy", "health", "overseas_transfer"]
     ko = R.run("prepare_booking_request", {**args, "language": "ko"}, SHORT)
-    assert ko["consents_required"] == ["privacy", "overseas_transfer"]  # 글이 있으면 백엔드가 요구 (언어 무관)
+    assert ko["consents_required"] == ["privacy"]  # 한국어 상담은 번역 안 함 → 해외 AI 동의 안 물음 (백엔드 11/30과 같게)
 
 
 def test_visa_answer_must_come_from_user_words():

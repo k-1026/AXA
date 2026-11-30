@@ -123,6 +123,18 @@ def test_mixed_request_is_guarded_not_blocked():
     assert r.action == "guard" and "Then help with whatever else" in r.note
 
 
+# 11/30 코드 검증: 중국 본토 휴대폰·대만 휴대폰(4-3-3)·대만 신분증이 그대로 저장·전송됐음
+@pytest.mark.parametrize("text,secret", [
+    ("call me 13800138000", "13800138000"),
+    ("my phone 0912-345-678", "345-678"),
+    ("my phone 0912 345 678", "345 678"),
+    ("ID A123456789 please", "A123456789"),
+])
+def test_mask_pii_china_taiwan_formats(text, secret):
+    masked, found = mask_pii(text)
+    assert secret not in masked and found
+
+
 def test_mask_pii():
     text, found = mask_pii(
         "mail a.b+c@test.co.kr, tel +82 10-1234-5678 or 053-123-4567, passport M12345678, ARC 900101-5123456"

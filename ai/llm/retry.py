@@ -36,6 +36,10 @@ class RequestError(LLMError):
     pass
 
 
+class ProviderUnavailableError(LLMError):
+    """그 제공자·모델만의 문제 (401·403 키 폐기, 404 이 계정에 없는 모델, 410 종료된 모델) → 다음 모델로 (11/30 코드 검증)"""
+
+
 class AllProvidersFailed(LLMError):
     def __init__(self, errors: list[LLMError]):
         detail = "; ".join(f"{e.provider}: {e}" for e in errors) or "사용 가능한 제공자 없음 (.env의 API 키 확인)"
@@ -50,6 +54,8 @@ def classify_http_error(provider: str, response: httpx.Response) -> LLMError:
         return RateLimitError(f"한도 초과 (429): {body}", provider, status)
     if status >= 500:
         return TransientError(f"서버 오류 ({status}): {body}", provider, status)
+    if status in (401, 403, 404, 410):
+        return ProviderUnavailableError(f"이 제공자를 쓸 수 없음 ({status}): {body}", provider, status)
     return RequestError(f"요청 오류 ({status}): {body}", provider, status)
 
 

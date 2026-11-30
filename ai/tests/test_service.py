@@ -172,6 +172,16 @@ def test_emergency_is_blocked_and_stored_without_the_original_text():
     assert sessions.messages(s.id, 5)[0].content == "[emergency message]" and sessions.messages(s.id, 5)[0].refused
 
 
+def test_guard_turn_answered_by_llm_is_stored_as_ai_answer():
+    """11/30 코드 검증: 의료 판단 가드에 걸린 턴도 답은 LLM이 쓴 글인데 refused로 저장돼, 다시 열면 "AI 생성" 표시가 빠졌음.
+    refused = 고정 문구 턴(응급 차단·지원 안 하는 언어)만."""
+    service, llm, sessions, *_ = make([say("I can't tell what it is. Please see a doctor.")])
+    r = service.ask(ME, None, "Is this cancer?", "en")
+    assert r.ai_generated and not r.blocked and r.medical_notice  # 진단 가드에 걸린 턴
+    s = sessions.get(ME.patient_id, r.session_id)
+    assert not any(m.refused for m in sessions.messages(s.id, 5))
+
+
 # ------------------------------------------------------------------ 요청서: 사람이 쓰는 것과 같은 API로 제출
 def test_submission_through_the_existing_api_is_noticed_on_the_next_turn():
     service, llm, sessions, bookings, _ = make([

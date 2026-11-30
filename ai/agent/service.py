@@ -247,7 +247,9 @@ class ChatService:
         if session is None:
             title = "[emergency message]" if reply.blocked else safety.mask_pii(message)[0][:60]
             session = self.sessions.create(patient.patient_id, language, title, new_state)
-        refused = reply.blocked or bool(reply.safety_categories)
+        # refused = 고정 문구 턴(응급 차단·지원 안 하는 언어 안내). 화면은 이 값으로 "AI 생성" 표시를 뺌 —
+        # 가드(진단·비자 등)에 걸려도 답은 LLM이 쓴 글이라 AI 생성으로 둠 (11/30 코드 검증)
+        refused = reply.blocked or not reply.ai_generated
         now = self._clock()
         self.sessions.append(
             session.id,

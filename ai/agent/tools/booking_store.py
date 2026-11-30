@@ -60,13 +60,15 @@ def required_consents(draft: JSON) -> list[str]:
 
     - privacy: 이 요청서 내용을 고른 병원에 전달하는 데 대한 동의 (항상)
     - health: 건강정보(health_info)를 적었을 때
-    - overseas_transfer: 글(문의·건강정보)이 있으면 — 병원용 번역에 해외 AI를 씀. 백엔드 `_required_consents`와 같은 규칙
-      (router_patient.py, 결정 25). 한국어 글이어도 백엔드가 요구하므로 같이 받음 (안 맞으면 카드 그대로 보낼 때 422)
+    - overseas_transfer: 글(문의·건강정보)이 있고 상담 언어가 한국어가 아닐 때 — 병원용 번역에 해외 AI를 씀.
+      백엔드 `_required_consents`(router_patient.py, translate.needed)와 같은 규칙. 한국어 상담은 번역하지 않음 (11/30)
     """
     kinds = ["privacy"]
     if draft.get("health_info"):
         kinds.append("health")
-    if draft.get("inquiry") or draft.get("message") or draft.get("health_info"):  # 챗봇 초안은 inquiry, payload는 message
+    has_text = draft.get("inquiry") or draft.get("message") or draft.get("health_info")  # 챗봇 초안은 inquiry, payload는 message
+    lang = draft.get("language") or draft.get("lang")  # 초안은 language, payload는 lang
+    if has_text and lang != "ko":
         kinds.append("overseas_transfer")
     return kinds
 
