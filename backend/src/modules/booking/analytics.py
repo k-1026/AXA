@@ -22,6 +22,9 @@ from core.errors import AppError
 from modules.booking.clinic_time import clinic_minutes, is_clinic_time, week_hours
 from modules.booking.models import BookingEvent, BookingRequest, Reply
 from modules.pageview import service as pageview
+from modules.question.models import BookingQuestion
+from modules.question.topics import TOPICS, classify
+from modules.satisfaction.models import SAT_TAGS, Satisfaction
 from modules.tenant.models import Tenant
 
 KST = ZoneInfo("Asia/Seoul")
@@ -252,9 +255,30 @@ def inflow(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> dict:
             suppressed.append(f"languages.{lang}")
         else:
             languages.append({"lang": lang, "consults": n, "bookings": bookings[lang]})
+    # 상세 버튼·관심 진료항목 (11/30 B·C 묶음): 기간 안 방문 30회 미만이면 숨김 (조회·클릭 소표본, dashboard-integration 5-2)
+    hospital_id = db.scalar(select(Tenant.hospital_id).where(Tenant.id == tenant_id))
+    hidden = pageview.count_views(db, hospital_id, start, end) < SHARE_MIN_VIEWS
     treat = Counter(r.treatment for r in reqs if r.treatment)
-    treatments = [{"treatment": k, "consults": n, "views": None} for k, n in sorted(treat.items(), key=lambda x: (-x[1], x[0]))]
-    return {"period": _period_out(start, end), "languages": languages, "treatments": treatments, "suppressed": suppressed}
+    seen = Counter() if hidden else Counter(pageview.target_counts(db, hospital_id, "interest", start, end))
+    treatments = [{"treatment": k, "consults": treat[k], "views": None if hidden else seen[k]}
+                  for k in sorted(set(treat) | set(seen), key=lambda k: (-treat[k], -seen[k], k))]
+    buttons = None
+    if hidden:
+        suppressed += ["buttons", "treatments.views"]
+    else:
+        clicks = pageview.target_counts(db, hospital_id, "click", start, end)
+        buttons = [{"target": k, "n": n} for k, n in sorted(clicks.items(), key=lambda x: (-x[1], x[0]))]
+    return {"period": _period_out(start, end), "languages": languages, "treatments": treatments, "buttons": buttons,
+            "preVisitTopics": _pre_visit_topics(db, tenant_id, start, end), "suppressed": suppressed}
+
+
+def _pre_visit_topics(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> list[dict]:
+    """기간 안 우리 병원에 온 방문 전 질문을 주제별로 셈 (question/topics.py 키워드 규칙, 한 글이 여러 주제면 모두)."""
+    a, b = _utc_range(start, end)
+    qs = db.scalars(select(BookingQuestion).join(BookingRequest, BookingRequest.id == BookingQuestion.request_id).where(
+        BookingRequest.tenant_id == tenant_id, BookingQuestion.created_at >= a, BookingQuestion.created_at < b))
+    c = Counter(t for q in qs for t in classify(q.text_original, q.text_translated))
+    return [{"topic": t, "n": c[t]} for t in sorted(c, key=lambda t: (-c[t], TOPICS.index(t)))]
 
 
 def _aware(ts: datetime) -> datetime:
@@ -435,5 +459,27 @@ def aftercare(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> dict
         if reply:
             mins.append(clinic_minutes(_aware(first.created_at), _aware(reply.created_at), week))
     avg = round(sum(mins) / len(mins)) if len(mins) >= SMALL_AVG else None
+    suppressed = [] if avg is not None else ["firstReply"]
+    sat = _satisfaction(db, tenant_id, start, end)
+    if sat["avg"] is None:
+        suppressed.append("satisfaction")
     return {"period": _period_out(start, end), "keywords": keywords, "firstReply": {"avgMin": avg, "n": len(mins)},
-            "suppressed": [] if avg is not None else ["firstReply"]}
+            "satisfaction": sat, "suppressed": suppressed}
+
+
+def _satisfaction(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> dict:
+    """기간 안 낸 만족도 (11/30 B·C 묶음): 평균(소수 1자리)·응답 수·칩 (4~5점 = 좋았던 점, 1~3점 = 아쉬운 점).
+    3건 미만이면 평균과 칩을 숨김 — 누가 무엇을 골랐는지 짐작되지 않게."""
+    a, b = _utc_range(start, end)
+    rows = db.execute(select(Satisfaction.score, Satisfaction.tags)
+                      .join(BookingRequest, BookingRequest.id == Satisfaction.request_id)
+                      .where(BookingRequest.tenant_id == tenant_id, Satisfaction.created_at >= a, Satisfaction.created_at < b)).all()
+    if len(rows) < SMALL_AVG:
+        return {"avg": None, "n": len(rows), "good": [], "bad": []}
+    good = Counter(t for score, tags in rows if score >= 4 for t in tags or [])
+    bad = Counter(t for score, tags in rows if score <= 3 for t in tags or [])
+
+    def ranked(c: Counter) -> list[dict]:
+        return [{"tag": t, "n": c[t]} for t in sorted(c, key=lambda t: (-c[t], SAT_TAGS.index(t) if t in SAT_TAGS else 99, t))]
+
+    return {"avg": round(sum(score for score, _ in rows) / len(rows), 1), "n": len(rows), "good": ranked(good), "bad": ranked(bad)}

@@ -319,7 +319,7 @@ def test_aftercare_keywords_and_first_reply(client, db):
     r = _get(client, t, f"aftercare?{NOV}")
     assert r["keywords"][0] == {"tag": "붓기", "now": 2, "prev": 1}
     assert {"tag": "통역", "now": 1, "prev": 0} in r["keywords"]
-    assert r["firstReply"] == {"avgMin": 60, "n": 3} and r["suppressed"] == []
+    assert r["firstReply"] == {"avgMin": 60, "n": 3} and "firstReply" not in r["suppressed"]  # 만족도(0건)는 숨김 목록에 있음 (11/30 B·C)
 
 
 def test_aftercare_first_reply_null_under_3(client, db):
