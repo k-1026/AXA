@@ -17,6 +17,13 @@
 
 ## 기록
 
+### 2026-11-30 · backend-A-cleanup-1130 · Claude (코드 점검 9번 작은 정리)
+- 한 일: **공통 파일 `backend/AGENTS.md` 6절 수정** — "결제·건당 수수료·…·추천 기능 X"가 결정 38(`paid`)·요금안 v4(요율 수수료)·조건 맞춤 제안과 안 맞아서 "환자 결제 처리·정액 건당 수수료·순위·"추천"·후기·이벤트 할인가 X + 되는 것(결제 확인·요율 수수료·조건 맞춤 제안)"으로. **B 파일 `booking/service.py`** — 처리 전 요청 수를 행을 다 가져와 세던 것을 `select(func.count())`로 (동작 같음)
+- 바뀐 계약: 없음 · 공통 파일 변경 → **B 승인 필요**
+- 테스트: 백엔드·AI 전체 통과 (예약 테스트 55개에 처리 전 5건 제한 포함)
+- 다음 할 일: 없음
+- B에게 요청: `AGENTS.md` 6절 문구 확인
+- 막힌 것·질문: `compliance.md` 2-3절은 "병원에서 받는 결제 정보는 예약번호·방문일·진료비(완납 여부)만"인데 결정 38은 결제 **수단**도 받음 → 규제 담당 확인 (문서 하나를 맞춰야 함)
 ### 2026-11-30 · backend-A-chatbot-unsupported-lang · Claude (챗봇: 지원하지 않는 언어 → 영어 안내)
 - 한 일: `ai/agent/core/orchestrator.py` — `is_unsupported_language()`(글자의 절반 넘게 한글·로마자·한자·가나가 아니면 True, 글자 2개 미만은 False) + `handle()`에서 응급 검사 뒤 LLM 전에 확인 → 영어 고정 안내 `UNSUPPORTED_LANGUAGE_REPLY`(지원 언어 목록 포함, `ai_generated=False`), 대화 기록에도 남김. 평가 문장 `price-th`(태국어 가격 질문)는 이제 도구 없이 안내 → 기대값을 `must_not_call=get_prices`로
 - 바뀐 계약: 없음 (응답 모양 그대로) · 결정 41 · `docs/agent-spec.md` 1절

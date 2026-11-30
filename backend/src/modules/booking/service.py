@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from core.db import utcnow
@@ -163,9 +163,9 @@ def create_request(
     tenant = db.get(Tenant, tenant_id)
     if tenant is None or not tenant.requests_enabled:
         raise _not_found()
-    # 처리 전 요청 수 제한 (예전 '같은 병원 처리 전 1건'은 풀음, e9f282c)
-    open_count = len(list(db.scalars(select(BookingRequest.id).where(
-        BookingRequest.patient_id == patient_id, BookingRequest.status.in_(("pending", "proposed"))))))
+    # 처리 전 요청 수 제한 (예전 '같은 병원 처리 전 1건'은 풀음, e9f282c). 행을 다 가져오지 않고 DB에서 셈 (11/30)
+    open_count = db.scalar(select(func.count()).select_from(BookingRequest).where(
+        BookingRequest.patient_id == patient_id, BookingRequest.status.in_(("pending", "proposed")))) or 0
     if open_count >= MAX_OPEN:
         raise AppError(409, "booking.too_many", f"처리 전 요청은 {MAX_OPEN}건까지 보낼 수 있습니다", {"max": MAX_OPEN})
     slots = [datetime.fromisoformat(str(s).replace("Z", "+00:00")) for s in data.get("preferred_slots") or []]
