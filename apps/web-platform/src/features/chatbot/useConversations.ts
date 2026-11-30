@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { onAccountReset, type AccountKey } from '../../components/account';
 import { ApiError } from '../../components/api';
 import { useAuth } from '../../components/auth';
+import { readSessionSetting, writeSessionSetting } from '../../components/storage';
 import { searchText, uid, useLocalized } from '../../lib/common';
 import { askChatbot, chatLang, deleteChatSession, getChatSession, listChatSessions } from './chatApi';
 import { GREETING, SAMPLE_CONVERSATIONS } from './sampleConversations';
@@ -20,7 +21,10 @@ import type { ChatMessage, ChipAction, ChatText, Conversation } from './types';
 // /chatbot/{id} = 저장된 대화 (회원은 서버 id, 데모·서버 id가 아직 없는 대화는 화면 id). 첫 질문을 보내면 목록에 넣고 주소를 그 대화로.
 // 전에는 목록에 빈 대화를 늘 끼워 두고 보던 대화를 메모리·탭 저장소로 기억해서, 다른 화면에 갔다 오거나 새로고침하면
 // 엉뚱한 대화·새 대화가 열렸음
+// 다른 화면에 갔다가 메뉴로 /chatbot에 돌아오면 마지막으로 보던 대화로 (계정별, 탭 저장소). 새 채팅은 "새 대화" 버튼으로만
 export type ChatMode = 'demo' | 'member';
+
+type ChatNav = { fresh?: boolean } | null; // "새 대화"로 온 /chatbot이면 마지막 대화로 돌리지 않음
 
 const memory = new Map<AccountKey, Conversation[]>();
 onAccountReset(() => memory.clear());
@@ -76,6 +80,8 @@ export function useConversations(routeId?: string) {
   const { user, account, token } = useAuth();
   const mode: ChatMode = user?.demo ? 'demo' : 'member';
   const navigate = useNavigate();
+  const fresh = !!(useLocation().state as ChatNav)?.fresh;
+  const lastKey = `chat.last@${account}`; // storage.ts가 앞에 "medidaegu."를 붙임
 
   const [list, setList] = useState<Conversation[]>(() => load(account, mode, routeId));
   // 새 채팅: 목록에 넣지 않은 빈 대화 (인사말만). 첫 질문을 보내면 목록으로 옮기고 새 빈 대화를 만든다
@@ -157,6 +163,14 @@ export function useConversations(routeId?: string) {
   // 주소의 대화가 없음: 데모는 바로, 회원은 서버에서 없다고 확인했거나 서버 id 모양이 아닐 때 (불러오는 중엔 아님)
   const notFound = !!routeId && !found && (mode === 'demo' || gone.current.has(routeId) || !isServerId(routeId) || listed);
 
+  // 마지막으로 보던 대화 기억 · /chatbot으로 돌아오면 그 대화로 (새 채팅에서 떠났으면 새 채팅 그대로)
+  useEffect(() => {
+    if (routeId) return void writeSessionSetting(lastKey, routeId);
+    const last = readSessionSetting(lastKey);
+    if (last && !fresh) navigate(`/chatbot/${last}`, { replace: true });
+    else writeSessionSetting(lastKey, null);
+  }, [lastKey, routeId, fresh]); // eslint-disable-line react-hooks/exhaustive-deps -- navigate는 바뀌지 않음
+
   // 서버 id가 생기면(첫 답) 주소를 그 id로 바꿈 — 방문 기록은 늘리지 않음 (뒤로 가기에 빈 화면이 끼지 않게)
   const showServerId = (localId: string, serverId: string | undefined) => {
     if (serverId && routeRef.current === localId && serverId !== localId) navigate(`/chatbot/${serverId}`, { replace: true });
@@ -208,8 +222,8 @@ export function useConversations(routeId?: string) {
 
   const retryLoad = (id: string) => update((prev) => prev.map((c) => (c.id === id ? { ...c, loadFailed: false } : c)));
 
-  // 새 채팅 = /chatbot (빈 대화는 목록에 넣지 않음)
-  const startNew = () => navigate('/chatbot');
+  // 새 채팅 = /chatbot (빈 대화는 목록에 넣지 않음). fresh = 마지막 대화로 돌리지 않음
+  const startNew = () => navigate('/chatbot', { state: { fresh: true } satisfies ChatNav });
 
   // 목록에서 고르면 그 대화 주소로 (서버 id가 있으면 서버 id — 새로고침해도 열림)
   const select = (id: string) => {
@@ -241,7 +255,7 @@ export function useConversations(routeId?: string) {
       });
     }
     update((prev) => prev.filter((c) => c.id !== id));
-    if (id === active?.id) navigate('/chatbot', { replace: true }); // 보던 대화를 지우면 새 채팅으로
+    if (id === active?.id) navigate('/chatbot', { replace: true, state: { fresh: true } satisfies ChatNav }); // 보던 대화를 지우면 새 채팅으로
   };
 
   const push = (id: string, userText: ChatText, reply: BotReply | null) => {
