@@ -7,6 +7,7 @@ import { hospitalNames } from '../hospital/name';
 import { acceptMine, askQuestion, cancelMine, createBooking, listMine, toLocal, ykihoOf, type BookingExtra } from './bookingApi';
 import { useNotifications } from '../notifications/NotificationsProvider';
 import { checkBookingRules } from './bookingRules';
+import { ChangeFailedError } from './bookingErrors';
 import { SAMPLE_THREADS } from './sampleThreads';
 import type { BookingRequest, ConsultThread } from './types';
 
@@ -157,7 +158,15 @@ export function useConsultThreads() {
     const old = bookingOf(id, messageId);
     if (mode === 'member' && token && thread) {
       if (old?.serverId) await cancelMine(token, old.serverId);
-      const next = await toServer(thread, b, extra, messageId);
+      let next: BookingRequest;
+      try {
+        next = await toServer(thread, b, extra, messageId);
+      } catch (e) {
+        if (!old?.serverId) throw e;
+        // 기존 요청은 이미 취소됨 → 카드도 취소로 바꾸고 알림 (전에는 "확인 대기"로 남아 다시 누르면 409, 11/30 검증)
+        editBooking(id, messageId, (o) => ({ ...o, status: 'cancelled', cancelledAt: new Date().toISOString() }));
+        throw new ChangeFailedError(e);
+      }
       editBooking(id, messageId, () => next);
     } else {
       editBooking(id, messageId, (o) => ({ ...o, ...b, status: 'pending', bookingNo: undefined }));
