@@ -6244,86 +6244,99 @@ body.chat-open {
   color: var(--accent);
 }
 
-.guide-toc ol {
+/* 단계 버튼 (2026-11-30): 누르면 아래 패널에 그 단계가 크게 */
+.guide-tabs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.guide-toc a {
+.guide-tab {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: #ffffff;
-  color: inherit;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
   font-weight: 600;
-  font-size: 0.92rem;
-  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
 }
 
-.guide-toc a:hover {
+.guide-tab:hover {
   border-color: var(--accent);
-  color: var(--accent);
+}
+
+.guide-tab.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
 }
 
 .guide-num {
   flex-shrink: 0;
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 800;
 }
 
-.guide-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.guide-tab.is-active .guide-num {
+  color: #ffffff;
 }
 
-.guide-card {
-  display: flex;
-  gap: 20px;
-  padding: 24px;
+.guide-tab.is-safety .guide-num {
+  color: #b91c1c;
+}
+
+.guide-tab.is-safety.is-active {
+  border-color: #dc2626;
+  background: #dc2626;
+}
+
+.guide-tab.is-safety.is-active .guide-num {
+  color: #ffffff;
+}
+
+/* 고른 단계 하나를 크게: 왼쪽 움짤, 오른쪽 짧은 설명 */
+.guide-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  padding: 28px;
   scroll-margin-top: 16px;
 }
 
-.guide-step-no {
-  flex-shrink: 0;
-  width: 56px;
-  color: var(--accent);
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1;
-  opacity: 0.85;
-}
-
-.guide-step-body {
+.guide-panel-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
-.guide-card h2 {
+.guide-panel h2 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.5rem;
 }
 
-.guide-card ul {
+.guide-panel ul {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
-  padding-left: 18px;
-  line-height: 1.65;
+  padding-left: 20px;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.guide-step-no {
+  margin-right: 2px;
+  color: var(--accent);
+  font-weight: 800;
 }
 
 .guide-link {
@@ -6337,14 +6350,44 @@ body.chat-open {
   text-decoration: underline;
 }
 
-/* 응급·안전은 눈에 띄게 (빨강) */
-.guide-card.is-safety {
+/* 응급·안전은 빨강 */
+.guide-panel.is-safety {
   border-left: 4px solid #dc2626;
 }
 
-.guide-card.is-safety .guide-step-no,
-.guide-card.is-safety .guide-eyebrow {
+.guide-panel.is-safety .guide-eyebrow,
+.guide-panel.is-safety .guide-step-no {
   color: #b91c1c;
+}
+
+.guide-pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.guide-pager button {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.guide-pager button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.guide-pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .guide-close {
@@ -6379,14 +6422,32 @@ body.chat-open {
     font-size: 1.5rem;
   }
 
-  .guide-card {
-    flex-direction: column;
-    gap: 8px;
-    padding: 18px;
+  .guide-tab {
+    padding: 10px 12px;
+    font-size: 0.9rem;
   }
 
-  .guide-step-no {
-    font-size: 1.5rem;
+  .guide-panel {
+    padding: 18px;
+    gap: 18px;
+  }
+
+  .guide-panel h2 {
+    font-size: 1.3rem;
+  }
+
+  .guide-panel ul {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 860px) {
+  .guide-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .guide-panel {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -6649,3 +6710,122 @@ body.chat-open {
   color: var(--text-muted);
 }
 
+/* ───── 가이드북 움짤 (2026-11-30, features/guide/GuideDemo.tsx) ─────
+   6초 반복: gd-a1 → gd-a2 → gd-a3 순서로 나타났다가 끝에 함께 사라짐. 장면은 2~3개만, 글자는 크게.
+   동작 줄이기 설정이면 애니메이션 없이 마지막 장면(모두 보임)만 */
+.guide-demo {
+  position: relative;
+  margin: 0;
+  min-height: 300px;
+  padding: 28px 22px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: 1px solid #e4e8ee;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f8fafd, var(--accent-soft));
+  font-size: 1rem;
+  overflow: hidden;
+}
+
+.gd-tag {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gd-a1 { animation: gd-in-1 6s ease-out infinite; }
+  .gd-a2 { animation: gd-in-2 6s ease-out infinite; }
+  .gd-a3 { animation: gd-in-3 6s ease-out infinite; }
+}
+
+@keyframes gd-in-1 { 0%, 4% { opacity: 0; transform: translateY(8px); } 14%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes gd-in-2 { 0%, 32% { opacity: 0; transform: translateY(8px); } 42%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes gd-in-3 { 0%, 58% { opacity: 0; transform: translateY(8px); } 68%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* 01 소개 · 05 예약: 큰 타일 3개가 차례로 */
+.gd-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.gd-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 92px; padding: 16px 12px; border-radius: 14px; background: var(--surface); box-shadow: 0 2px 6px rgb(16 24 40 / 0.08); font-weight: 700; text-align: center; }
+.gd-tile.is-wait { background: #fef3c7; color: #92400e; }
+.gd-tile.is-ok { background: #dcfce7; color: #166534; }
+.gd-emoji { font-size: 2.2rem; line-height: 1; }
+.gd-arrow { color: var(--accent); font-size: 1.5rem; font-weight: 800; }
+
+/* 02 가입: 질문 3개에 "아니요" → 가입 완료 */
+.gd-form { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 340px; }
+.gd-q { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--surface); font-weight: 600; }
+.gd-tick { flex-shrink: 0; color: #15803d; font-weight: 800; }
+.gd-done { align-self: center; margin-top: 4px; padding: 8px 20px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 1.05rem; font-weight: 800; }
+
+/* 03 병원 찾기: 커서가 점을 누르면 병원 창 */
+.gd-map { position: relative; width: 100%; height: 230px; border-radius: 12px; background: repeating-linear-gradient(35deg, #eef3ea 0 26px, #e6ede1 26px 28px), #eef3ea; }
+.gd-dot { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+.gd-dot.is-target { background: #db2777; }
+.gd-dot.is-green { background: #16a34a; }
+.gd-dot.is-purple { background: #7c3aed; }
+.gd-dot.is-gray { background: #64748b; }
+.gd-cursor { position: absolute; left: 46%; top: 34%; width: 26px; height: 26px; margin: 4px 0 0 2px; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 2l15 11-7 1 4 8-3 1-4-8-5 5z' fill='%23111' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E"); }
+.gd-popup { position: absolute; left: 50%; top: 48%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; width: max-content; max-width: 88%; padding: 12px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 6px 16px rgb(16 24 40 / 0.2); }
+.gd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gd-chip { padding: 2px 9px; border-radius: 999px; background: var(--surface-muted); font-size: 0.85rem; }
+.gd-chip.is-pink { background: #fce7f3; color: #be185d; }
+@media (prefers-reduced-motion: no-preference) {
+  .gd-cursor { animation: gd-cursor 6s ease-in-out infinite; }
+  .gd-dot.is-target { animation: gd-tap 6s infinite; }
+  .gd-find .gd-popup.gd-a2 { animation-name: gd-pop; }
+}
+@keyframes gd-cursor { 0% { transform: translate(110px, 80px); opacity: 0; } 6% { opacity: 1; } 24% { transform: none; } 28% { transform: scale(0.8); } 32%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@keyframes gd-tap { 0%, 26% { box-shadow: 0 0 0 0 rgb(219 39 119 / 0.55); } 34% { box-shadow: 0 0 0 14px rgb(219 39 119 / 0); } 100% { box-shadow: none; } }
+@keyframes gd-pop { 0%, 32% { opacity: 0; transform: translate(-50%, 8px); } 42%, 92% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%); } }
+
+/* 04 챗봇 · 07 방문 후: 말풍선 2개 */
+.gd-chat { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 360px; }
+.gd-bubble { display: flex; flex-direction: column; gap: 4px; max-width: 88%; padding: 12px 14px; border-radius: 16px; line-height: 1.45; font-size: 1.02rem; }
+.gd-bubble b { font-size: 0.8rem; color: var(--accent); }
+.gd-bubble.is-me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+.gd-bubble.is-bot { align-self: flex-start; background: var(--surface); border-bottom-left-radius: 4px; box-shadow: 0 2px 6px rgb(16 24 40 / 0.08); }
+.gd-mini-card { margin-top: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-muted); font-weight: 700; }
+.gd-status-ok { align-self: center; padding: 8px 18px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 1.05rem; font-weight: 800; }
+
+/* 06 방문 전: 종에 숫자 → 알림 하나 */
+.gd-notify { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.gd-bell { position: relative; font-size: 3rem; line-height: 1; }
+.gd-badge { position: absolute; top: -4px; right: -10px; min-width: 22px; padding: 0 6px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 0.85rem; font-weight: 800; text-align: center; line-height: 22px; }
+.gd-toast { padding: 14px 18px; border-radius: 14px; background: var(--surface); box-shadow: 0 4px 12px rgb(16 24 40 / 0.12); font-size: 1.05rem; font-weight: 700; }
+
+/* 08 응급: 119 버튼이 천천히 두근 */
+.guide-demo.gd-safety { background: linear-gradient(180deg, #fff7f7, #fee2e2); }
+.gd-safety-box { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.gd-call { padding: 16px 34px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 1.8rem; font-weight: 800; }
+.gd-safety-text { color: #b91c1c; font-size: 1.1rem; font-weight: 800; }
+@media (prefers-reduced-motion: no-preference) {
+  .gd-call { animation: gd-pulse 2s ease-in-out infinite; }
+}
+@keyframes gd-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(220 38 38 / 0.45); } 50% { box-shadow: 0 0 0 14px rgb(220 38 38 / 0); } }
+
+@media (max-width: 600px) {
+  .guide-demo { min-height: 250px; padding: 22px 14px 32px; }
+  .gd-tile { min-width: 76px; padding: 12px 8px; }
+  .gd-emoji { font-size: 1.8rem; }
+  .gd-arrow { font-size: 1.2rem; }
+  .gd-map { height: 200px; }
+}
+
+/* 01 소개: 언어 안내 — 오른쪽 위 언어·통화 메뉴 모양 + 6개 언어가 1초씩 차례로 선택 */
+.gd-row.is-small { flex-wrap: nowrap; gap: 4px; }
+.gd-row.is-small .gd-tile { min-width: 0; padding: 8px 10px; gap: 4px; font-size: 0.85rem; }
+.gd-row.is-small .gd-emoji { font-size: 1.5rem; }
+.gd-row.is-small .gd-arrow { font-size: 1rem; }
+.gd-langbar { display: flex; gap: 6px; margin-top: 4px; }
+.gd-select { padding: 6px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: 0.9rem; font-weight: 700; }
+.gd-langs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 340px; }
+.gd-lang { padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 0.82rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .gd-lang { animation: gd-lang 6s infinite; }
+}
+@keyframes gd-lang { 0%, 15% { border-color: var(--accent); background: var(--accent); color: #fff; } 17%, 100% { border-color: var(--border); background: var(--surface); color: inherit; } }
