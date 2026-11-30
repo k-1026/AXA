@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import AwareDatetime
 from sqlalchemy.orm import Session
 
 from core.db import get_db
@@ -51,8 +52,8 @@ def list_requests(
     db: Db,
     staff: Staff,
     status: str | None = None,
-    start: Annotated[datetime | None, Query(alias="from")] = None,
-    end: Annotated[datetime | None, Query(alias="to")] = None,
+    start: Annotated[AwareDatetime | None, Query(alias="from")] = None,  # 시간대 필수 (11/30 코드 검증)
+    end: Annotated[AwareDatetime | None, Query(alias="to")] = None,
 ):
     rows = _with_replies(db, service.staff_list(db, _tenant(staff), status, start, end))
     audit.log_and_commit(db, _tenant(staff), staff.staff_id, "booking.list", f"booking_requests:{len(rows)}")

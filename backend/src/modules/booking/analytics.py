@@ -202,10 +202,20 @@ SMALL_AVG = 3  # 첫 답변 중앙값·평균: 응답 3건 미만이면 숨김 (
 DAY_CODES = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 
+DATE_MIN, DATE_MAX = date(2000, 1, 1), date(2100, 12, 31)  # 받을 수 있는 날짜 (밖이면 시간대 계산에서 OverflowError → 500이었음, 11/30)
+
+
+def check_date_bounds(*days: date | None) -> None:
+    """2000-01-01~2100-12-31 밖이면 422 validation."""
+    if any(d is not None and not DATE_MIN <= d <= DATE_MAX for d in days):
+        raise AppError(422, "validation", "날짜가 올바르지 않습니다", {"errors": [{"loc": ["from"], "type": "range"}]})
+
+
 def period(start: date | None, end: date | None, today: date, limit: int | None = PERIOD_MAX_DAYS) -> tuple[date, date]:
     """기본 이번 달 1일~오늘 (한국 날짜). from > to 이거나 limit일 넘으면 422 (limit None = 제한 없음)."""
     end = end or today
     start = start or end.replace(day=1)
+    check_date_bounds(start, end)
     if start > end or (limit is not None and (end - start).days + 1 > limit):
         raise AppError(422, "validation", "기간이 올바르지 않습니다", {"errors": [{"loc": ["from"], "type": "range"}]})
     return start, end
