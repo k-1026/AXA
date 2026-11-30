@@ -98,3 +98,14 @@ def test_build_no_kr_or_ko_and_history_spans_12_months(seed, db):
     months = {r.created_at.astimezone(timezone.utc).strftime("%Y-%m") for r in reqs}
     assert len(months) >= 12
     assert all(r.created_at <= datetime(2026, 11, 30, 15, tzinfo=timezone.utc) for r in reqs)  # 미래에 만든 요청 없음
+
+
+@pytest.mark.parametrize("run_day", [date(2026, 11, 26), date(2026, 12, 1), date(2026, 12, 4)])
+def test_open_requests_at_most_2_on_any_run_day(seed, db, run_day):
+    # 시연 직전(12/3~4)에 다시 넣어도 처리 전 요청이 병원당 2건을 넘지 않게 (11/30 최종 검토 — 12/1엔 11건이 남았음)
+    _demo(db)
+    seed.build(db, run_day, (9001, 9002))
+    for hid in (9001, 9002):
+        open_n = db.scalar(select(func.count()).select_from(BookingRequest).where(
+            BookingRequest.hospital_id == hid, BookingRequest.status.in_(("pending", "proposed"))))
+        assert open_n <= 2, (run_day, hid, open_n)

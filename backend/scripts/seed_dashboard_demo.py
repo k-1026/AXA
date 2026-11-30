@@ -222,14 +222,18 @@ class _Seeder:
             path.append((status, at, actor, slot, reason))
             return True
 
+        def fit(t: datetime, after: datetime) -> datetime:
+            """처리 전으로 남기지 않을 요청: 처리 시각이 지금 뒤면 after와 지금 사이로 당김 (어느 날 돌려도 처리 전 ≤ 2건, 11/30 검토)"""
+            return t if open_kind or t <= self.now else after + (self.now - after) / 2
+
         sat = wish.weekday() == 5
         slow = max(0.5, 1.6 - mi * 0.09)  # 오래전일수록 답이 늦음 (점점 빨라지는 모양)
-        respond = _add_clinic(created, int(rng.uniform(15, 300) * slow), week)
+        respond = fit(_add_clinic(created, int(rng.uniform(15, 300) * slow), week), created)
         if open_kind:  # 처리 전으로 남길 최근 요청: 확인 대기 1건 · 시간 제안 1건
             if open_kind == "proposed":
                 go("proposed", respond, "staff", _wish(rng, respond, week))
         elif rng.random() < 0.06:  # 병원이 답하기 전에 환자가 취소
-            go("cancelled", created + timedelta(hours=rng.randint(2, 40)), "patient", reason=_pick(rng, CANCEL))
+            go("cancelled", fit(created + timedelta(hours=rng.randint(2, 40)), created), "patient", reason=_pick(rng, CANCEL))
         else:
             if rng.random() < 0.45:  # 답장 먼저
                 text = STAFF[0]
@@ -237,7 +241,7 @@ class _Seeder:
                     db.add(Reply(request_id=req.id, kind="free", text_ko=text["ko"], text_translated=text[lang], approved_by=staff_id,
                                  sent_at=respond.astimezone(timezone.utc), created_at=respond.astimezone(timezone.utc)))
                     self.counts["replies"] += 1
-                respond = _add_clinic(respond, rng.randint(10, 120), week)
+                respond = fit(_add_clinic(respond, rng.randint(10, 120), week), respond)
             roll = rng.random()
             if roll < (0.25 if sat else 0.10):
                 go("rejected", respond, "staff", reason=_pick(rng, REJECT))
@@ -245,10 +249,10 @@ class _Seeder:
                 slot = _wish(rng, respond, week)
                 ok = go("proposed", respond, "staff", slot)
                 if ok and rng.random() < 0.2:
-                    respond = _add_clinic(respond, rng.randint(60, 600), week)
+                    respond = fit(_add_clinic(respond, rng.randint(60, 600), week), respond)
                     slot = _wish(rng, respond, week)
                     ok = go("proposed", respond, "staff", slot)
-                answer = respond + timedelta(hours=rng.randint(2, 30))
+                answer = fit(respond + timedelta(hours=rng.randint(2, 30)), respond)
                 if ok and rng.random() < 0.8:
                     go("confirmed", answer, "patient", slot)
                 elif ok:
