@@ -104,6 +104,9 @@ def test_availability_and_dates():
     ok = R.run("check_availability", {"hospital_id": 9001, "date_from": "2026-12-01", "date_to": "2026-12-02"}, SHORT)
     assert set(ok["slots"]) == {"2026-12-01", "2026-12-02"}
     assert "error" in R.run("check_availability", {"hospital_id": 9001, "date_from": "12/01"}, SHORT)
+    # 국내 거주자는 메디대구로 상담 요청을 못 하므로 시간 후보도 주지 않음 (11/30 코드 검증)
+    resident = R.run("check_availability", {"hospital_id": 9001, "date_from": "2026-12-01"}, ToolContext(residency="resident"))
+    assert resident["status"] == "not_available" and "slots" not in resident
 
 
 def test_my_bookings_and_aftercare():
