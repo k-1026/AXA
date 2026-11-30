@@ -9,7 +9,7 @@ import { DEPARTMENT_COLORS } from '../hospital/filters';
 import { useHospitalName } from '../hospital/name';
 import type { DepartmentKey, Hospital } from '../hospital/types';
 import { HospitalAddress } from '../hospital/HospitalAddress';
-import { membershipOf, type Membership } from '../hospital/membership';
+import { hasAftercare, membershipOf, type Membership } from '../hospital/membership';
 
 const DAEGU_CENTER: [number, number] = [35.8714, 128.6014];
 const DAEGU_ZOOM = 12;
@@ -98,6 +98,7 @@ export function HospitalMap({ hospitals, fetchedAt, selectedDept, focus = null }
         {membership && (
           <p className="popup-badges">
             <span className="popup-badge">{t('popup.partner')}</span>
+            {hasAftercare(h) && <span className="popup-badge is-aftercare">{t('popup.aftercare')}</span>}
             {membership === 'premium' && <PremiumBadge id={h.id} label={t('popup.premium')} tip={t('popup.premiumTip')} />}
           </p>
         )}

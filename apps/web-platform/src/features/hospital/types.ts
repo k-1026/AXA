@@ -5,6 +5,8 @@ export interface Hospital {
   id: string;
   /** 시연용 가상 병원 (data/processed/demo/demo_hospital.json). 이름 뒤에 "시연용" 표시, 예시 일정·예약은 이 병원만 */
   demo?: true;
+  /** 사후관리 지원 병원 (방문 뒤 그 병원 의료진과 메시지). 지금은 예시 병원 파일의 aftercare (= DB tenants.aftercare_enabled) */
+  aftercare?: true;
   name: string;
   nameEn: string; // 한국어 외 모든 언어에서 쓰는 영어 이름
   type: string;
