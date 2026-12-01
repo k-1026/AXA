@@ -188,7 +188,7 @@ def main() -> None:
                     [("confirmed", c + timedelta(hours=15), "staff", v), ("visited", v + timedelta(hours=2), "staff", None),
                      ("paid", v + timedelta(hours=2, minutes=15), "staff", None)],
                     paid=(1_860_000, "cash"))
-        th = AftercareThread(request_id=r.id, tenant_id=t.id, status="in_progress", tags=["redness"],
+        th = AftercareThread(request_id=r.id, tenant_id=t.id, status="in_progress", tags=["붉은기"],
                              created_at=kst(d(-19), 9), last_message_at=kst(d(-18), 10, 20))
         db.add(th)
         db.flush()
