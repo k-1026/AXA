@@ -344,6 +344,25 @@ def check_availability(args: JSON, ctx: ToolContext) -> JSON:
             "note": "Times are candidates only. The hospital confirms the booking."}
 
 
+def _known_booking_values(args: JSON, department: str | None) -> JSON:
+    """예약 폼에 미리 채울 값 (12/1). 형식이 맞는 것만 — 날짜·국적이 이상하면 빈칸으로 두고 환자가 폼에서 고름.
+    비자 도움은 넣지 않음: 폼에서 환자가 직접 고름 (모델이 지어 넣던 칸, 2026-11-24)"""
+    known: JSON = {}
+    if department in DEPT_CODES:
+        known["department_code"] = DEPT_CODES[department]
+    slots = [s for s in (args.get("preferred_slots") or []) if isinstance(s, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", s.strip())]
+    if slots:
+        known["preferred_slots"] = [s.strip() for s in slots[:3]]
+    if isinstance(args.get("language"), str) and args["language"].strip():
+        known["language"] = args["language"].strip()
+    nat = str(args.get("nationality") or "").strip().upper()
+    if re.fullmatch(r"[A-Z]{2}", nat) and nat != "KR":
+        known["nationality"] = nat
+    if isinstance(args.get("inquiry"), str) and args["inquiry"].strip():
+        known["inquiry"] = args["inquiry"].strip()[:500]
+    return known
+
+
 def prepare_booking_request(args: JSON, ctx: ToolContext) -> JSON:
     if ctx.residency is None:
         return {"status": "needs_info", "ask": "residency",
@@ -377,7 +396,9 @@ def prepare_booking_request(args: JSON, ctx: ToolContext) -> JSON:
     missing = [k for k in ("department", "preferred_slots", "language", "nationality", "visa_needed", "inquiry")
                if (department if k == "department" else args.get(k)) in (None, "", [])]
     if missing:
-        out = {"status": "needs_info", "missing": missing, "hospital_departments": h["departments"]}
+        out = {"status": "needs_info", "missing": missing, "hospital_departments": h["departments"],
+               # 화면 예약 폼(booking_form 카드, 12/1)에 미리 채울 값: 사용자가 말한 것만, 형식이 맞는 것만. 빈칸은 환자가 폼에서
+               "hospital_id": h["id"], "hospital_name_en": h["name_en"], "known": _known_booking_values(args, department)}
         if "visa_needed" in missing:
             out["note"] = ("Ask the user whether they want the hospital's help with visa paperwork and wait for their answer. "
                            "Then pass visa_needed with visa_statement copied from their own words. Never assume it.")

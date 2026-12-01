@@ -96,7 +96,9 @@ def test_made_up_visa_answer_gets_no_draft_card():
     state.history = [{"role": "user", "content": "예시 피부과의원에 12월 2일 오후 2시 여드름 흉터 상담 요청"},
                      {"role": "assistant", "content": "국적이 어디세요?"}]
     first = orch.handle(state, "베트남이에요")
-    assert first.cards == [] and state.booking_draft is None
+    # 초안 카드는 없고, 빈칸(비자)을 환자가 채우는 예약 폼 카드만 (12/1)
+    assert [c["type"] for c in first.cards] == ["booking_form"] and state.booking_draft is None
+    assert first.cards[0]["data"]["missing"] == ["visa_needed"] and "visa_needed" not in first.cards[0]["data"]["known"]
     assert '"missing": ["visa_needed"]' in llm.calls[1][0][-1]["content"]
     second = orch.handle(state, "아니요 필요 없어요")  # 사용자가 실제로 답한 뒤에는 초안이 생김
     assert [c["type"] for c in second.cards] == ["booking_draft"] and state.booking_draft["visa_needed"] is False

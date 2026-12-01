@@ -101,6 +101,16 @@ class BookingDraftData(_Model):
     note: str
 
 
+class BookingFormData(_Model):
+    """예약 폼 카드 (12/1): 요청서에 빈칸이 있을 때. 프론트는 예약 화면(/reserve/{병원})을 열어 known을 미리 채우고
+    missing 칸에서 멈춘다 → 환자가 직접 채우고 동의·보내기 (human in the loop). 제출은 예약 화면의 요청서 API"""
+
+    hospital_id: int
+    hospital_name_en: str | None = None
+    known: dict[str, Any]  # department_code, preferred_slots('YYYY-MM-DD HH:MM' 한국 시간), language, nationality, inquiry
+    missing: list[str]
+
+
 class BookingBrief(_Model):
     id: str
     hospital_id: int
@@ -186,6 +196,11 @@ class BookingDraftCard(_Model):
     data: BookingDraftData
 
 
+class BookingFormCard(_Model):
+    type: Literal["booking_form"]
+    data: BookingFormData
+
+
 class BookingListCard(_Model):
     type: Literal["booking_list"]
     data: BookingListData
@@ -204,7 +219,7 @@ class HospitalQuestionCard(_Model):
 Card = Annotated[
     Union[
         HospitalListCard, HospitalSuggestionsCard, HospitalDetailCard, PriceListCard, PriceGuideCard, SourcesCard,
-        TimeSlotsCard, BookingDraftCard, BookingListCard, AftercareThreadCard, HospitalQuestionCard,
+        TimeSlotsCard, BookingDraftCard, BookingFormCard, BookingListCard, AftercareThreadCard, HospitalQuestionCard,
     ],
     Field(discriminator="type"),
 ]

@@ -85,6 +85,10 @@ def _card(tool: str, result: JSON) -> JSON | None:
     kind = CARD_TYPES.get(tool)
     if not kind or "error" in result:
         return None
+    if tool == "prepare_booking_request" and result.get("status") == "needs_info" and result.get("hospital_id"):
+        # 빈칸이 있으면 글로 묻지 않고 화면 예약 폼으로 (12/1, human in the loop): 아는 값은 채우고 빈칸은 환자가 직접
+        return {"type": "booking_form", "data": {"hospital_id": result["hospital_id"], "hospital_name_en": result.get("hospital_name_en"),
+                                                 "known": result.get("known") or {}, "missing": result.get("missing") or []}}
     if tool == "prepare_booking_request" and result.get("status") != "draft":
         return None
     if tool == "open_aftercare_thread" and result.get("status") != "opened":
