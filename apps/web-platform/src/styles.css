@@ -7365,15 +7365,15 @@ html.dock-big .chat-dock-fab { display: none; }
   gap: 12px;
   width: 100%;
   min-height: calc(100dvh - 160px);
-  color: var(--c-ink-70);
+  color: var(--text);
   font-size: 14px;
 }
 .page-loading p { margin: 0; }
 .page-loading-spinner {
   width: 28px;
   height: 28px;
-  border: 3px solid var(--c-blue-14);
-  border-top-color: var(--c-blue);
+  border: 3px solid rgb(31 111 235 / 0.14);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: page-loading-spin 0.8s linear infinite;
 }
