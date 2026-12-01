@@ -351,7 +351,8 @@
       "validation": "Vui lòng kiểm tra lại thông tin đã nhập.",
       "network": "Không thể kết nối máy chủ. Vui lòng thử lại sau.",
       "unknown": "Đã có lỗi xảy ra. Vui lòng thử lại sau."
-    }
+    },
+    "checking": "Đang kiểm tra thông tin đăng nhập…"
   },
   "chat": {
     "title": "Medi Chatbot",
