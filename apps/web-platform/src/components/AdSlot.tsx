@@ -18,6 +18,8 @@ export function AdSlot({
   const { t } = useTranslation();
   return (
     <aside className={`ad-slot ${image ? 'has-image' : ''} ${className}`} aria-label={t('ad.label')}>
+      {/* 의료 정보와 광고를 구분하도록 이미지 위에 '광고' 표시 (화면 읽기는 aside의 aria-label로) */}
+      {image && <span className="ad-badge" aria-hidden="true">{t('ad.label')}</span>}
       {image ? (
         href ? (
           <a href={href} target="_blank" rel="noopener noreferrer sponsored">

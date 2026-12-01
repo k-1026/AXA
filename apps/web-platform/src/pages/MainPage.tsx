@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AdRotator, type Ad } from '../components/AdRotator';
@@ -53,6 +54,14 @@ export function MainPage() {
 
   return (
     <div className="main-page">
+      {/* 처음 온 사람에게 무엇을 하는 곳인지 + 다음 행동 2개 (2026-12-01 디자인 평가) */}
+      <section className="home-intro">
+        <p>{t('home.intro')}</p>
+        <div className="guide-ctas">
+          <Link to="/hospitals" className="guide-cta">{t('guide.cta')} →</Link>
+          <Link to="/chatbot" className="guide-cta is-secondary">{t('guide.cta2')} →</Link>
+        </div>
+      </section>
       <section className="map-card" aria-labelledby="map-title">
         <div className="map-card-head">
           <h1 id="map-title">{t('map.title')}</h1>

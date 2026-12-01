@@ -5,7 +5,6 @@ import { SavedHospitalCard } from '../features/mypage/SavedHospitalCard';
 import { ArrowLeftIcon } from '../features/mypage/icons';
 import { SAVED_DEPTS, type SavedDept } from '../features/mypage/sampleData';
 import { useMyPageData } from '../features/mypage/useMyPageData';
-import { LegalLinks } from '../features/legal/LegalLinks';
 
 type Sort = 'recent' | 'name';
 
@@ -62,7 +61,7 @@ export function SavedHospitalsPage() {
           </button>
           {SAVED_DEPTS.map((d) => (
             <button key={d.key} type="button" aria-pressed={dept === d.key} onClick={() => setDept(d.key)}>
-              {d.label[lang]}
+              {t(`dept.${d.key}`)}
             </button>
           ))}
         </div>
@@ -75,9 +74,6 @@ export function SavedHospitalsPage() {
           <p className="mp-saved-empty">{t(saved.length ? 'mypage.saved.empty' : 'mypage.saved.none')}</p>
         )}
       </div>
-
-
-      <LegalLinks />
     </div>
   );
 }

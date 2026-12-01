@@ -906,5 +906,8 @@
     "price": "Cost information",
     "facility": "Facilities",
     "aftercare": "Aftercare"
+  },
+  "home": {
+    "intro": "Find Daegu hospitals in 6 languages — from AI chat to booking and aftercare, all in one place."
   }
 }
