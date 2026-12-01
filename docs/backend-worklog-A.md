@@ -6,6 +6,13 @@
 ## 형식 (복사해서 아래에 추가)
 
 ```
+### 2026-12-01 · backend-A-chat-stream · Claude (챗봇 진행 상태 스트리밍)
+- 한 일: 새 `POST /chatbot/ask/stream` — `/ask`와 같은 처리 + 도구를 부를 때마다 진행 상태 한 줄(NDJSON). 오케스트레이터 `handle(on_progress=)` · `ChatService.ask(on_progress=)` 추가(넘기지 않으면 예전과 같음). 처리는 작업 스레드 1개가 하고 응답은 큐를 읽어 흘려 보냄. 배경: 배포본 챗봇 한 턴 8~23초 동안 화면이 "답을 준비하고 있어요"만 보임 (`docs/로딩-속도-측정-2026-12-01.md`)
+- 바뀐 계약: contracts 7절 (엔드포인트 추가만)
+- 테스트: backend+ai 784 passed (새 `test_chatbot_stream.py` 6개: 도구별 상태 → done·저장, 이어 묻기, error 줄 404·503, 예상 못 한 오류는 `internal`만, 알림 실패해도 답)
+- 다음 할 일: 화면 `ChatDock`이 stream 사용(`frontend-chat-progress`) · 배포 뒤 Vercel에서 줄이 하나씩 오는지 `curl -N`으로 확인 (문서상 Python 스트리밍 지원)
+- B에게 요청: 없음
+
 ### YYYY-MM-DD · 브랜치 · 도구(Claude/Codex/직접)
 - 한 일:
 - 바뀐 계약: 없음 / contracts n절

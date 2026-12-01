@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 
 from dataclasses import dataclass, field
@@ -22,6 +23,8 @@ from ai.agent.tools.booking_store import BookingError, BookingGateway, BookingSt
 from ai.agent.tools.registry import JSON, ToolContext, ToolRegistry
 from ai.llm import safety
 from ai.llm.client import LLMResponse, Message, tool_result_message
+
+log = logging.getLogger(__name__)
 
 # 도구 이름 → 화면 카드 종류. 결과가 오류이거나 비어 있으면 카드를 만들지 않는다
 CARD_TYPES = {
@@ -36,6 +39,11 @@ CARD_TYPES = {
     "open_aftercare_thread": "aftercare_thread",
     "draft_hospital_question": "hospital_question",
 }
+
+
+# 진행 상태 알림 (12/1, 챗봇 스트리밍): 도구를 부르기 직전에 도구 이름, 번역 직전에 "translate".
+# 화면이 "병원 찾는 중…"처럼 보여 주는 데만 쓴다 — 도구 인자·결과·대화 글은 넘기지 않는다
+ProgressFn = Callable[[str], None]
 
 
 class ChatLLM(Protocol):
@@ -212,8 +220,18 @@ class Orchestrator:
             state.history.append({"role": "assistant", "content": text})
         return SubmitResult(True, booking=booking, text=text)
 
-    def handle(self, state: ConversationState, user_text: str, extra_context: str | None = None) -> ChatReply:
-        """extra_context: 이번 턴에만 시스템 프롬프트에 덧붙이는 맥락 (보여 준 병원 목록, 요청서 초안, 제출 알림 등)."""
+    def handle(self, state: ConversationState, user_text: str, extra_context: str | None = None,
+               on_progress: ProgressFn | None = None) -> ChatReply:
+        """extra_context: 이번 턴에만 시스템 프롬프트에 덧붙이는 맥락 (보여 준 병원 목록, 요청서 초안, 제출 알림 등).
+        on_progress: 진행 상태 알림 (위 ProgressFn). 알림이 실패해도 답은 만든다"""
+        def progress(step: str) -> None:
+            if on_progress is None:
+                return
+            try:
+                on_progress(step)
+            except Exception:  # noqa: BLE001 — 화면 알림 실패가 답을 막으면 안 됨
+                log.warning("progress callback failed", exc_info=False)
+
         verdict = self.safety_check(user_text, state.language) if self.safety_check else None
         if verdict and verdict.action == "block":
             # 응급: LLM 호출 없이 고정 문구. 기록에는 원문 대신 표시만 남긴다
@@ -280,6 +298,7 @@ class Orchestrator:
             steps += 1
             turn.append(res.as_assistant_message())
             for tc in res.tool_calls:
+                progress(tc.name)
                 result = self.registry.run(tc.name, tc.arguments, ctx)
                 trace.append(ToolTrace(tc.name, tc.arguments, ok="error" not in result))
                 turn.append(tool_result_message(tc.id, tc.name, result))
@@ -299,6 +318,7 @@ class Orchestrator:
         if needs_translation(text, state.language):
             # 설정 언어로 한 번 더 옮긴다 (도구 없이 1번). 실패하면 원래 답 그대로
             name = LANGUAGE_NAMES[state.language]
+            progress("translate")
             try:
                 fixed = self.llm.chat([
                     {"role": "system", "content": f"Translate the assistant message into {name}. Keep hospital names in "

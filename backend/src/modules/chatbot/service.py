@@ -14,7 +14,7 @@ from functools import lru_cache
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ai.agent.core.orchestrator import ChatLLM
+from ai.agent.core.orchestrator import ChatLLM, ProgressFn
 from ai.agent.schemas import ChatResponse
 from ai.agent.service import MAX_SESSIONS_PER_PATIENT, ChatService, ChatServiceError, PatientInfo, RateLimiter
 from ai.llm.client import LLMClient
@@ -49,12 +49,13 @@ def _app_error(e: ChatServiceError) -> AppError:
 
 
 def ask(db: Session, llm: ChatLLM, limiter: RateLimiter, patient_id: uuid.UUID,
-        session_id: uuid.UUID | None, message: str, language: str | None) -> ChatResponse:
+        session_id: uuid.UUID | None, message: str, language: str | None,
+        on_progress: ProgressFn | None = None) -> ChatResponse:
     patient = patient_service.get(db, patient_id)
     info = PatientInfo(str(patient_id), patient.timezone, patient.residency)
     try:
         return _service(db, llm, limiter).ask(info, str(session_id) if session_id else None, message,
-                                              language or patient.preferred_lang)
+                                              language or patient.preferred_lang, on_progress=on_progress)
     except ChatServiceError as e:
         raise _app_error(e) from e
 
