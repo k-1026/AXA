@@ -17,6 +17,7 @@ import { useConversations } from './useConversations';
 import { ChatSidebar } from './ChatSidebar';
 import { dotDate } from './time';
 import type { Conversation } from './types';
+import { withFade } from '../../components/fade';
 import { currentStep, setReplayNavigator, startReplay, stepsOf, stopReplay, useReplay, webHospitalId, type ReplayCard } from './replay';
 
 const OPEN_KEY = 'chat.dockOpen';
@@ -26,7 +27,7 @@ export function ChatDock() {
   const navigate = useNavigate();
   // 재생이 주소를 옮길 수 있게 (라우터는 여기 있음)
   useEffect(() => {
-    setReplayNavigator((to) => navigate(to));
+    setReplayNavigator((to) => withFade(() => navigate(to))); // 병원 → 예약 화면 이동을 페이드로 (12/1)
     return () => setReplayNavigator(null);
   }, [navigate]);
 

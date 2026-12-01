@@ -6,6 +6,7 @@
 // - human in the loop (12/1): AI는 사용자가 말한 값만 채우고 멈춤 → 빈칸(missing)·동의·보내기는 환자가 예약 화면에서 직접.
 //   AI는 제출하지 않음 (결정 3·32)
 import { useSyncExternalStore } from 'react';
+import { withFade } from '../../components/fade';
 import type { ChatCard } from './chatApi';
 
 export type DraftData = Extract<ChatCard, { type: 'booking_draft' }>['data'];
@@ -131,12 +132,12 @@ export async function startReplay(card: ReplayCard, webId: string) {
 
 // 예약 화면에서 보내기 성공 → 재생 끝 (완료 화면은 예약 화면이 그대로 보여 줌)
 export function replaySent() {
-  if (state) set({ ...state, status: 'sent' });
+  if (state) withFade(() => set({ ...state!, status: 'sent' })); // 안내 상자가 사라지는 것도 부드럽게
 }
 // 직접 고르기·닫기
 export function stopReplay() {
   run++;
-  set(null);
+  if (state) withFade(() => set(null));
 }
 
 // 화면이 적용할 값: index까지의 patch (늦게 뜬 화면도 같은 결과)

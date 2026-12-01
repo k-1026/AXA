@@ -9,6 +9,7 @@ import { localHospitalName } from '../hospital/localize';
 import { useHospitals } from '../hospital/useHospitals';
 import { BookingDraftActions, QuestionCard } from './ActionCards';
 import { replayKey, startReplay, useReplay, webHospitalId, type ReplayCard } from './replay';
+import { withFade } from '../../components/fade';
 
 // 챗봇 병원 번호(DB 숫자) → 웹 병원 목록 id. 시연 병원은 'DEMO-9001' 형식 (hospitalProfile.ts와 같은 규칙).
 // 병원 상세 링크와 예약 화면 따라가기가 같이 씀. 목록에 없으면 null
@@ -176,7 +177,7 @@ function AftercareCard({ data }: { data: Extract<ChatCard, { type: 'aftercare_th
     <section className="chat-card">
       <h3>{t('chat.card.aftercare')}</h3>
       <blockquote className="chat-card-quote">{data.first_message}</blockquote>
-      <button type="button" onClick={() => navigate('/aftercare', { state })}>
+      <button type="button" onClick={() => withFade(() => navigate('/aftercare', { state }))}>
         {t('chat.card.aftercareOpen')}
       </button>
       <p className="chat-card-note">{t('chat.card.aftercareNote')}</p>
@@ -195,7 +196,7 @@ function PriceGuideCard({ q, dept }: { q?: string; dept?: DepartmentKey }) {
   return (
     <section className="chat-card">
       {(q || dept) && <h3>{q ? `"${q}"` : t(`dept.${dept}`)}</h3>}
-      <button type="button" onClick={() => navigate(`/prices${qs ? `?${qs}` : ''}`)}>
+      <button type="button" onClick={() => withFade(() => navigate(`/prices${qs ? `?${qs}` : ''}`))}>
         {t('chat.link.prices')}
       </button>
       {/* 금액 고지(공공 비급여·내국인 기준·병원 확인)는 가격 가이드 화면에 있다 */}

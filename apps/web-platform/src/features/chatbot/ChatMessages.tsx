@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BotIcon, CopyIcon, ThumbIcon } from './icons';
+import { withFade } from '../../components/fade';
 import { AnswerText, ChatCards } from './ChatCards';
 import { kstDay, longDate, msgTime } from './time';
 import { useLocalized } from '../../lib/common';
@@ -135,7 +136,7 @@ export function ChatMessages({ conversation, onChip, onRetry }: Props) {
                           type="button"
                           // 지난 질문의 버튼은 링크만 계속 쓸 수 있다
                           disabled={c.action.kind !== 'link' && !isLastBot(m)}
-                          onClick={() => (c.action.kind === 'link' ? navigate(c.action.to) : onChip(c))}
+                          onClick={() => (c.action.kind === 'link' ? ((to: string) => withFade(() => navigate(to)))(c.action.to) : onChip(c))}
                         >
                           {text(c.label)}
                         </button>
