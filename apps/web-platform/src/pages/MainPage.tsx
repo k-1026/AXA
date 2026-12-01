@@ -12,7 +12,7 @@ import { hasAftercare } from '../features/hospital/membership';
 // 메인 하단 광고 배너 (비의료 일반 광고주만 · 5초마다 두 칸씩 넘어감)
 const ADS: Ad[] = [
   // 두 칸짜리 배너 (wide: 한 화면에 이것만)
-  { image: '/ads/daesatu-festival.png', alt: '대사투! 페스티벌 — 대구야, 한바탕 놀자! 사투리로 만나고, 축제로 즐기고', wide: true },
+  { image: '/ads/daegu-festival-en.webp', alt: "Daegu Festival — Daegu, Let's Play! Explore Daegu festivals with Daekimi & Oejimong", wide: true },
   { image: '/ads/eworld-daegu.webp', alt: "E-World Daegu — Your Daegu play date. Let's play", href: 'https://eworld.kr/#' },
   { image: '/ads/daegu-chimac-festival.webp', alt: 'Daegu Chimac Festival — Chicken. Beer. Daegu. Taste the fun', href: 'https://www.chimacfestival.com' },
 ];
