@@ -82,6 +82,11 @@ METHODS = [("card", 60), ("cash", 20), ("transfer", 15), ("other", 5)]
 TAGS = {"dermatology": ["붓기", "붉은기", "재방문 일정", "통역", "비용 설명", "안내 부족"],
         "ophthalmology": ["안구 건조", "재방문 일정", "통역", "비용 설명", "안내 부족"]}
 TAGS["plastic"] = TAGS["dermatology"]
+# 지난달 한마디 (12/1, 대시보드 InsightCard): 지난달(실행일 기준 전달)에 사후관리 대화를 더 만들고 이 태그를 몰아줌
+# → 사후관리 탭 카드가 "붓기 N건, 그 전달보다 늘었어요"를 보여 줄 만큼 (5건 이상). 별도 난수(rng3)라 다른 숫자는 그대로
+TREND_TAG = {"dermatology": "붓기", "ophthalmology": "안구 건조"}
+TREND_EXTRA = 0.7  # 사후관리 대화가 안 생긴 방문 중 지난달 대화를 더 만드는 비율
+TREND_HIT = 0.85  # 지난달 대화에 유행 태그를 붙이는 비율
 
 # 요청서 글 (환자 언어, 한국어 번역) — 미리 쓴 가상 문장
 REQ_MSG = {
@@ -216,6 +221,9 @@ class _Seeder:
         self.now = datetime.combine(today, time(17), KST)  # 이 시각 뒤의 일은 만들지 않음
         self.rng = random.Random(SEED)
         self.rng2 = random.Random(SEED + 1)  # B·C 묶음 기록용 (기존 숫자를 바꾸지 않게)
+        self.rng3 = random.Random(SEED + 2)  # 지난달 사후관리 태그용 (12/1, 기존 숫자를 바꾸지 않게)
+        first = today.replace(day=1)
+        self.trend_month = ((first - timedelta(days=1)).year, (first - timedelta(days=1)).month)  # 실행일의 전달
         self.visits: list[tuple[BookingRequest, datetime]] = []  # 병원별 방문 완료 (요청서, 방문 끝난 시각)
         self.rated: dict = {}  # 요청서 id → 만족도 낸 시각 (병원별)
         self.n = 0
@@ -330,6 +338,8 @@ class _Seeder:
             req.updated_at = path[-1][1].astimezone(timezone.utc)
         if prev in ("visited", "paid") and rng.random() < 0.3:
             self.aftercare(t, req, lang, week, staff_id)
+        elif prev in ("visited", "paid") and self.rng3.random() < TREND_EXTRA:
+            self.aftercare(t, req, lang, week, staff_id, rng=self.rng3, trend_only=True)
         self.questions(req, lang, created, path, translated=bool(msg))
         if prev in ("visited", "paid"):
             self.satisfaction(req, path)
@@ -391,14 +401,21 @@ class _Seeder:
         self.rated[req.id] = at
         self.counts["satisfaction"] += 1
 
-    def aftercare(self, t: Tenant, req: BookingRequest, lang: str, week: Week, staff_id) -> None:
-        rng, db = self.rng, self.db
+    def aftercare(self, t: Tenant, req: BookingRequest, lang: str, week: Week, staff_id,
+                  rng: random.Random | None = None, trend_only: bool = False) -> None:
+        """사후관리 대화 1개. trend_only = 지난달에 시작하는 대화만 더 만듦 (지난달 한마디용, rng3)"""
+        rng, db = rng or self.rng, self.db
         visit = req.confirmed_slot.astimezone(KST)
         start = visit + timedelta(days=rng.randint(1, 4), hours=rng.randint(0, 6))
         if start > self.now:
             return
+        in_trend = (start.year, start.month) == self.trend_month
+        if trend_only and not in_trend:
+            return
         dept = "ophthalmology" if req.department_code == "ophthalmology" else "dermatology"
         tags = rng.sample(TAGS[dept], rng.choice((1, 1, 2)))
+        if in_trend and TREND_TAG[dept] not in tags and self.rng3.random() < TREND_HIT:
+            tags = [TREND_TAG[dept], *tags][:2]
         text, ko = rng.choice(AFTER_MSG[lang])
         reply_at = _add_clinic(start, rng.randint(30, 500), week)
         replied = reply_at <= self.now

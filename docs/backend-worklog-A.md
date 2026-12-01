@@ -17,6 +17,15 @@
 
 ## 기록
 
+### 2026-12-01 · backend-A-seed-aftercare-tags · Claude (지난달 한마디용 시연 태그)
+- 한 일: `seed_dashboard_demo.py` — 실행일의 **전달**에 시작하는 사후관리 대화를 더 만들고(방문 중 대화 없던 것의 70%), 그 대화에 유행 태그(피부·성형 `붓기`, 안과 `안구 건조`)를 85% 붙임. 따로 둔 난수(SEED+2)라 요청·결제·질문·만족도 등 다른 숫자는 그대로 (고치기 전/후 비교: threads 36 → 48만 바뀜, 12/3 실행 기준 9001 11월 붓기 16건 · 10월 2건)
+  - 이유: 프론트 대시보드 "지난달 한마디"(`frontend-dashboard-insight`)의 사후관리 카드는 태그 5건 이상일 때만 뜨는데, 기존 시드는 한 달 최대 3건이라 4곳 모두 숨겨졌음
+- 바뀐 계약: 없음
+- 테스트: 백엔드 전체 471 통과 (새: `test_last_month_aftercare_tag_reaches_insight_threshold` 12/1·12/3·12/4 실행일 3개)
+- 다음 할 일: 12/3~4 시연 데이터 다시 넣을 때 이 버전으로 (`uv run --no-sync python backend/scripts/seed_dashboard_demo.py`)
+- B에게 요청: 없음
+- 막힌 것·질문: 공용 DB에는 아직 안 넣음 (다시 넣는 시점은 팀 일정대로)
+
 ### 2026-11-30 · backend-A-dashboard-bc · Claude (대시보드 B·C 묶음)
 - 한 일: 설계 `docs/대시보드-BC-설계-2026-11-30.md`(사용자 승인 — 홍보 링크는 저장만)·계획 `docs/superpowers/plans/2026-11-30-dashboard-bc.md`대로
   - 리비전 **0021**: `page_events`에 `target`·type click·interest, 새 표 `promo_links`·`manual_bookings`·`satisfaction` (RLS 켬). 오프라인 SQL로 제약 이름이 공용 DB 실제 이름과 같은 것 확인
