@@ -17,6 +17,16 @@
 
 ## 기록
 
+### 2026-12-01 · backend-A-ai-assist · Claude (병원 쪽 AI: 답장 초안·사후관리 요약)
+- 한 일: 사용자 결정 B — 빈 파일로 남아 있던 병원 쪽 AI를 채움 (결정 45)
+  - AI: 프롬프트 `ai/agent/prompts/hospital.py`, `ai/agent/tools/draft_reply.py`(초안 + 금액 문장 제거 + 의료 질문·응급·비자 주의 문장), 새 `ai/agent/tools/summarize_aftercare.py`(JSON 요약·키워드 1~3개)
+  - 서버: 새 `modules/agent/assist.py`(DB 읽기·동의 확인), `POST /tenant/booking-requests/{id}/reply-draft`(저장 안 함), `POST /tenant/aftercare/{id}/summary`, 답장 `ai_draft` 입력·응답, 열람 기록 `booking.draft`·`aftercare.summary`, 에러 `agent.unavailable`
+  - 빈 파일 3개 삭제: `ai/agent/tools/schedule.py`·`summarize_request.py`·`translate.py` (코드·칸 표시·`modules/agent/translate.py`로 이미 됨)
+- 바뀐 계약: contracts 4·6-2·6-4절 + 변경 이력, `docs/agent-spec.md` 2절
+- 테스트: 백엔드·AI 770개 통과 (새: `ai/tests/test_hospital_assist.py` 8 · `backend/tests/test_ai_assist.py` 10)
+- 다음 할 일: 대시보드 버튼(`frontend` 브랜치)과 같이 main으로, 실제 LLM으로 한 번 확인
+- B 확인 필요: `booking/router_tenant.py`·`booking/schemas.py`·`booking/service.py`(`ai_draft`), `aftercare/router_tenant.py`(summary 경로), `audit/service.py`(행동 2개)
+
 ### 2026-11-30 · backend-A-dashboard-bc · Claude (대시보드 B·C 묶음)
 - 한 일: 설계 `docs/대시보드-BC-설계-2026-11-30.md`(사용자 승인 — 홍보 링크는 저장만)·계획 `docs/superpowers/plans/2026-11-30-dashboard-bc.md`대로
   - 리비전 **0021**: `page_events`에 `target`·type click·interest, 새 표 `promo_links`·`manual_bookings`·`satisfaction` (RLS 켬). 오프라인 SQL로 제약 이름이 공용 DB 실제 이름과 같은 것 확인
