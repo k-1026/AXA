@@ -1877,8 +1877,11 @@ button.mp-add {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center; /* 모든 페이지에서 같은 높이 · 내용은 가운데 (챗봇·상담·사후관리·마이페이지 통일) */
   gap: 12px;
+  width: 100%;
   max-width: 560px;
+  min-height: calc(100dvh - 160px);
   margin: 24px auto;
   padding: 40px 28px;
   text-align: center;
@@ -2524,16 +2527,16 @@ button.mp-add {
 
 /* 푸터 */
 .site-footer {
-  padding: 32px 24px 24px;
+  padding: 16px 24px 12px;
   background: var(--surface);
   border-top: 1px solid var(--border);
-  font-size: 0.8rem;
-  line-height: 1.6;
+  font-size: 0.75rem;
+  line-height: 1.5;
   color: var(--text-muted);
 }
 
 .site-footer p {
-  margin: 0 0 6px;
+  margin: 0 0 2px;
 }
 
 /* 왼쪽: 팀·서비스 소개 / 오른쪽: 문의·안내 */
@@ -2542,12 +2545,12 @@ button.mp-add {
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px 48px;
+  gap: 8px 40px;
 }
 
 .footer-team-name {
-  margin: 0 0 8px;
-  font-size: 1rem;
+  margin: 0 0 4px;
+  font-size: 0.9rem;
   color: var(--text);
 }
 
@@ -2562,8 +2565,8 @@ button.mp-add {
 
 .site-footer .footer-team {
   max-width: 1100px;
-  margin: 24px auto 0;
-  padding-top: 16px;
+  margin: 10px auto 0;
+  padding-top: 8px;
   border-top: 1px solid var(--border);
   text-align: center;
 }
@@ -2709,6 +2712,18 @@ button.mp-add {
 
 body.chat-open {
   overflow: hidden;
+}
+
+/* 챗봇·상담·사후관리 푸터: 넓은 화면은 채팅 아래로 스크롤해서 봄 · 좁은 화면은 키보드 때문에 스크롤을 막아 두므로 숨김 */
+@media (min-width: 861px) {
+  body.chat-open {
+    overflow: auto;
+  }
+}
+@media (max-width: 860px) {
+  .is-chat-footer {
+    display: none;
+  }
 }
 
 .chat-app button,
