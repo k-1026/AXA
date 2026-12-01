@@ -7247,3 +7247,83 @@ body.chat-open {
 .reserve-consents.ai-filled .auth-field > span::after { content: "AI"; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: #6d28d9; color: #fff; font-size: 0.62rem; font-weight: 800; vertical-align: 2px; }
 .chat-card-missing { margin: 4px 0 8px; font-size: 0.85rem; }
 .chat-card-missing strong { color: #6d28d9; }
+
+/* 패널 안 지난 대화 서랍 (12/1): 햄버거 → 왼쪽에서 나오는 목록 (모든 화면 너비, /chatbot 모바일 서랍과 같은 모양) */
+.chat-dock-app .chat-sidebar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  width: min(300px, 86%);
+  background: var(--c-white);
+  border-right: 1px solid var(--c-line);
+  box-shadow: 4px 0 24px rgb(23 43 77 / 0.18);
+  transform: translateX(-105%);
+  visibility: hidden;
+  transition: transform 0.22s ease, visibility 0.22s;
+}
+.chat-dock-app.is-drawer-open .chat-sidebar { transform: none; visibility: visible; }
+.chat-dock-app .chat-drawer-close { display: grid; }
+.chat-dock-app .chat-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  background: rgb(23 43 77 / 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s;
+}
+.chat-dock-app.is-drawer-open .chat-scrim { opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .chat-dock-app .chat-sidebar, .chat-dock-app .chat-scrim { transition: none; } }
+
+/* 패널이 열린 중간 너비 (1024~1439px): 본문이 400px 좁아지므로 왼쪽 메뉴를 위쪽 가로 메뉴로 (태블릿과 같은 모양)
+   — 전에는 메뉴 220px까지 차지해 필터 글자가 한 글자씩 줄바꿈되었음 (12/1) */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  html.dock-open .app-body { grid-template-columns: 1fr; }
+  html.dock-open .sidebar { position: static; padding: 8px; overflow-x: auto; scrollbar-width: none; }
+  html.dock-open .sidebar::-webkit-scrollbar { display: none; }
+  html.dock-open .sidebar.more-right { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+  html.dock-open .sidebar.more-left { mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
+  html.dock-open .sidebar.more-left.more-right { mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
+  html.dock-open .sidebar-title { display: none; }
+  html.dock-open .sidebar ul { display: flex; gap: 4px; }
+  html.dock-open .sidebar a { white-space: nowrap; }
+  html.dock-open .brand-tagline { display: none; }
+}
+
+/* 챗봇·병원 상담·사후관리 화면 중간 너비 (861~1199px): 사이트 메뉴 + 대화 목록 + 대화가 나란히 들어가지 않아
+   대화 제목이 한 글자씩 줄바꿈되었음 (12/1) → 대화 목록을 모바일처럼 햄버거 서랍으로 */
+@media (min-width: 861px) and (max-width: 1199px) {
+  .chat-app .chat-menu-button { display: grid; }
+  .chat-app .chat-sidebar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    width: min(320px, 86%);
+    background: var(--c-white);
+    box-shadow: 4px 0 24px rgb(23 43 77 / 0.18);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.22s ease, visibility 0.22s;
+  }
+  .chat-app.is-drawer-open .chat-sidebar { transform: none; visibility: visible; }
+  .chat-app .chat-drawer-close { display: grid; }
+  .chat-app .chat-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    background: rgb(23 43 77 / 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s;
+  }
+  .chat-app.is-drawer-open .chat-scrim { opacity: 1; pointer-events: auto; }
+}
+@media (min-width: 861px) and (max-width: 1199px) and (prefers-reduced-motion: reduce) {
+  .chat-app .chat-sidebar, .chat-app .chat-scrim { transition: none; }
+}

@@ -12,8 +12,11 @@ import { readSessionSetting, writeSessionSetting } from '../../components/storag
 import { useHospitals } from '../hospital/useHospitals';
 import { ChatMessages } from './ChatMessages';
 import { ChatComposer } from './ChatComposer';
-import { BotIcon, CloseIcon, PlusIcon } from './icons';
+import { BotIcon, CloseIcon, MenuIcon, PlusIcon } from './icons';
 import { useConversations } from './useConversations';
+import { ChatSidebar } from './ChatSidebar';
+import { dotDate } from './time';
+import type { Conversation } from './types';
 import { currentStep, setReplayNavigator, startReplay, stepsOf, stopReplay, useReplay, webHospitalId, type ReplayCard } from './replay';
 
 const OPEN_KEY = 'chat.dockOpen';
@@ -26,7 +29,11 @@ export function ChatDock() {
     return () => setReplayNavigator(null);
   }, [navigate]);
 
-  const hidden = !!useMatch('/chatbot/*') || !!useMatch('/booking') || !!useMatch('/aftercare');
+  // 훅은 매번 같은 순서로 다 불러야 함 — `a || b || c`로 쓰면 /chatbot에서 뒤 두 개를 건너뛰어 화면이 하얗게 멈췄음 ("크게 보기" 뒤, 12/1)
+  const onChatbot = useMatch('/chatbot/*');
+  const onConsult = useMatch('/booking');
+  const onAftercare = useMatch('/aftercare');
+  const hidden = !!(onChatbot || onConsult || onAftercare);
   const { user } = useAuth();
   const replay = useReplay();
   const [open, setOpenState] = useState(() => readSessionSetting(OPEN_KEY) === '1');
@@ -122,10 +129,33 @@ function DockPanel({ onClose }: { onClose: () => void }) {
   // 단계 표시: 이 재생에 나오는 단계만 (예약 폼이면 사용자가 말한 칸까지 + "나머지는 직접")
   const steps = replay ? stepsOf(replay) : [];
   const expandTo = id ? `/chatbot/${active?.serverId ?? id}` : '/chatbot';
+
+  // 지난 대화: 햄버거 메뉴 → 패널 안 서랍 (/chatbot 화면의 대화 목록과 같은 목록, 12/1)
+  const [drawer, setDrawer] = useState(false);
+  const [deleting, setDeleting] = useState<Conversation | null>(null);
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [drawer]);
   return (
     <aside className={`chat-dock${playing || replay?.status === 'waiting' ? ' is-mini' : ''}`} aria-label={t('dock.title')}>
-      <div className="chat-app chat-dock-app">
+      <div className={drawer ? 'chat-app chat-dock-app is-drawer-open' : 'chat-app chat-dock-app'}>
+        <ChatSidebar
+          mode={chat.mode}
+          activeId={active?.id}
+          search={chat.search}
+          onNew={() => { chat.startNew(); setDrawer(false); }}
+          onSelect={(cid) => { chat.select(cid); setDrawer(false); }}
+          onDelete={(c) => { setDeleting(c); setDrawer(false); }}
+          onClose={() => setDrawer(false)}
+        />
+        <div className="chat-scrim" onClick={() => setDrawer(false)} aria-hidden="true" />
         <div className="chat-dock-head">
+          <button type="button" className="chat-icon-button" onClick={() => setDrawer(true)} aria-label={t('chat.openMenu')} aria-expanded={drawer}>
+            <MenuIcon />
+          </button>
           <span className="chat-dock-icon" aria-hidden="true"><BotIcon /></span>
           <strong>{t('chat.title')}</strong>
           <button type="button" className="chat-icon-button" onClick={chat.startNew} aria-label={t('chat.new')} title={t('chat.new')}><PlusIcon /></button>
@@ -151,6 +181,13 @@ function DockPanel({ onClose }: { onClose: () => void }) {
           </div>
         )}
 
+        {deleting && (
+          <div className="chat-delete-confirm" role="alert">
+            <p>{t('chat.confirmDelete', { title: dotDate(deleting.createdAt) })}</p>
+            <button type="button" onClick={() => setDeleting(null)}>{t('chat.cancel')}</button>
+            <button type="button" className="is-danger" onClick={() => { chat.remove(deleting.id); setDeleting(null); }}>{t('chat.delete')}</button>
+          </div>
+        )}
         {chat.error && (
           <div className="chat-delete-confirm" role="alert">
             <p>{chat.error}</p>
