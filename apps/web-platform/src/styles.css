@@ -3304,6 +3304,12 @@ body.chat-open {
   box-shadow: 0 1px 3px rgb(23 43 77 / 0.06);
 }
 
+/* 휴대폰 폭: 말풍선 안쪽 여백을 줄여 카드·글이 쓸 폭을 늘림 (12/1) */
+@media (max-width: 420px) {
+  .chat-bubble { padding: 12px 14px; }
+  .chat-card { padding: 10px 10px; }
+}
+
 .chat-msg.is-user .chat-bubble {
   padding: 12px 24px;
   border-color: var(--c-blue);
@@ -5358,15 +5364,21 @@ body.chat-open {
 
 .chat-cards {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* 카드가 말풍선 폭보다 넓어지지 않게 */
   gap: 10px;
   margin-top: 12px;
 }
 
 .chat-card {
+  min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--c-blue-25);
   border-radius: 10px;
   background: var(--c-blue-08);
+  /* 한국어는 띄어쓰기 단위로만 줄을 바꿔서(keep-all) "서울스마트피부과의원" 같은 긴 이름이 카드 최소 폭을 정했음 →
+     좁은 화면(폭 약 360px 이하)에서 카드가 말풍선 밖으로 나가고 말풍선 테두리가 카드를 가로지름 (12/1).
+     칸이 모자랄 때만 단어 안에서도 줄을 바꿈 (평소에는 그대로 띄어쓰기 단위) */
+  overflow-wrap: anywhere;
 }
 
 .chat-card h3 {
