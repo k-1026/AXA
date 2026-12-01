@@ -1242,9 +1242,10 @@ a {
   background: linear-gradient(135deg, var(--accent-soft), #ffffff 70%);
 }
 
+/* 너비 제한 없음: 넓은 화면은 한 줄, 좁아지면 자연스럽게 여러 줄 (버튼은 자리가 모자라면 아랫줄로) */
 .home-intro p {
+  flex: 1 1 auto;
   margin: 0;
-  max-width: 620px;
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1.5;
