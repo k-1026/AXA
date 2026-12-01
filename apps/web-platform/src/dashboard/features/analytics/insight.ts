@@ -9,7 +9,8 @@ import { TOPIC } from './bookingShared';
 import { SMALL } from './ui';
 
 export type Field = 'contact' | 'languages' | 'hours' | 'parking';
-export type Insight = { text: string; evidence: string; action?: { label: string; field: Field }; score: number };
+// action: field = 마이 병원의 그 칸으로 · href = 그 주소로 (예: 회원 등급 → #myhospital)
+export type Insight = { text: string; evidence: string; action?: { label: string; field?: Field; href?: string }; score: number };
 
 // 집계 API에서 쓰는 부분만 (analyticsApi.ts 타입의 일부)
 export type TopicCount = { topic: string; n: number };
@@ -136,6 +137,57 @@ export function myHospitalInsight(a: { topics: TopicCount[]; languages: LangCoun
     });
   }
   return best(c);
+}
+
+// 진료·결제 확인: 회원 등급 (12/1). 지난달 결제 확인 진료비로 기본·프리미엄 비용(수수료 + 월 회원비)을 견줘 본다
+// - 손익분기 = 월 회원비 ÷ 요율 차이 (요금안 v4 가정값: ₩150,000 ÷ 5%p = 월 ₩3,000,000)
+// - 지난달 하나만 보면 한 달 반짝일 수 있어 최근 3개월(지난달까지) 중 몇 달이 손익분기를 넘었는지 함께 보여 줌
+// - 결제 확인이 한 건도 없으면 숨김. 프리미엄은 연 단위라 "기본이 더 쌌다"는 다음 갱신 때 검토로만 안내
+export type RevenueMonth = { month: string; revenue: number; count: number };
+type TierInfo = { name: string; rate: number; yearFee: number };
+const wonFmt = (n: number) => `₩${Math.round(n).toLocaleString('ko-KR')}`;
+
+export function membershipInsight(a: {
+  tier: 'basic' | 'premium'; tiers: Record<'basic' | 'premium', TierInfo>; months: RevenueMonth[]; thisMonth: RevenueMonth | null; mo: Months;
+}): Insight | null {
+  const { basic, premium } = a.tiers;
+  const fee = premium.yearFee / 12;
+  const breakEven = Math.round(fee / (basic.rate - premium.rate));
+  const last = a.months[a.months.length - 1];
+  if (!last || last.count === 0) return null;
+  const cost = (r: number, t: TierInfo) => r * t.rate + t.yearFee / 12;
+  const saved = cost(last.revenue, basic) - cost(last.revenue, premium); // +면 프리미엄이 쌈
+  const over = a.months.filter((m) => m.revenue > breakEven).length;
+  const avg = last.revenue / last.count;
+  const needCases = Math.max(1, Math.ceil(breakEven / avg));
+  const now = a.thisMonth && a.thisMonth.count ? ` 이번 달은 지금까지 ${a.thisMonth.count}건(${wonFmt(a.thisMonth.revenue)})이에요.` : '';
+  const head = `${a.mo.now.label} 결제 확인 ${last.count}건 · ${wonFmt(last.revenue)}`;
+  const evidence = `근거: ${a.mo.now.label} 결제 확인 진료비 ${wonFmt(last.revenue)}(${last.count}건, 방문월 기준) → 기본 ${Math.round(basic.rate * 100)}% ${wonFmt(cost(last.revenue, basic))} / `
+    + `프리미엄 ${Math.round(premium.rate * 100)}% + 월 ${wonFmt(fee)} = ${wonFmt(cost(last.revenue, premium))} · 손익분기 월 ${wonFmt(breakEven)}`
+    + ` · 최근 ${a.months.length}개월 중 ${over}개월 넘음 (요율·회원비는 가정값)`;
+  const action = { label: '회원 등급 보기 →', href: '#myhospital' };
+  if (a.tier === 'basic') {
+    if (saved <= 0) {
+      return {
+        text: `${head}이에요.${now} 월 결제 확인 진료비가 ${wonFmt(breakEven)}(평균 진료비 기준 약 ${needCases}건)을 넘는 달이 이어지면 프리미엄 회원이 더 유리해요.`,
+        evidence, score: 1,
+      };
+    }
+    const steady = over >= Math.min(2, a.months.length);
+    return {
+      text: `${head} — 프리미엄 회원이었다면 수수료와 회원비를 합쳐 ${wonFmt(saved)} 덜 냈어요.${now} `
+        + (steady ? '이 정도 거래가 이어지고 있어 프리미엄 업그레이드를 추천해요.' : '한 달 결과라, 다음 달에도 비슷하면 프리미엄 업그레이드를 검토해 보세요.'),
+      evidence, action, score: saved,
+    };
+  }
+  if (saved >= 0) {
+    return { text: `${head} — 프리미엄 회원이라 기본 회원보다 ${wonFmt(saved)} 덜 냈어요.${now}`, evidence, score: saved };
+  }
+  return {
+    text: `${head} — 이 달은 기본 회원이었다면 ${wonFmt(-saved)} 덜 냈어요.${now} `
+      + (over === 0 ? `최근 ${a.months.length}개월 모두 손익분기(${wonFmt(breakEven)}) 아래라 다음 갱신 때 등급을 검토해 보세요.` : '프리미엄은 연 단위라 몇 달 더 지켜보는 걸 추천해요.'),
+    evidence, action, score: -saved,
+  };
 }
 
 // ---- 바로가기: 마이 병원 탭의 해당 칸으로 ----
