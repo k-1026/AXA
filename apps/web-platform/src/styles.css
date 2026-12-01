@@ -3488,6 +3488,14 @@ body.chat-open {
 
 .chat-input textarea::placeholder {
   color: var(--c-ink-55);
+  /* 안내 문구가 넘치면 두 줄로 넘어가 아래가 잘렸음 (폭 320px, 12/1) → 한 줄로 */
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 폭 380px 이하: 안내 문구 글자를 조금 줄여 한 줄에 다 들어가게 (입력하는 글자 크기는 그대로) */
+@media (max-width: 380px) {
+  .chat-input textarea::placeholder { font-size: 0.8125rem; }
 }
 
 .chat-send {
@@ -7240,7 +7248,14 @@ body.chat-open {
 .chat-dock-head strong { flex: 1; min-width: 0; font-size: 1rem; }
 .chat-dock-icon { display: grid; place-items: center; width: 30px; height: 30px; color: var(--accent); }
 .chat-dock-icon .chat-bot-icon { width: 30px; height: 30px; object-fit: cover; }
-.chat-dock-expand { font-size: 0.85rem; padding: 8px; color: var(--accent); white-space: nowrap; }
+.chat-dock-expand { display: inline-flex; align-items: center; font-size: 0.85rem; padding: 8px; color: var(--accent); white-space: nowrap; }
+.chat-dock-expand svg { display: none; }
+/* 아주 좁은 화면(폭 380px 이하): "크게 보기" 글자 대신 아이콘만 → 제목 "메디 챗봇"이 한 줄에 들어감 (12/1) */
+@media (max-width: 380px) {
+  .chat-dock-expand svg { display: block; }
+  .chat-dock-expand-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.chat-dock-head strong { white-space: nowrap; }
 .chat-dock .chat-log { padding: 12px 14px 6px; }
 .chat-dock .chat-composer { padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
 .chat-dock .chat-quick { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }

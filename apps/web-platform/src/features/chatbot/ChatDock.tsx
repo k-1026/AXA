@@ -12,7 +12,7 @@ import { readSessionSetting, writeSessionSetting } from '../../components/storag
 import { useHospitals } from '../hospital/useHospitals';
 import { ChatMessages } from './ChatMessages';
 import { ChatComposer } from './ChatComposer';
-import { BotIcon, CloseIcon, MenuIcon, PlusIcon } from './icons';
+import { BotIcon, CloseIcon, MenuIcon, PlusIcon, ExpandIcon, ShrinkIcon } from './icons';
 import { useConversations } from './useConversations';
 import { ChatSidebar } from './ChatSidebar';
 import { dotDate } from './time';
@@ -181,7 +181,10 @@ function DockPanel({ onClose }: { onClose: () => void }) {
           <span className="chat-dock-icon" aria-hidden="true"><BotIcon /></span>
           <strong>{t('chat.title')}</strong>
           <button type="button" className="chat-icon-button" onClick={chat.startNew} aria-label={t('chat.new')} title={t('chat.new')}><PlusIcon /></button>
-          <button type="button" className="chat-dock-expand" onClick={() => setBig(!big)} aria-pressed={big}>{t(big ? 'dock.shrink' : 'dock.expand')}</button>
+          <button type="button" className="chat-dock-expand" onClick={() => setBig(!big)} aria-pressed={big} title={t(big ? 'dock.shrink' : 'dock.expand')}>
+            {big ? <ShrinkIcon /> : <ExpandIcon />}
+            <span className="chat-dock-expand-label">{t(big ? 'dock.shrink' : 'dock.expand')}</span>
+          </button>
           <button type="button" className="chat-icon-button" onClick={() => { stopReplay(); setBig(false); onClose(); }} aria-label={t('dock.close')}><CloseIcon /></button>
         </div>
 
