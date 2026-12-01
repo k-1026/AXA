@@ -906,5 +906,34 @@
     "price": "費用說明",
     "facility": "設施與衛生",
     "aftercare": "術後管理"
+  },
+  "dock": {
+    "open": "AI 諮詢",
+    "title": "AI 諮詢",
+    "close": "關閉",
+    "expand": "全螢幕查看 ↗",
+    "login": "登入後即可向 AI 聊天機器人詢問醫院與預約。"
+  },
+  "replay": {
+    "watch": "在頁面上一起看",
+    "playing": "正在填寫頁面…",
+    "agent": "AI 助理",
+    "playingNow": "正在根據對話內容填寫預約頁面",
+    "waiting": "已填寫完成。請在下方申請卡片中親自勾選同意並送出",
+    "stop": "停止",
+    "manual": "自己選擇",
+    "moreSlots": "其他希望時間（{{slots}}）也會一併寫入申請",
+    "reservePlaying": "AI 正在根據對話填寫此申請，數值與已儲存的草稿相同",
+    "reserveWaiting": "這是 AI 填寫的申請。請在對話中的申請卡片勾選同意後送出",
+    "consentInChat": "請在對話的申請卡片中親自勾選同意並送出（AI 不會代為送出）",
+    "step": {
+      "hospital": "醫院",
+      "date": "日期",
+      "time": "時間",
+      "dept": "科別",
+      "language": "諮詢語言",
+      "nationality": "國籍",
+      "consent": "同意需本人"
+    }
   }
 }

@@ -906,5 +906,34 @@
     "price": "费用说明",
     "facility": "设施与卫生",
     "aftercare": "术后管理"
+  },
+  "dock": {
+    "open": "AI 咨询",
+    "title": "AI 咨询",
+    "close": "关闭",
+    "expand": "全屏查看 ↗",
+    "login": "登录后即可向 AI 聊天机器人咨询医院和预约。"
+  },
+  "replay": {
+    "watch": "在页面上一起看",
+    "playing": "正在填写页面…",
+    "agent": "AI 助手",
+    "playingNow": "正在根据对话内容填写预约页面",
+    "waiting": "已填写完毕。请在下方申请卡片中亲自勾选同意并发送",
+    "stop": "停止",
+    "manual": "自己选择",
+    "moreSlots": "其他希望时间（{{slots}}）也会一并写入申请",
+    "reservePlaying": "AI 正在根据对话填写此申请，数值与已保存的草稿相同",
+    "reserveWaiting": "这是 AI 填写的申请。请在对话中的申请卡片里勾选同意后发送",
+    "consentInChat": "请在对话的申请卡片中亲自勾选同意并发送（AI 不会代为发送）",
+    "step": {
+      "hospital": "医院",
+      "date": "日期",
+      "time": "时间",
+      "dept": "科室",
+      "language": "咨询语言",
+      "nationality": "国籍",
+      "consent": "同意需本人"
+    }
   }
 }

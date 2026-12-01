@@ -10,6 +10,7 @@ import { bookingErrorKey } from '../consult/bookingErrors';
 import { OVERSEAS_VERSION } from '../consult/bookingApi';
 import { PRIVACY } from '../legal/privacy';
 import type { ChatCard } from './chatApi';
+import { replaySent } from './replay';
 
 type Draft = Extract<ChatCard, { type: 'booking_draft' }>['data'];
 type Question = Extract<ChatCard, { type: 'hospital_question' }>['data'];
@@ -36,6 +37,7 @@ export function BookingDraftActions({ data }: { data: Draft }) {
         body: { ...data.request, consents: data.consents_required.map((kind) => ({ kind, version: versionOf(kind) })) },
       });
       setState('sent');
+      replaySent(data.hospital_id); // 화면 따라가기 중이면 예약 화면도 완료로
     } catch (e) {
       setError(bookingErrorKey(e));
       setState('idle');
@@ -51,7 +53,7 @@ export function BookingDraftActions({ data }: { data: Draft }) {
   }
   return (
     <>
-      <fieldset>
+      <fieldset className="chat-card-consents">
         <legend>{t('chat.card.consents')}</legend>
         {data.consents_required.map((k) => (
           <label key={k}>

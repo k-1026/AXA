@@ -906,5 +906,34 @@
     "price": "Thông tin chi phí",
     "facility": "Cơ sở vật chất",
     "aftercare": "Chăm sóc sau điều trị"
+  },
+  "dock": {
+    "open": "Tư vấn AI",
+    "title": "Tư vấn AI",
+    "close": "Đóng",
+    "expand": "Xem toàn màn hình ↗",
+    "login": "Đăng nhập để hỏi chatbot AI về bệnh viện và đặt lịch."
+  },
+  "replay": {
+    "watch": "Xem trên màn hình",
+    "playing": "Đang điền màn hình…",
+    "agent": "Trợ lý AI",
+    "playingNow": "Đang điền màn hình đặt lịch theo nội dung trò chuyện",
+    "waiting": "Đã điền xong. Vui lòng tự đánh dấu đồng ý trong thẻ yêu cầu bên dưới và gửi",
+    "stop": "Dừng",
+    "manual": "Tự chọn",
+    "moreSlots": "Các thời gian mong muốn khác ({{slots}}) cũng được đưa vào yêu cầu",
+    "reservePlaying": "AI đang điền yêu cầu này theo cuộc trò chuyện. Giá trị giống bản nháp đã lưu",
+    "reserveWaiting": "Yêu cầu này do AI điền. Vui lòng đánh dấu đồng ý trong thẻ yêu cầu ở cuộc trò chuyện rồi gửi",
+    "consentInChat": "Vui lòng tự đánh dấu đồng ý và gửi từ thẻ yêu cầu trong cuộc trò chuyện (AI không tự gửi)",
+    "step": {
+      "hospital": "Bệnh viện",
+      "date": "Ngày",
+      "time": "Giờ",
+      "dept": "Khoa",
+      "language": "Ngôn ngữ",
+      "nationality": "Quốc tịch",
+      "consent": "Bạn tự đồng ý"
+    }
   }
 }

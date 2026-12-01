@@ -906,5 +906,34 @@
     "price": "Cost information",
     "facility": "Facilities",
     "aftercare": "Aftercare"
+  },
+  "dock": {
+    "open": "AI chat",
+    "title": "AI chat",
+    "close": "Close",
+    "expand": "Full view ↗",
+    "login": "Log in to ask the AI chatbot about hospitals and bookings."
+  },
+  "replay": {
+    "watch": "Watch on screen",
+    "playing": "Filling in the screen…",
+    "agent": "AI agent",
+    "playingNow": "Filling in the booking screen from our chat",
+    "waiting": "All filled in. Please check the consents in the request card below and send it yourself",
+    "stop": "Stop",
+    "manual": "Choose myself",
+    "moreSlots": "Your other preferred times ({{slots}}) are included in the request",
+    "reservePlaying": "The AI is filling in this request from your chat. The values are the saved draft",
+    "reserveWaiting": "This request was filled in by the AI. Check the consents in the request card in the chat and send it",
+    "consentInChat": "Please check the consents and send from the request card in the chat (the AI never sends it)",
+    "step": {
+      "hospital": "Hospital",
+      "date": "Date",
+      "time": "Time",
+      "dept": "Department",
+      "language": "Language",
+      "nationality": "Nationality",
+      "consent": "Consent: you"
+    }
   }
 }

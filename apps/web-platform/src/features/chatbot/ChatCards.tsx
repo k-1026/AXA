@@ -7,6 +7,24 @@ import type { DepartmentKey } from '../hospital/types';
 import type { ChatCard, HospitalBrief } from './chatApi';
 import { localHospitalName } from '../hospital/localize';
 import { BookingDraftActions, QuestionCard } from './ActionCards';
+import { useHospitals } from '../hospital/useHospitals';
+import { replayKey, startReplay, useReplay, webHospitalId, type DraftData } from './replay';
+
+// 화면 따라가기 버튼 (12/1): 초안 값을 실제 예약 화면에서 차례로 보여 줌. 시연 병원(웹 목록에 있는 병원)만
+function WatchButton({ data }: { data: DraftData }) {
+  const { t } = useTranslation();
+  const hs = useHospitals();
+  const r = useReplay();
+  const webId = webHospitalId(hs.status === 'ready' ? hs.data.items : undefined, data.hospital_id);
+  if (!webId) return null;
+  const key = replayKey(data);
+  const playing = r?.key === key && r.status === 'playing';
+  return (
+    <button type="button" className="chat-card-watch" disabled={playing} onClick={() => void startReplay(key, data, webId)}>
+      {t(playing ? 'replay.playing' : 'replay.watch')}
+    </button>
+  );
+}
 
 // 카드의 진료과는 한국어 이름(피부과 등)으로 온다 (ai/agent/tools/chat_tools.py DEPT_CODES와 같은 표)
 // 화면 진료과 키가 있는 것만 번역하고, 나머지(치과·한방 등)는 받은 그대로 보여 준다
@@ -190,6 +208,7 @@ function Card({ card }: { card: ChatCard }) {
             <dt>{t('chat.card.slots')}</dt>
             <dd>{slots.join(', ') || '-'}</dd>
           </dl>
+          <WatchButton data={card.data} />
           {/* 제출 = 사람이 쓰는 요청서와 같은 API (결정 3). 동의를 체크하고 환자가 누름 */}
           <BookingDraftActions data={card.data} />
         </section>

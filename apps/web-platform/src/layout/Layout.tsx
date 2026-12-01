@@ -6,6 +6,7 @@ import { NotificationsProvider } from '../features/notifications/NotificationsPr
 import { useDemoPatientSeed } from '../features/mypage/demoPatientSeed';
 import { useEffect } from 'react';
 import { recordSiteVisit } from '../features/admin/siteVisit';
+import { ChatDock } from '../features/chatbot/ChatDock';
 
 export function Layout() {
   useDemoPatientSeed(); // 시연 환자 계정이면 찜·방문 기록 예시 (한 번만)
@@ -29,6 +30,8 @@ export function Layout() {
       {!isChat && <Footer />}
       </div>
       {isChat && <Footer chat />}
+      {/* 떠 있는 챗봇 (12/1): 오른쪽 아래 버튼 → 옆 패널·아래 시트. 채팅 화면에서는 숨김 */}
+      <ChatDock />
     </NotificationsProvider>
   );
 }

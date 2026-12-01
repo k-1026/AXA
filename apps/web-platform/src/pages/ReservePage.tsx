@@ -17,6 +17,7 @@ import { addDays, DAYS_AHEAD, isBookable, slotsFor } from '../features/reserve/a
 import { recordEvent } from '../features/hospital/pageView';
 import { treatmentsFor } from '../features/hospital/treatments';
 import type { DepartmentKey } from '../features/hospital/types';
+import { appliedPatches, currentStep, markReady, stopReplay, unmarkReady, useReplay, type Target } from '../features/chatbot/replay';
 
 // 공개 URL로 배포된 화면인지 (localhost·127.0.0.1이 아니면 공개 배포로 봄) — "예시 일정 · 실제 예약 아님" 문구용
 const IS_PUBLIC_DEPLOY = typeof window !== 'undefined'
@@ -77,6 +78,43 @@ function ReserveForm() {
   const lastDay = addDays(today, DAYS_AHEAD - 1);
   const h = state.status === 'ready' ? state.data.items.find((x) => x.id === id) : undefined;
 
+  // 화면 따라가기 (12/1, features/chatbot/replay.ts): 챗봇 요청서 초안 값을 이 화면에 차례로 채움.
+  // 이 화면이 뜨면 준비 신호 → 재생이 patch를 넘김. 동의 체크·보내기는 하지 않음 — 보내기는 챗봇 요청서 카드에서 환자가
+  // (예약 화면 보내기에는 AI가 받은 문의 내용·비자 답·해외 번역 동의가 없어서, 그 값까지 가진 카드 한 곳에서만 보냄)
+  const replay = useReplay();
+  const screen = `reserve:${id}`;
+  const ai = !!replay && replay.hospital === id; // AI가 채운 요청서를 보여 주는 중 (직접 고르기를 누르면 끝)
+  const aiStep = ai ? currentStep(replay) : null;
+  const aiPatch = ai ? appliedPatches(replay, screen) : {};
+  useEffect(() => {
+    if (!h) return;
+    markReady(screen);
+    return () => unmarkReady(screen);
+  }, [h, screen]);
+  useEffect(() => {
+    if (!ai) return;
+    if (aiPatch.date) { setDate(aiPatch.date); setMonth(aiPatch.date.slice(0, 7)); }
+    if (aiPatch.time) setTime(aiPatch.time);
+    if (aiPatch.dept) setDept(aiPatch.dept as DepartmentKey);
+    if (aiPatch.language) setLanguage(aiPatch.language);
+    if (aiPatch.nationality) setConsent((c) => ({ ...c, nationality: aiPatch.nationality! }));
+  }, [ai, replay?.index]); // eslint-disable-line react-hooks/exhaustive-deps -- index가 바뀔 때만
+  useEffect(() => {
+    if (ai && replay?.status === 'sent') {
+      writeSessionSetting(draftKey(id), null);
+      setDone(true);
+      stopReplay();
+    }
+  }, [ai, replay?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 지금 채우는 칸을 화면 위쪽으로 (모바일은 아래 시트가 화면 아래를 가림 — styles.css scroll-margin)
+  useEffect(() => {
+    if (!aiStep || aiStep === 'hospital') return;
+    const raf = requestAnimationFrame(() =>
+      document.querySelector('.reserve-page .is-ai-now')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    return () => cancelAnimationFrame(raf);
+  }, [aiStep]);
+  const aiCls = (t: Target, base?: string) => [base, ai && aiPatch[t] && 'ai-filled', aiStep === t && 'is-ai-now'].filter(Boolean).join(' ') || undefined;
+
   // 다시 채운 날짜·시간이 지금은 예약 안 되면 비움 (병원 정보를 받은 뒤 한 번)
   useEffect(() => {
     if (!h || !date) return;
@@ -132,6 +170,7 @@ function ReserveForm() {
   };
 
   const pickDate = (d: string) => {
+    if (ai) return;
     setDate(d);
     setTime('');
   };
@@ -208,7 +247,15 @@ function ReserveForm() {
         </p>
       )}
 
-      <div className="reserve-grid">
+      {ai && (
+        <div className="reserve-ai-note" role="status">
+          <span className="ai-badge">{t('replay.agent')}</span>
+          <p>{t(replay?.status === 'waiting' ? 'replay.reserveWaiting' : 'replay.reservePlaying')}</p>
+          <button type="button" onClick={stopReplay}>{t('replay.manual')}</button>
+        </div>
+      )}
+
+      <div className={ai ? 'reserve-grid is-ai' : 'reserve-grid'}>
         <div className="reserve-card">
           <h2>{t('reserve.pickDate')}</h2>
           <div className="reserve-month">
@@ -221,7 +268,8 @@ function ReserveForm() {
             {cells.map((d, i) => {
               if (!d) return <span key={`e${i}`} />;
               const ok = isBookable(h, d, today, nowTime);
-              const cls = ['reserve-day', ok && 'is-open', d === date && 'is-selected', d === today && 'is-today'].filter(Boolean).join(' ');
+              const cls = ['reserve-day', ok && 'is-open', d === date && 'is-selected', d === today && 'is-today',
+                d === date && aiCls('date')].filter(Boolean).join(' ');
               return (
                 <button key={d} type="button" className={cls} disabled={!ok} aria-pressed={d === date} onClick={() => pickDate(d)}>
                   {Number(d.slice(8))}
@@ -244,8 +292,8 @@ function ReserveForm() {
               <p className="reserve-selected">{dateLabel(date)}</p>
               <div className="reserve-times">
                 {slots.map((s) => (
-                  <button key={s.time} type="button" className={s.time === time ? 'reserve-time is-selected' : 'reserve-time'}
-                    disabled={!s.free} aria-pressed={s.time === time} onClick={() => setTime(s.time)}>
+                  <button key={s.time} type="button" className={s.time === time ? aiCls('time', 'reserve-time is-selected') : 'reserve-time'}
+                    disabled={!s.free} aria-pressed={s.time === time} onClick={() => !ai && setTime(s.time)}>
                     {s.time}
                   </button>
                 ))}
@@ -254,11 +302,11 @@ function ReserveForm() {
           )}
           {date && time && (
             <div className="reserve-confirm">
-              <p><strong>{dateLabel(date)} {time}</strong></p>
+              <p className={aiCls('time')}><strong>{dateLabel(date)} {time}</strong></p>
               <div className="reserve-fields">
-                <label className="auth-field">
+                <label className={aiCls('dept', 'auth-field')}>
                   <span>{t('reserve.dept')}</span>
-                  <select value={deptValue} onChange={(e) => setDept(e.target.value as DepartmentKey)}>
+                  <select value={deptValue} disabled={ai} onChange={(e) => setDept(e.target.value as DepartmentKey)}>
                     <option value="" disabled>{t('booking.choose')}</option>
                     {h.depts.map((d) => <option key={d} value={d}>{t(`dept.${d}`)}</option>)}
                   </select>
@@ -272,20 +320,29 @@ function ReserveForm() {
                     </select>
                   </label>
                 )}
-                <label className="auth-field">
+                <label className={aiCls('language', 'auth-field')}>
                   <span>{t('reserve.language')}</span>
-                  <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+                  <select value={language} disabled={ai} onChange={(e) => setLanguage(e.target.value)}>
                     <option value="" disabled>{t('booking.choose')}</option>
                     {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
                   </select>
                 </label>
               </div>
-              {member && <BookingConsentFields value={consent} onChange={setConsent} hasNote={false} />}
+              {member && !ai && <BookingConsentFields value={consent} onChange={setConsent} hasNote={false} />}
+              {ai && consent.nationality && (
+                <p className={aiCls('nationality', 'reserve-ai-nat')}>{t('booking.nationality')}: <strong>{consent.nationality}</strong></p>
+              )}
               {error && <p className="consult-form-error" role="alert">{error}</p>}
-              <button type="button" className="reserve-submit" onClick={submit} disabled={busy || !canSubmit}>
-                {busy ? t('auth.submitting') : t('reserve.submit')}
-              </button>
-              {!canSubmit && !busy && residency !== 'resident' && <p className="reserve-need">{t('reserve.needAll')}</p>}
+              {ai ? (
+                <p className={aiStep === 'consent' ? 'reserve-ai-consent is-ai-now' : 'reserve-ai-consent'}>{t('replay.consentInChat')}</p>
+              ) : (
+                <>
+                  <button type="button" className="reserve-submit" onClick={submit} disabled={busy || !canSubmit}>
+                    {busy ? t('auth.submitting') : t('reserve.submit')}
+                  </button>
+                  {!canSubmit && !busy && residency !== 'resident' && <p className="reserve-need">{t('reserve.needAll')}</p>}
+                </>
+              )}
             </div>
           )}
           <p className="reserve-note">{t('reserve.note')}</p>

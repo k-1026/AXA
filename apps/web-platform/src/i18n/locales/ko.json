@@ -906,5 +906,34 @@
     "price": "비용 안내",
     "facility": "시설·청결",
     "aftercare": "사후관리"
+  },
+  "dock": {
+    "open": "AI 상담",
+    "title": "AI 상담",
+    "close": "닫기",
+    "expand": "크게 보기 ↗",
+    "login": "로그인하면 AI 챗봇에게 병원·예약을 물어볼 수 있어요."
+  },
+  "replay": {
+    "watch": "화면에서 같이 보기",
+    "playing": "화면을 채우는 중…",
+    "agent": "AI 에이전트",
+    "playingNow": "대화 내용으로 예약 화면을 채우는 중이에요",
+    "waiting": "다 채웠어요. 동의는 아래 요청서 카드에서 직접 체크하고 보내 주세요",
+    "stop": "멈추기",
+    "manual": "직접 고르기",
+    "moreSlots": "다른 희망 시간({{slots}})은 요청서에 같이 들어가요",
+    "reservePlaying": "AI가 대화 내용으로 이 요청서를 채우고 있어요. 값은 저장된 초안 그대로예요",
+    "reserveWaiting": "AI가 채운 요청서예요. 대화의 요청서 카드에서 동의를 체크하고 보내 주세요",
+    "consentInChat": "동의 체크와 보내기는 대화의 요청서 카드에서 직접 해 주세요 (AI는 보내지 않아요)",
+    "step": {
+      "hospital": "병원",
+      "date": "날짜",
+      "time": "시간",
+      "dept": "진료과",
+      "language": "상담 언어",
+      "nationality": "국적",
+      "consent": "동의는 직접"
+    }
   }
 }
