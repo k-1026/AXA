@@ -26,6 +26,16 @@ export type ChatCard =
   | { type: 'price_guide'; data: { q?: string; dept?: 'dermatology' | 'plastic' | 'internal' | 'ophthalmology' | 'korean_medicine' } }
   | { type: 'price_list'; data: { prices: { hospital_id: number; item: string; item_en: string; min: number; max: number; currency: string }[]; note: string } }
   | {
+      // 예약 폼 (12/1, human in the loop): 빈칸이 있을 때. 예약 화면에 known을 채우고 missing은 환자가 직접 (features/chatbot/replay.ts)
+      type: 'booking_form';
+      data: {
+        hospital_id: number;
+        hospital_name_en?: string | null;
+        known: { department_code?: string; preferred_slots?: string[]; language?: string; nationality?: string; inquiry?: string };
+        missing: string[];
+      };
+    }
+  | {
       type: 'booking_draft';
       data: {
         status: 'draft';

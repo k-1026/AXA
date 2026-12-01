@@ -29,7 +29,7 @@ const IS_PUBLIC_DEPLOY = typeof window !== 'undefined'
 // 손님이 고른 시간은 로그인한 뒤에도 이어지고, A가 쓴 것은 같은 탭의 다음 사람(B·손님)에게 보이지 않음 (11/30 검증 —
 // 전에는 A가 로그아웃한 뒤 B에게 A의 국적·동의 체크가 채워진 채로 제출할 수 있었음)
 type Draft = { month: string; date: string; time: string; dept: DepartmentKey | ''; treatment?: string; language: string;
-  nationality?: string; owner?: AccountKey };
+  nationality?: string; visa?: '' | 'yes' | 'no'; owner?: AccountKey };
 const draftKey = (id?: string) => `reserveDraft.${id ?? ''}`;
 function readDraft(id: string | undefined, today: string, account: AccountKey): Partial<Draft> {
   try {
@@ -78,14 +78,22 @@ function ReserveForm() {
   const lastDay = addDays(today, DAYS_AHEAD - 1);
   const h = state.status === 'ready' ? state.data.items.find((x) => x.id === id) : undefined;
 
-  // 화면 따라가기 (12/1, features/chatbot/replay.ts): 챗봇 요청서 초안 값을 이 화면에 차례로 채움.
-  // 이 화면이 뜨면 준비 신호 → 재생이 patch를 넘김. 동의 체크·보내기는 하지 않음 — 보내기는 챗봇 요청서 카드에서 환자가
-  // (예약 화면 보내기에는 AI가 받은 문의 내용·비자 답·해외 번역 동의가 없어서, 그 값까지 가진 카드 한 곳에서만 보냄)
+  // 비자 서류 도움(필수 선택)·상담 내용(선택) — 12/1, 챗봇 요청서와 같은 칸 (BookingCreate visa_needed·message)
+  const [visa, setVisa] = useState<'' | 'yes' | 'no'>(draft.visa ?? '');
+  const [note, setNote] = useState(''); // 건강정보가 들어갈 수 있어 탭 저장소에도 저장하지 않음
+
+  // 화면 따라가기 · human in the loop (12/1, features/chatbot/replay.ts): 챗봇 카드의 값(사용자가 말한 것만)을 차례로 채우고 멈춤.
+  // 채우는 동안만 잠그고, 끝나면 환자가 빈칸(보라색)·AI가 채운 값을 확인·수정하고 동의 → 이 화면에서 보내기 (보내기는 한 곳)
   const replay = useReplay();
   const screen = `reserve:${id}`;
-  const ai = !!replay && replay.hospital === id; // AI가 채운 요청서를 보여 주는 중 (직접 고르기를 누르면 끝)
+  const ai = !!replay && replay.hospital === id;
+  const aiPlaying = ai && replay.status === 'playing';
   const aiStep = ai ? currentStep(replay) : null;
   const aiPatch = ai ? appliedPatches(replay, screen) : {};
+  // 환자가 채울 빈칸: 채우면 바로 표시가 사라짐
+  const filledNow: Record<Target, boolean> = { date: !!date, time: !!time, dept: !!dept, language: !!language,
+    nationality: !!consent.nationality, visa: !!visa, note: !!note.trim() };
+  const aiMissing = ai && replay.status === 'waiting' ? replay.missing.filter((m) => !filledNow[m]) : [];
   useEffect(() => {
     if (!h) return;
     markReady(screen);
@@ -98,22 +106,18 @@ function ReserveForm() {
     if (aiPatch.dept) setDept(aiPatch.dept as DepartmentKey);
     if (aiPatch.language) setLanguage(aiPatch.language);
     if (aiPatch.nationality) setConsent((c) => ({ ...c, nationality: aiPatch.nationality! }));
+    if (aiPatch.visa === 'yes' || aiPatch.visa === 'no') setVisa(aiPatch.visa);
+    if (aiPatch.note) setNote(aiPatch.note);
   }, [ai, replay?.index]); // eslint-disable-line react-hooks/exhaustive-deps -- index가 바뀔 때만
-  useEffect(() => {
-    if (ai && replay?.status === 'sent') {
-      writeSessionSetting(draftKey(id), null);
-      setDone(true);
-      stopReplay();
-    }
-  }, [ai, replay?.status]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 지금 채우는 칸을 화면 위쪽으로 (모바일은 아래 시트가 화면 아래를 가림 — styles.css scroll-margin)
+  // 지금 채우는 칸 · 다 채운 뒤 첫 빈칸을 화면 위쪽으로 (모바일은 아래 시트가 화면 아래를 가림 — styles.css scroll-margin)
   useEffect(() => {
     if (!aiStep || aiStep === 'hospital') return;
     const raf = requestAnimationFrame(() =>
-      document.querySelector('.reserve-page .is-ai-now')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      document.querySelector('.reserve-page .is-ai-now, .reserve-page .is-ai-missing')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     return () => cancelAnimationFrame(raf);
   }, [aiStep]);
-  const aiCls = (t: Target, base?: string) => [base, ai && aiPatch[t] && 'ai-filled', aiStep === t && 'is-ai-now'].filter(Boolean).join(' ') || undefined;
+  const aiCls = (t: Target, base?: string) => [base, ai && aiPatch[t] && 'ai-filled', aiStep === t && 'is-ai-now',
+    aiMissing.includes(t) && 'is-ai-missing'].filter(Boolean).join(' ') || undefined;
 
   // 다시 채운 날짜·시간이 지금은 예약 안 되면 비움 (병원 정보를 받은 뒤 한 번)
   useEffect(() => {
@@ -125,8 +129,8 @@ function ReserveForm() {
   useEffect(() => {
     if (done) return;
     writeSessionSetting(draftKey(id), JSON.stringify({ month, date, time, dept, treatment, language, nationality: consent.nationality,
-      owner: account } satisfies Draft));
-  }, [id, done, month, date, time, dept, treatment, language, consent.nationality, account]);
+      visa, owner: account } satisfies Draft));
+  }, [id, done, month, date, time, dept, treatment, language, consent.nationality, visa, account]);
 
   // 달력 칸: 월요일 시작, 앞쪽 빈칸 포함
   const cells = useMemo(() => {
@@ -170,7 +174,7 @@ function ReserveForm() {
   };
 
   const pickDate = (d: string) => {
-    if (ai) return;
+    if (aiPlaying) return;
     setDate(d);
     setTime('');
   };
@@ -185,23 +189,26 @@ function ReserveForm() {
     if (v) recordEvent(h.id, 'interest', v, i18n.language); // 대시보드 "진료항목별 관심 → 상담"
   };
   // 예약 버튼: 진료과·상담 언어를 고르고, 회원이면 국적·단기 방문·전달 동의까지 해야 눌림
-  const canSubmit = !!date && !!time && !!deptValue && !!language
-    && (!member || (residency !== 'resident' && consentReady(consent, false, residency)));
+  // 상담 내용을 적고 한국어가 아닌 상담이면 번역(해외 AI) 동의도 (상담 폼 BookingForm과 같은 규칙)
+  const needsTranslation = !!note.trim() && language !== 'ko';
+  const canSubmit = !!date && !!time && !!deptValue && !!language && !!visa
+    && (!member || (residency !== 'resident' && consentReady(consent, needsTranslation, residency)));
   const submit = async () => {
     if (!canSubmit) return;
     if (member && residency === 'resident') return setError(t('residency.err.notEligible'));
-    if (member && !consentReady(consent, false, residency)) return setError(t('booking.err.consentNeeded'));
+    if (member && !consentReady(consent, needsTranslation, residency)) return setError(t('booking.err.consentNeeded'));
     setError('');
     setBusy(true);
     try {
       if (member) await checkResidency(consent);
       await consult.requestBookingFor(
         { hospitalId: h.id, name: hospitalNames(h), dept: deptValue, district: h.district, photo: h.photo },
-        { date, time, language },
-        member ? { ...toExtra(consent, false), treatment: treatmentValue || undefined } : undefined,
+        { date, time, language, note: note.trim() || undefined },
+        member ? { ...toExtra(consent, needsTranslation), treatment: treatmentValue || undefined, visaNeeded: visa === 'yes' } : undefined,
       );
       writeSessionSetting(draftKey(id), null);
       setDone(true);
+      if (ai) stopReplay();
     } catch (err) {
       setError(t(bookingErrorKey(err)));
     } finally {
@@ -250,13 +257,16 @@ function ReserveForm() {
       {ai && (
         <div className="reserve-ai-note" role="status">
           <span className="ai-badge">{t('replay.agent')}</span>
-          <p>{t(replay?.status === 'waiting' ? 'replay.reserveWaiting' : 'replay.reservePlaying')}</p>
-          <button type="button" onClick={stopReplay}>{t('replay.manual')}</button>
+          <p>
+            {t(aiPlaying ? 'replay.reservePlaying' : aiMissing.length ? 'replay.reserveMissing' : 'replay.reserveWaiting')}
+            {aiMissing.length > 0 && <strong> {aiMissing.map((m) => t(`replay.step.${m}`)).join(' · ')}</strong>}
+          </p>
+          <button type="button" onClick={stopReplay}>{t(aiPlaying ? 'replay.manual' : 'replay.clearAi')}</button>
         </div>
       )}
 
-      <div className={ai ? 'reserve-grid is-ai' : 'reserve-grid'}>
-        <div className="reserve-card">
+      <div className={aiPlaying ? 'reserve-grid is-ai' : 'reserve-grid'}>
+        <div className={aiCls('date', 'reserve-card')}>
           <h2>{t('reserve.pickDate')}</h2>
           <div className="reserve-month">
             <button type="button" onClick={() => shiftMonth(-1)} disabled={month <= today.slice(0, 7)} aria-label={t('reserve.prevMonth')}>‹</button>
@@ -269,7 +279,7 @@ function ReserveForm() {
               if (!d) return <span key={`e${i}`} />;
               const ok = isBookable(h, d, today, nowTime);
               const cls = ['reserve-day', ok && 'is-open', d === date && 'is-selected', d === today && 'is-today',
-                d === date && aiCls('date')].filter(Boolean).join(' ');
+                d === date && ai && aiPatch.date && 'ai-filled'].filter(Boolean).join(' ');
               return (
                 <button key={d} type="button" className={cls} disabled={!ok} aria-pressed={d === date} onClick={() => pickDate(d)}>
                   {Number(d.slice(8))}
@@ -283,7 +293,7 @@ function ReserveForm() {
           </p>
         </div>
 
-        <div className="reserve-card">
+        <div className={aiMissing.includes('time') && date ? 'reserve-card is-ai-missing' : 'reserve-card'}>
           <h2>{t('reserve.pickTime')}</h2>
           {!date ? (
             <p className="reserve-empty">{t('reserve.dateFirst')}</p>
@@ -293,7 +303,7 @@ function ReserveForm() {
               <div className="reserve-times">
                 {slots.map((s) => (
                   <button key={s.time} type="button" className={s.time === time ? aiCls('time', 'reserve-time is-selected') : 'reserve-time'}
-                    disabled={!s.free} aria-pressed={s.time === time} onClick={() => !ai && setTime(s.time)}>
+                    disabled={!s.free} aria-pressed={s.time === time} onClick={() => !aiPlaying && setTime(s.time)}>
                     {s.time}
                   </button>
                 ))}
@@ -306,7 +316,7 @@ function ReserveForm() {
               <div className="reserve-fields">
                 <label className={aiCls('dept', 'auth-field')}>
                   <span>{t('reserve.dept')}</span>
-                  <select value={deptValue} disabled={ai} onChange={(e) => setDept(e.target.value as DepartmentKey)}>
+                  <select value={deptValue} disabled={aiPlaying} onChange={(e) => setDept(e.target.value as DepartmentKey)}>
                     <option value="" disabled>{t('booking.choose')}</option>
                     {h.depts.map((d) => <option key={d} value={d}>{t(`dept.${d}`)}</option>)}
                   </select>
@@ -322,19 +332,34 @@ function ReserveForm() {
                 )}
                 <label className={aiCls('language', 'auth-field')}>
                   <span>{t('reserve.language')}</span>
-                  <select value={language} disabled={ai} onChange={(e) => setLanguage(e.target.value)}>
+                  <select value={language} disabled={aiPlaying} onChange={(e) => setLanguage(e.target.value)}>
                     <option value="" disabled>{t('booking.choose')}</option>
                     {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
                   </select>
                 </label>
+                <label className={aiCls('visa', 'auth-field')}>
+                  <span>{t('reserve.visa')}</span>
+                  <select value={visa} disabled={aiPlaying} onChange={(e) => setVisa(e.target.value as 'yes' | 'no')}>
+                    <option value="" disabled>{t('booking.choose')}</option>
+                    <option value="no">{t('reserve.visaNo')}</option>
+                    <option value="yes">{t('reserve.visaYes')}</option>
+                  </select>
+                </label>
+                <label className={aiCls('note', 'auth-field reserve-note-field')}>
+                  <span>{t('consult.form.note')}</span>
+                  <textarea rows={2} maxLength={300} value={note} readOnly={aiPlaying} placeholder={t('consult.form.notePlaceholder')}
+                    onChange={(e) => setNote(e.target.value)} />
+                </label>
               </div>
-              {member && !ai && <BookingConsentFields value={consent} onChange={setConsent} hasNote={false} />}
-              {ai && consent.nationality && (
-                <p className={aiCls('nationality', 'reserve-ai-nat')}>{t('booking.nationality')}: <strong>{consent.nationality}</strong></p>
+              {member && (
+                // 국적은 동의 칸 묶음 안에 있음 → 묶음에 AI 표시·빈칸 표시. 동의 체크는 언제나 환자가 직접 (AI는 채우지 않음)
+                <div className={[aiCls('nationality', 'reserve-consents'), ai && replay.status === 'waiting' && 'is-ai-you'].filter(Boolean).join(' ')}>
+                  <BookingConsentFields value={consent} onChange={setConsent} hasNote={needsTranslation} />
+                </div>
               )}
               {error && <p className="consult-form-error" role="alert">{error}</p>}
-              {ai ? (
-                <p className={aiStep === 'consent' ? 'reserve-ai-consent is-ai-now' : 'reserve-ai-consent'}>{t('replay.consentInChat')}</p>
+              {aiPlaying ? (
+                <p className="reserve-ai-consent">{t('replay.consentHere')}</p>
               ) : (
                 <>
                   <button type="button" className="reserve-submit" onClick={submit} disabled={busy || !canSubmit}>

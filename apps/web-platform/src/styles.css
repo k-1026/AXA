@@ -7130,3 +7130,12 @@ body.chat-open {
 @keyframes ai-pulse { from { box-shadow: 0 0 0 8px rgb(167 139 250 / 0.6); } to { box-shadow: 0 0 0 3px #a78bfa; } }
 @media (prefers-reduced-motion: reduce) { .is-ai-now { animation: none; } }
 .reserve-ai-consent { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #f5f3ff; font-weight: 600; }
+
+/* 예약 폼 human in the loop (12/1): 환자가 직접 채울 빈칸 = 보라색 점선 */
+.is-ai-missing { outline: 2px dashed #7c3aed; outline-offset: 3px; border-radius: 10px; background: #faf5ff; scroll-margin-top: 90px; }
+.reserve-card.is-ai-missing { outline-offset: 0; }
+.reserve-note-field textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; resize: vertical; }
+.reserve-consents.is-ai-you { padding: 6px 8px; border-radius: 10px; outline: 2px dashed #7c3aed; outline-offset: 2px; }
+.reserve-consents.ai-filled .auth-field > span::after { content: "AI"; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: #6d28d9; color: #fff; font-size: 0.62rem; font-weight: 800; vertical-align: 2px; }
+.chat-card-missing { margin: 4px 0 8px; font-size: 0.85rem; }
+.chat-card-missing strong { color: #6d28d9; }

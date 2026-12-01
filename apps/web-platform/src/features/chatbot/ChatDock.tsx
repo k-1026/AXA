@@ -14,10 +14,9 @@ import { ChatMessages } from './ChatMessages';
 import { ChatComposer } from './ChatComposer';
 import { BotIcon, CloseIcon, PlusIcon } from './icons';
 import { useConversations } from './useConversations';
-import { currentStep, replayKey, setReplayNavigator, startReplay, stopReplay, useReplay, webHospitalId, type Step } from './replay';
+import { currentStep, setReplayNavigator, startReplay, stepsOf, stopReplay, useReplay, webHospitalId, type ReplayCard } from './replay';
 
 const OPEN_KEY = 'chat.dockOpen';
-const STEPS: Step[] = ['hospital', 'date', 'time', 'dept', 'language', 'nationality', 'consent'];
 
 export function ChatDock() {
   const navigate = useNavigate();
@@ -113,30 +112,19 @@ function DockPanel({ onClose }: { onClose: () => void }) {
     for (const m of active.messages) {
       if (m.pending) { waiting.current.add(m.id); continue; }
       if (!waiting.current.delete(m.id)) continue;
-      const card = m.cards?.find((c) => c.type === 'booking_draft');
-      if (card?.type !== 'booking_draft') continue;
+      const card = m.cards?.find((c): c is ReplayCard => c.type === 'booking_draft' || c.type === 'booking_form');
+      if (!card) continue;
       const webId = webHospitalId(items, card.data.hospital_id);
-      if (webId) void startReplay(replayKey(card.data), card.data, webId);
+      if (webId) void startReplay(card, webId);
     }
   }, [active, items]);
 
-  // 마지막 단계(동의): 패널의 요청서 카드 동의 칸으로 스크롤 + 강조
-  const body = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (step !== 'consent') return;
-    const boxes = body.current?.querySelectorAll<HTMLElement>('.chat-card-consents');
-    const box = boxes?.[boxes.length - 1];
-    if (!box) return;
-    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    box.classList.add('is-ai-target');
-    const tm = window.setTimeout(() => box.classList.remove('is-ai-target'), 2500);
-    return () => window.clearTimeout(tm);
-  }, [step, replay?.key]);
-
+  // 단계 표시: 이 재생에 나오는 단계만 (예약 폼이면 사용자가 말한 칸까지 + "나머지는 직접")
+  const steps = replay ? stepsOf(replay) : [];
   const expandTo = id ? `/chatbot/${active?.serverId ?? id}` : '/chatbot';
   return (
-    <aside className={`chat-dock${playing ? ' is-mini' : ''}`} aria-label={t('dock.title')}>
-      <div className="chat-app chat-dock-app" ref={body}>
+    <aside className={`chat-dock${playing || replay?.status === 'waiting' ? ' is-mini' : ''}`} aria-label={t('dock.title')}>
+      <div className="chat-app chat-dock-app">
         <div className="chat-dock-head">
           <span className="chat-dock-icon" aria-hidden="true"><BotIcon /></span>
           <strong>{t('chat.title')}</strong>
@@ -149,11 +137,11 @@ function DockPanel({ onClose }: { onClose: () => void }) {
           <div className="chat-dock-replay" role="status" aria-live="polite">
             <p>
               <span className="ai-badge">{t('replay.agent')}</span>{' '}
-              {t(replay.status === 'waiting' ? 'replay.waiting' : 'replay.playingNow')}
+              {t(replay.status !== 'waiting' ? 'replay.playingNow' : replay.missing.length ? 'replay.waitingMissing' : 'replay.waiting')}
             </p>
             <ol>
-              {STEPS.map((s) => (
-                <li key={s} className={s === step ? 'is-now' : STEPS.indexOf(s) < STEPS.indexOf(step ?? 'hospital') ? 'is-done' : undefined}>
+              {steps.map((s) => (
+                <li key={s} className={s === step ? 'is-now' : steps.indexOf(s) < steps.indexOf(step ?? 'hospital') ? 'is-done' : undefined}>
                   {t(`replay.step.${s}`)}
                 </li>
               ))}
