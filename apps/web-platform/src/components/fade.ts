@@ -5,7 +5,10 @@
 // 길이·곡선은 styles.css ::view-transition-* · .page-fade-in
 import { flushSync } from 'react-dom';
 
-type VTDocument = Document & { startViewTransition?: (update: () => void) => unknown };
+type VTDocument = Document & { startViewTransition?: (update: () => void) => { skipTransition?: () => void } };
+// 전환은 다음 화면 그리기 때 update를 부름 → 창이 가려져 그리기가 멈추면 이동이 계속 밀림 (12/1 확인: 예약 따라가기가 병원 화면에서 멈춤).
+// 이 시간 안에 update가 안 불리면 전환을 건너뛰고 바로 바꿈
+const MAX_WAIT_MS = 400;
 
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -13,8 +16,19 @@ export function withFade(update: () => void): void {
   if (typeof document === 'undefined' || reduced()) return update();
   const d = document as VTDocument;
   if (d.startViewTransition) {
-    // 새 화면을 그 자리에서 그려야 전환이 새 화면을 찍음 → flushSync
-    d.startViewTransition(() => flushSync(update));
+    // 새 화면을 그 자리에서 그려야 전환이 새 화면을 찍음 → flushSync. update는 한 번만
+    let done = false;
+    const run = () => {
+      if (done) return;
+      done = true;
+      flushSync(update);
+    };
+    const t = d.startViewTransition(run);
+    window.setTimeout(() => {
+      if (done) return;
+      t.skipTransition?.();
+      run();
+    }, MAX_WAIT_MS);
     return;
   }
   update();
