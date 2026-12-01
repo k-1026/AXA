@@ -32,6 +32,7 @@ from ai.agent.tools.booking_store import BookingGateway  # noqa: F401  (이전 �
 from ai.agent.tools.chat_tools import build_registry
 from ai.agent.tools.registry import ToolRegistry
 from ai.llm import safety
+from ai.llm.client import TextFn
 from ai.llm.retry import LLMError
 
 log = logging.getLogger(__name__)
@@ -182,8 +183,9 @@ class ChatService:
 
     # ------------------------------------------------------------------ 대화
     def ask(self, patient: PatientInfo, session_id: str | None, message: str, language: str,
-            on_progress: ProgressFn | None = None) -> ChatResponse:
-        """on_progress: 진행 상태 알림 (도구 이름·"translate"). 스트리밍 API(`/chatbot/ask/stream`)만 넘긴다"""
+            on_progress: ProgressFn | None = None, on_text: TextFn | None = None) -> ChatResponse:
+        """on_progress: 진행 상태 알림 (도구 이름·"translate"), on_text: 답 글 조각 (None = 지우기).
+        스트리밍 API(`/chatbot/ask/stream`)만 넘긴다. 최종 글은 돌려주는 ChatResponse.text가 기준"""
         message = (message or "").strip()
         if not message:
             raise ChatServiceError(422, "validation", "메시지가 비어 있습니다")
@@ -225,7 +227,7 @@ class ChatService:
         )
         try:
             reply: ChatReply = self.orchestrator.handle(state, message, extra_context=build_context(saved | {"draft": draft}, submitted),
-                                                         on_progress=on_progress)
+                                                         on_progress=on_progress, on_text=on_text)
         except LLMError as e:
             log.warning("chat LLM failure: %s", type(e).__name__)  # 제공자 오류 원문은 로그에도 남기지 않는다(입력이 섞일 수 있음)
             raise ChatServiceError(503, "chatbot.unavailable", "지금은 챗봇을 사용할 수 없습니다. 잠시 뒤 다시 시도해 주세요") from e

@@ -96,3 +96,77 @@ def test_progress_callback_failure_does_not_break_answer():
 
     reply = Orchestrator(OneShot(), build_registry(), safety_check=None).handle(ConversationState(), "hi", on_progress=boom)
     assert reply.text == "ok"
+
+
+# ------------------------------------------------------------------ 답 글 조각 (delta·reset)
+class PieceLLM:
+    """on_text를 받으면 답 글을 조각으로 보내는 가짜 LLM. script 항목 = (조각 목록, 도구 호출 응답 또는 None)"""
+
+    def __init__(self, script):
+        self.script, self.calls = list(script), []
+
+    def chat(self, messages, *, tools=None, service="chatbot", on_text=None, **kw):
+        self.calls.append({"messages": messages, "streamed": on_text is not None})
+        pieces, tool_res = self.script.pop(0)
+        for p in pieces:
+            if on_text:
+                on_text(p)
+        if tool_res is not None:
+            return tool_res
+        return say("".join(pieces))
+
+
+def use_llm(fake):
+    from main import app
+    from modules.chatbot import service as chat_service
+
+    app.dependency_overrides[chat_service.get_llm] = lambda: fake
+
+
+def test_text_pieces_then_reset_before_tool_and_done_is_final(client, llm, db_engine, files):
+    load(db_engine, **files(
+        [hosp("Y1", "테스트피부과A", sgguCdNm="대구수성구")],
+        registered=[{"registration_no": "M-1", "ykiho": "Y1"}],
+        hours=[{"ykiho": "Y1", "has_dermatology": "Y"}],
+    ))
+    tool = call("search_hospitals", {"department": "피부과", "district": "수성구", "language": "en"})
+    tool.text = "Let me check"
+    fake = PieceLLM([(["Let me check"], tool), (["One ", "clinic found."], None)])
+    use_llm(fake)
+    token = signup(client)
+    events = stream(client, token, "acne clinics in Suseong-gu")
+    assert [(e["type"], e.get("step") or e.get("text")) for e in events] == [
+        ("status", "thinking"), ("delta", "Let me check"), ("reset", None), ("status", "search_hospitals"),
+        ("delta", "One "), ("delta", "clinic found."), ("done", None)]
+    assert events[-1]["response"]["text"] == "One clinic found."
+    assert all(c["streamed"] for c in fake.calls)
+
+
+def test_translation_clears_pieces_and_done_has_translation(client, llm):
+    fake = PieceLLM([(["피부과는 수성구에 두 곳 있어요. 영어 상담이 가능합니다."], None), (["There are two clinics."], None)])
+    use_llm(fake)
+    token = signup(client)
+    events = stream(client, token, "dermatology?", language="en")
+    kinds = [e["type"] for e in events]
+    assert kinds == ["status", "delta", "reset", "status", "done"] and events[3]["step"] == "translate"
+    assert events[-1]["response"]["text"] == "There are two clinics."
+    assert fake.calls[1]["streamed"] is False  # 번역 호출은 조각으로 보내지 않음
+
+
+def test_stream_text_off_sends_status_only(client, llm, monkeypatch):
+    from ai.llm.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "llm_stream_text", False)
+    fake = PieceLLM([(["Hi."], None)])
+    use_llm(fake)
+    token = signup(client)
+    events = stream(client, token, "hi")
+    assert [e["type"] for e in events] == ["status", "done"] and fake.calls[0]["streamed"] is False
+
+
+def test_plain_ask_never_streams(client, llm):
+    fake = PieceLLM([(["Hi."], None)])
+    use_llm(fake)
+    token = signup(client)
+    r = client.post("/api/v1/chatbot/ask", headers=auth(token), json={"message": "hi", "language": "en"})
+    assert r.status_code == 200 and r.json()["text"] == "Hi." and fake.calls[0]["streamed"] is False

@@ -22,7 +22,7 @@ from ai.agent.prompts.orchestrator import LANGUAGE_NAMES, build_system_prompt
 from ai.agent.tools.booking_store import BookingError, BookingGateway, BookingStore
 from ai.agent.tools.registry import JSON, ToolContext, ToolRegistry
 from ai.llm import safety
-from ai.llm.client import LLMResponse, Message, tool_result_message
+from ai.llm.client import LLMResponse, Message, TextFn, tool_result_message
 
 log = logging.getLogger(__name__)
 
@@ -221,9 +221,11 @@ class Orchestrator:
         return SubmitResult(True, booking=booking, text=text)
 
     def handle(self, state: ConversationState, user_text: str, extra_context: str | None = None,
-               on_progress: ProgressFn | None = None) -> ChatReply:
+               on_progress: ProgressFn | None = None, on_text: TextFn | None = None) -> ChatReply:
         """extra_context: 이번 턴에만 시스템 프롬프트에 덧붙이는 맥락 (보여 준 병원 목록, 요청서 초안, 제출 알림 등).
-        on_progress: 진행 상태 알림 (위 ProgressFn). 알림이 실패해도 답은 만든다"""
+        on_progress: 진행 상태 알림 (위 ProgressFn). on_text: 답 글 조각 (ai/llm/client.py TextFn — None = 지금까지 보낸 글 지우기).
+        LLM이 글을 쓰다가 도구를 부르거나, 답을 번역해야 하면 None을 보낸다 → 최종 글은 ChatReply.text가 기준.
+        알림이 실패해도 답은 만든다"""
         def progress(step: str) -> None:
             if on_progress is None:
                 return
@@ -231,6 +233,20 @@ class Orchestrator:
                 on_progress(step)
             except Exception:  # noqa: BLE001 — 화면 알림 실패가 답을 막으면 안 됨
                 log.warning("progress callback failed", exc_info=False)
+
+        streamed = False  # 지금 화면에 이번 호출의 글 조각이 나가 있는지
+
+        def text_piece(piece: str | None) -> None:
+            nonlocal streamed
+            streamed = piece is not None
+            try:
+                on_text(piece)  # type: ignore[misc]
+            except Exception:  # noqa: BLE001
+                log.warning("text callback failed", exc_info=False)
+
+        def clear_text() -> None:
+            if streamed:
+                text_piece(None)
 
         verdict = self.safety_check(user_text, state.language) if self.safety_check else None
         if verdict and verdict.action == "block":
@@ -287,7 +303,11 @@ class Orchestrator:
             lang = [{"role": "system", "content": f"Write your reply to the user in {name} only, whatever language "
                                                   "the user wrote in; translate Korean tool text, and use name_en for hospitals unless replying in Korean."}] if name else []
             msgs = [system, *base, *lang, *extra, *turn]  # guard 지시가 사용자 글 바로 앞
-            return self.llm.chat(msgs, tools=specs if with_tools else None, service="chatbot")
+            kw = {"on_text": text_piece} if on_text is not None else {}  # 글 조각을 받을 쪽이 있을 때만 stream
+            res = self.llm.chat(msgs, tools=specs if with_tools else None, service="chatbot", **kw)
+            if res.tool_calls:
+                clear_text()  # 도구를 부르기 전 "찾아볼게요" 같은 글은 최종 답이 아님
+            return res
 
         res = ask(True)
         steps = 0
@@ -318,6 +338,7 @@ class Orchestrator:
         if needs_translation(text, state.language):
             # 설정 언어로 한 번 더 옮긴다 (도구 없이 1번). 실패하면 원래 답 그대로
             name = LANGUAGE_NAMES[state.language]
+            clear_text()  # 다른 언어로 쓴 글은 지우고 번역본을 최종 답으로
             progress("translate")
             try:
                 fixed = self.llm.chat([

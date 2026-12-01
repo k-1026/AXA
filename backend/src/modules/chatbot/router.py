@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from ai.agent.core.orchestrator import ChatLLM
 from ai.agent.schemas import ChatResponse
 from ai.agent.service import RateLimiter
+from ai.llm.config import get_settings as llm_settings
 from core.db import get_db
 from core.errors import AppError
 from core.security import PatientPrincipal, current_patient, patient_uuid
@@ -42,16 +43,23 @@ def ask_stream(data: AskRequest, db: Db, me: Me, llm: Llm, limiter: Limiter) -> 
     """`/ask`와 같은 일 + 진행 상태를 한 줄씩 흘려 보낸다 (NDJSON, 12/1 챗봇 체감 속도).
 
     한 줄 = JSON 하나. 순서: `{"type":"status","step":"thinking"}` → 도구를 부를 때마다 `{"type":"status","step":<도구 이름>}`
-    (번역이면 `"translate"`) → 마지막에 `{"type":"done","response":<ChatResponse>}` 또는 `{"type":"error","status","code","message","detail"}`.
+    (번역이면 `"translate"`) → 답 글 조각 `{"type":"delta","text"}` · 조각 지우기 `{"type":"reset"}`(도구 호출·번역·재시도 전)
+    → 마지막에 `{"type":"done","response":<ChatResponse>}` 또는 `{"type":"error","status","code","message","detail"}`.
+    done의 text가 최종 글 (조각을 이어 붙인 것과 다를 수 있음). 조각은 `LLM_STREAM_TEXT=false`면 보내지 않음.
     로그인(401)·본문 형식(422)은 흐름 전에 보통 HTTP 에러로, 그 밖의 에러(404·429·503 등)는 HTTP 200 안의 error 줄로 온다.
     도구 인자·결과·대화 글은 status에 넣지 않는다. 서버가 스트리밍을 못 하면 마지막에 한꺼번에 와도 결과는 같다."""
     events: queue.Queue[dict[str, Any] | None] = queue.Queue()
     patient_id = patient_uuid(me)
+    stream_text = llm_settings().llm_stream_text
+
+    def text_piece(piece: str | None) -> None:
+        events.put({"type": "reset"} if piece is None else {"type": "delta", "text": piece})
 
     def work() -> None:
         try:
             res = service.ask(db, llm, limiter, patient_id, data.session_id, data.message, data.language,
-                              on_progress=lambda step: events.put({"type": "status", "step": step}))
+                              on_progress=lambda step: events.put({"type": "status", "step": step}),
+                              on_text=text_piece if stream_text else None)
             events.put({"type": "done", "response": res.model_dump(mode="json")})
         except AppError as e:
             events.put({"type": "error", "status": e.status_code, "code": e.code, "message": e.message, "detail": e.detail})
