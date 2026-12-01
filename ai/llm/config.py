@@ -63,6 +63,9 @@ class LLMSettings(BaseSettings):
     # 2026-11-26 로컬: 막힌 gemini-3.5-flash를 매 호출 먼저 시도하다 한 번은 62초 기다린 뒤 429 (한 턴 75.8초)
     llm_rate_limit_cooldown_seconds: float = 600.0
     llm_usage_log_path: str = ""  # 비우면 메모리에만 기록
+    # 챗봇 스트리밍 API(/chatbot/ask/stream)에서 답 글을 조각으로 흘려 보낼지 (12/1). 제공자 스트림에 문제가 생기면
+    # LLM_STREAM_TEXT=false로 끈다 → 진행 상태만 보내고 답은 한 번에 (기존 /ask와 같은 호출)
+    llm_stream_text: bool = True
 
     def providers(self) -> list[ProviderConfig]:
         """키가 있는 제공자만 순서대로 돌려준다."""

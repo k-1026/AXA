@@ -18,7 +18,7 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Callable
 
 import httpx
 
@@ -34,6 +34,10 @@ from ai.llm.retry import (
     with_retry,
 )
 from ai.llm.usage_tracker import UsageRecord, UsageTracker
+
+# 답 글 조각을 받는 함수 (12/1, 챗봇 스트리밍). 글 조각(str)이 오다가, 재시도·다른 제공자로 넘어가 앞서 보낸 조각이
+# 무효가 되면 None이 한 번 온다 ("지금까지 받은 글을 지워라")
+TextFn = Callable[[str | None], None]
 
 Message = dict[str, Any]  # OpenAI 형식: {"role": ..., "content": ..., "tool_calls"?: ..., "tool_call_id"?: ...}
 
@@ -141,6 +145,74 @@ def _parse_response(provider: ProviderConfig, data: dict[str, Any]) -> LLMRespon
     )
 
 
+def _merge_extra(into: dict[str, Any], extra: dict[str, Any]) -> None:
+    """제공자 고유 필드(예: Gemini thought_signature)를 조각마다 합친다. dict는 안쪽까지, 그 밖의 값은 덮어씀."""
+    for k, v in extra.items():
+        if isinstance(v, dict) and isinstance(into.get(k), dict):
+            _merge_extra(into[k], v)
+        else:
+            into[k] = v
+
+
+class _StreamAccumulator:
+    """`stream: true` 응답 조각(chat.completion.chunk)을 모아 보통 응답과 같은 모양(dict)으로 만든다 → `_parse_response`.
+    도구 호출은 index로 모음 (index가 없으면 새 호출 — 호출 하나를 한 조각에 통째로 보내는 제공자)."""
+
+    def __init__(self, on_text: Callable[[str], None]):
+        self.on_text = on_text
+        self.text: list[str] = []
+        self.calls: list[dict[str, Any]] = []
+        self.by_index: dict[int, dict[str, Any]] = {}
+        self.message_extra: dict[str, Any] = {}
+        self.finish_reason: str | None = None
+        self.model: str | None = None
+        self.usage: dict[str, Any] = {}
+
+    def feed(self, chunk: dict[str, Any]) -> None:
+        self.model = chunk.get("model") or self.model
+        if chunk.get("usage"):
+            self.usage = chunk["usage"]
+        for choice in chunk.get("choices") or []:
+            if choice.get("index", 0) != 0:
+                continue
+            self.finish_reason = choice.get("finish_reason") or self.finish_reason
+            delta = choice.get("delta") or {}
+            if isinstance(delta.get("content"), str) and delta["content"]:
+                self.text.append(delta["content"])
+                self.on_text(delta["content"])
+            for tc in delta.get("tool_calls") or []:
+                self._tool_delta(tc)
+            _merge_extra(self.message_extra, {k: v for k, v in delta.items() if k not in _STANDARD_MESSAGE_KEYS})
+
+    def _tool_delta(self, tc: dict[str, Any]) -> None:
+        idx = tc.get("index")
+        call = self.by_index.get(idx) if isinstance(idx, int) else None
+        if call is None:
+            call = {"function": {"name": "", "arguments": ""}}
+            self.calls.append(call)
+            if isinstance(idx, int):
+                self.by_index[idx] = call
+        if tc.get("id"):
+            call["id"] = tc["id"]
+        if tc.get("type"):
+            call["type"] = tc["type"]
+        fn = tc.get("function") or {}
+        if fn.get("name") and not call["function"]["name"]:
+            call["function"]["name"] = fn["name"]
+        args = fn.get("arguments")
+        if isinstance(args, dict):  # 일부 제공자는 dict로 한 번에
+            call["function"]["arguments"] = args
+        elif isinstance(args, str) and isinstance(call["function"]["arguments"], str):
+            call["function"]["arguments"] += args
+        _merge_extra(call, {k: v for k, v in tc.items() if k not in _STANDARD_TOOL_CALL_KEYS})
+
+    def result(self) -> dict[str, Any]:
+        message: dict[str, Any] = {"role": "assistant", "content": "".join(self.text) or None, **self.message_extra}
+        if self.calls:
+            message["tool_calls"] = self.calls
+        return {"model": self.model, "choices": [{"message": message, "finish_reason": self.finish_reason}], "usage": self.usage}
+
+
 class LLMClient:
     def __init__(
         self,
@@ -190,9 +262,27 @@ class LLMClient:
         service: str = "chatbot",
         tenant_id: str | None = None,
         temperature: float | None = None,
+        on_text: TextFn | None = None,
     ) -> LLMResponse:
+        """on_text가 있으면 `stream: true`로 받아 답 글 조각을 바로 넘긴다 (TextFn 참고). 결과·재시도·제공자 전환은 같다"""
         if not self.providers:
             raise AllProvidersFailed([])
+
+        sent = False  # 이번 호출에서 on_text로 글을 보냈는지 — 재시도·전환 전에 None으로 지우게
+
+        def emit(piece: str) -> None:
+            nonlocal sent
+            sent = True
+            on_text(piece)  # type: ignore[misc]
+
+        def attempt(p: ProviderConfig) -> LLMResponse:
+            nonlocal sent
+            if sent:
+                sent = False
+                on_text(None)  # type: ignore[misc]
+            if on_text is None:
+                return self._call(p, messages, tools, tool_choice, temperature)
+            return self._call_stream(p, messages, tools, tool_choice, temperature, emit)
 
         errors: list[LLMError] = []
         prev_failed: str | None = None
@@ -200,7 +290,7 @@ class LLMClient:
             t0 = time.perf_counter()
             try:
                 res = with_retry(
-                    lambda p=provider: self._call(p, messages, tools, tool_choice, temperature),
+                    lambda p=provider: attempt(p),
                     max_retries=self.max_retries,
                     **({"sleep": self._sleep} if self._sleep else {}),
                 )
@@ -233,14 +323,7 @@ class LLMClient:
         return ready + cooling
 
     # ------------------------------------------------------------------
-    def _call(
-        self,
-        provider: ProviderConfig,
-        messages: list[Message],
-        tools: list[dict[str, Any]] | None,
-        tool_choice: str | dict[str, Any] | None,
-        temperature: float | None,
-    ) -> LLMResponse:
+    def _body(self, provider: ProviderConfig, messages, tools, tool_choice, temperature) -> dict[str, Any]:
         body: dict[str, Any] = {
             "model": provider.model,
             "messages": messages,
@@ -250,6 +333,56 @@ class LLMClient:
         if tools:
             body["tools"] = tools
             body["tool_choice"] = tool_choice or "auto"
+        return body
+
+    def _call_stream(
+        self,
+        provider: ProviderConfig,
+        messages: list[Message],
+        tools: list[dict[str, Any]] | None,
+        tool_choice: str | dict[str, Any] | None,
+        temperature: float | None,
+        emit: Callable[[str], None],
+    ) -> LLMResponse:
+        """SSE(`data: {...}` 줄, 끝은 `data: [DONE]`)를 읽으며 글 조각을 emit. 중간에 끊기면 TransientError (재시도 대상)"""
+        body = {**self._body(provider, messages, tools, tool_choice, temperature), "stream": True}
+        acc = _StreamAccumulator(emit)
+        try:
+            with self._http.stream(
+                "POST",
+                f"{provider.base_url.rstrip('/')}/chat/completions",
+                json=body,
+                headers={"Authorization": f"Bearer {provider.api_key}"},
+            ) as resp:
+                if resp.status_code >= 400:
+                    resp.read()
+                    raise classify_http_error(provider.name, resp)
+                for line in resp.iter_lines():
+                    line = line.strip()
+                    if not line.startswith("data:"):
+                        continue  # 빈 줄 · 주석(keep-alive) · event 줄
+                    payload = line[5:].strip()
+                    if payload == "[DONE]":
+                        break
+                    try:
+                        acc.feed(json.loads(payload))
+                    except (ValueError, AttributeError, TypeError) as e:
+                        raise TransientError("스트림 조각 형식 이상", provider.name) from e
+        except (httpx.TimeoutException, httpx.TransportError) as e:
+            raise TransientError(f"연결 실패: {e!r}", provider.name) from e
+        if not acc.text and not acc.calls:
+            raise TransientError("스트림에 답이 없음", provider.name)
+        return _parse_response(provider, acc.result())
+
+    def _call(
+        self,
+        provider: ProviderConfig,
+        messages: list[Message],
+        tools: list[dict[str, Any]] | None,
+        tool_choice: str | dict[str, Any] | None,
+        temperature: float | None,
+    ) -> LLMResponse:
+        body = self._body(provider, messages, tools, tool_choice, temperature)
 
         try:
             resp = self._http.post(
