@@ -7355,3 +7355,19 @@ html.dock-big .chat-dock-fab { display: none; }
   .chat-dock.is-big .chat-dock-app .chat-scrim,
   .chat-dock.is-big .chat-dock-head > .chat-icon-button[aria-expanded] { display: none; }
 }
+
+/* 화면 바뀜 페이드 (components/fade.ts, 12/1) — 챗봇 예약 따라가기·챗봇 카드 링크 */
+::view-transition-old(root) { animation: 220ms ease-in both page-fade-out; }
+::view-transition-new(root) { animation: 320ms ease-out 60ms both page-fade-in; }
+@keyframes page-fade-out { to { opacity: 0; } }
+@keyframes page-fade-in { from { opacity: 0; transform: translateY(6px); } }
+.app-main.page-fade-in { animation: 320ms ease-out both page-fade-in; } /* View Transitions가 없는 브라우저 */
+/* 챗봇 창은 그대로 두고 본문만 바뀌게 (창은 따로 이름을 붙여 전체 페이드에서 뺌) */
+.chat-dock { view-transition-name: chat-dock; }
+::view-transition-old(chat-dock), ::view-transition-new(chat-dock) { animation: none; }
+/* 챗봇 예약 안내 상자: 나타날 때 페이드 */
+.chat-dock-replay, .reserve-ai-note { animation: 260ms ease-out both page-fade-in; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root), .app-main.page-fade-in,
+  .chat-dock-replay, .reserve-ai-note { animation: none; }
+}
