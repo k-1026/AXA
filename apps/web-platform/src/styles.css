@@ -7355,3 +7355,19 @@ html.dock-big .chat-dock-fab { display: none; }
   .chat-dock.is-big .chat-dock-app .chat-scrim,
   .chat-dock.is-big .chat-dock-head > .chat-icon-button[aria-expanded] { display: none; }
 }
+
+/* 챗봇 답 글이 흘러 들어오는 중 (12/1, /chatbot/ask/stream delta) — 마지막 줄 끝에 깜빡이는 막대 */
+.chat-streaming .chat-answer p:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  animation: chat-caret 1s steps(2, start) infinite;
+}
+@keyframes chat-caret { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .chat-streaming .chat-answer p:last-child::after { animation: none; }
+}

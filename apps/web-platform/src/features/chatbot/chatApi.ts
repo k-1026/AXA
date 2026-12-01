@@ -74,6 +74,7 @@ export const askChatbot = (token: string, sessionId: string | undefined, message
   api<ChatResponse>('/chatbot/ask', { method: 'POST', token, body: { session_id: sessionId ?? null, message, language } });
 
 // 진행 상태를 받으며 묻기 (12/1, POST /chatbot/ask/stream). step = "thinking" · 도구 이름 · "translate" (i18n chat.progress.*)
+// onText: 답 글 조각 (null = 지금까지 받은 조각 지우기 — 도구 호출·번역 전). 최종 글은 돌려주는 ChatResponse.text
 // 결과·에러는 askChatbot과 같다. 서버에 stream이 없으면(404·405, 이전 배포) askChatbot으로 다시 묻는다
 export async function askChatbotStream(
   token: string,
@@ -81,6 +82,7 @@ export async function askChatbotStream(
   message: string,
   language: ChatLang,
   onStep: (step: string) => void,
+  onText?: (piece: string | null) => void,
 ): Promise<ChatResponse> {
   let result: ChatResponse | null = null;
   let failure: ApiError | null = null;
@@ -88,6 +90,8 @@ export async function askChatbotStream(
     await apiLines('/chatbot/ask/stream', { token, body: { session_id: sessionId ?? null, message, language } }, (line) => {
       const ev = line as StreamEvent;
       if (ev.type === 'status') onStep(ev.step);
+      else if (ev.type === 'delta') onText?.(ev.text);
+      else if (ev.type === 'reset') onText?.(null);
       else if (ev.type === 'done') result = ev.response;
       else if (ev.type === 'error') failure = new ApiError(ev.status, ev.code, ev.detail ?? {});
     });
@@ -104,6 +108,8 @@ export async function askChatbotStream(
 
 type StreamEvent =
   | { type: 'status'; step: string }
+  | { type: 'delta'; text: string }
+  | { type: 'reset' }
   | { type: 'done'; response: ChatResponse }
   | { type: 'error'; status: number; code: string; detail?: Record<string, unknown> };
 

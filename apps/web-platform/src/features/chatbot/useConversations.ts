@@ -319,7 +319,18 @@ export function useConversations(routeId?: string, dock?: { setId: (id: string |
           (prev) => prev.map((c) => (c.id !== conv.id ? c : { ...c, messages: c.messages.map((m) => (m.id === waitId && m.pending ? { ...m, step } : m)) })),
           owner,
         );
-      const r = await askChatbotStream(token, conv.serverId, userText, chatLang(i18n.language), onStep);
+      // 답 글 조각: 받은 만큼 말풍선에 이어 붙임 (null이면 지움 — 도구를 부르거나 번역하기 전 글)
+      const onText = (piece: string | null) =>
+        update(
+          (prev) =>
+            prev.map((c) =>
+              c.id !== conv.id
+                ? c
+                : { ...c, messages: c.messages.map((m) => (m.id === waitId && m.pending ? { ...m, draft: piece === null ? undefined : (m.draft ?? '') + piece } : m)) },
+            ),
+          owner,
+        );
+      const r = await askChatbotStream(token, conv.serverId, userText, chatLang(i18n.language), onStep, onText);
       serverId = r.session_id;
       patch = { text: r.text, cards: r.cards, ai: r.ai_generated, medicalNotice: r.medical_notice, at: now(),
                 elapsedMs: performance.now() - started };
@@ -340,7 +351,7 @@ export function useConversations(routeId?: string, dock?: { setId: (id: string |
     update(
       (prev) =>
         prev.map((c) =>
-          c.id !== conv.id ? c : { ...c, serverId, messages: c.messages.map((m) => (m.id === waitId ? { ...m, ...patch, pending: false, step: undefined } : m)) },
+          c.id !== conv.id ? c : { ...c, serverId, messages: c.messages.map((m) => (m.id === waitId ? { ...m, ...patch, pending: false, step: undefined, draft: undefined } : m)) },
         ),
       owner,
     );
