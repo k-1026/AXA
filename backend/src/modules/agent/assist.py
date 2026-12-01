@@ -60,6 +60,8 @@ def reply_draft(db: Session, tenant_id: uuid.UUID, request_id: uuid.UUID) -> str
     from modules.booking import service as booking
     from modules.question import service as questions
 
+    from modules.tenant.models import Tenant
+
     req = booking.staff_get(db, tenant_id, request_id)  # 다른 병원 요청은 404
     _require_consent(db, req.id)
     llm = _llm()
@@ -74,6 +76,7 @@ def reply_draft(db: Session, tenant_id: uuid.UUID, request_id: uuid.UUID) -> str
         questions=[q.text_translated or q.text_original for q in asked],
         previous_replies=[r.text_ko for r in sent],
         decided_slot=_kst(req.confirmed_slot) if req.confirmed_slot and req.status in ("proposed", "confirmed") else None,
+        hospital_name=getattr(db.get(Tenant, tenant_id), "display_name", None),
     )
     text = draft_reply(llm, ctx, tenant_id=str(tenant_id))
     if not text:

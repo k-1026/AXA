@@ -21,6 +21,7 @@ def ctx(**kw) -> ReplyContext:
         department="피부과", treatment="레이저 토닝", preferred_slots=["12월 4일(목) 10:00", "12월 5일(금) 14:00"],
         status="pending", lang="zh-TW", nationality="TW", visa_needed=False,
         patient_message="想問痘疤可以做雷射嗎？ 我的 email 是 a@b.com", questions=["What should I bring?"],
+        hospital_name="가상피부과의원 A",
     )
     return ReplyContext(**{**base, **kw})
 
@@ -33,7 +34,8 @@ def test_draft_reply_sends_request_facts_and_masked_message():
     assert call["service"] == "draft_reply"
     system, user = call["messages"][0]["content"], call["messages"][-1]["content"]
     assert "확정했다고 쓰지 않는다" in system and "진단" in system and "가격" in system
-    assert all(x in user for x in ("피부과", "레이저 토닝", "12월 4일(목) 10:00", "확인 대기", "What should I bring?"))
+    assert all(x in user for x in ("병원: 가상피부과의원 A", "피부과", "레이저 토닝", "12월 4일(목) 10:00", "확인 대기", "What should I bring?"))
+    assert "병원 이름" in system  # 병원 이름을 지어내지 않게 (실제 모델이 "대구 병원"이라고 씀, 12/1)
     assert "a@b.com" not in user and "[email]" in user  # 개인정보는 가린 뒤 LLM에
     assert "제안·확정한 시간" not in user  # 대기 중이면 정해진 시간 없음
     draft_reply(llm, ctx(status="proposed", decided_slot="12월 6일(토) 11:00"))

@@ -69,7 +69,7 @@ def test_reply_draft_returns_text_and_saves_nothing(client, db, monkeypatch):
 
     user = llm.calls[0]["messages"][-1]["content"]
     assert llm.calls[0]["service"] == "draft_reply"
-    assert all(x in user for x in ("피부과", "레이저 토닝", "확인 대기", "可以用英文溝通嗎"))
+    assert all(x in user for x in ("병원: 가상 병원 9001", "피부과", "레이저 토닝", "확인 대기", "可以用英文溝通嗎"))
     assert "0912-345-678" not in user and "아토피" not in user
 
 
