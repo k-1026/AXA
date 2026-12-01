@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>A3 규제 — 하지 않는 것</title>
+<style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+:root{--bg:#f6f8fb;--surface:#fff;--surface-muted:#eef1f5;--border:#d7dce3;--text:#1f2933;--ink:#172b4d;--text-muted:#5b6673;
+--accent:#1f6feb;--accent-soft:#e3edfd;--pain:#d6336c;--pain-soft:#fdeef3;--assume:#b26a00;--assume-soft:#fff6e5;--good:#2b8a3e;--good-soft:#ebf7ee;--neutral:#8a94a3;
+--radius:16px;--font:'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);font-family:var(--font);color:var(--text);-webkit-font-smoothing:antialiased;word-break:keep-all}
+.panel{position:relative;padding:20px 24px 0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.main{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.src{height:34px;display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-muted);margin-top:12px}
+.src b{color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.grid{display:grid;gap:12px}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.t-pain{background:var(--pain-soft);color:var(--pain)}.t-good{background:var(--good-soft);color:var(--good)}
+.t-acc{background:var(--accent-soft);color:var(--accent)}.t-as{background:var(--assume-soft);color:var(--assume)}.t-neu{background:var(--surface-muted);color:var(--text-muted)}
+.muted{color:var(--text-muted)}
+.big{font-size:44px;font-weight:800;color:var(--ink);line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.lbl{font-size:15px;font-weight:700;color:var(--ink);margin-top:8px}
+.sub{font-size:13px;color:var(--text-muted);margin-top:4px;line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--surface);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;line-height:1.45}
+th{color:var(--text-muted);font-weight:600;font-size:13px;background:var(--surface-muted)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.arrow{color:var(--neutral);font-weight:800}
+
+body{width:1168px;height:395px} .panel{width:1168px;height:395px}</style></head>
+<body><div class="panel" data-vid="A3"><div class="main"><table style="font-size:14.5px"><tr><th style="width:33%">하지 않는 것</th><th style="width:27%">근거</th><th>화면·코드에서</th></tr><tr><td><b>진단·시술 효과·부작용·약 판단</b></td><td class="muted">의료법 제27조 제1항</td><td>챗봇이 그 부분만 거절 → 상담으로</td></tr><tr><td><b>국내 거주 외국인 유치</b></td><td class="muted">의료법 제27조 제3항</td><td>상담·예약·찜 버튼 숨김 · 정보 열람만</td></tr><tr><td><b>한국 국적자 (재외국민 포함)</b></td><td class="muted">외국인환자 아님 · 제27조 제3항</td><td>국적 KR이면 요청서 막음</td></tr><tr><td><b>미등록 병원 노출·연결</b></td><td class="muted">해외진출법 제24조</td><td>열람도 등록 병원만</td></tr><tr><td><b>병원 대신 확정 · 환자 대신 제출</b></td><td class="muted">팀 원칙 (AI는 초안)</td><td>확정은 병원 직원, 제출은 환자 버튼</td></tr><tr><td><b>이벤트가·순위·"최고"·후기 공개</b></td><td class="muted">의료법 제56조 (의료광고)</td><td>"추천" 대신 조건 맞춤 제안, 이름순</td></tr><tr><td><b>수수료 상한 초과</b></td><td class="muted">고시 제3조</td><td><b>의원 30% · 병원 20% · 상급종합 15%</b> 안 (기본 13%)</td></tr></table></div>
+<div class="src"><b>A3</b><span>출처: docs/compliance.md v2.5 · 외국인환자 유치 통합 고시 제3조 (law.go.kr) · 복지부·진흥원 민원 회신 11/17</span></div></div></body></html>

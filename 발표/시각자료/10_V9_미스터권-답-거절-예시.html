@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>V9 미스터 권 답·거절</title>
+<style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+:root{--bg:#f6f8fb;--surface:#fff;--surface-muted:#eef1f5;--border:#d7dce3;--text:#1f2933;--ink:#172b4d;--text-muted:#5b6673;
+--accent:#1f6feb;--accent-soft:#e3edfd;--pain:#d6336c;--pain-soft:#fdeef3;--assume:#b26a00;--assume-soft:#fff6e5;--good:#2b8a3e;--good-soft:#ebf7ee;--neutral:#8a94a3;
+--radius:16px;--font:'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);font-family:var(--font);color:var(--text);-webkit-font-smoothing:antialiased;word-break:keep-all}
+.panel{position:relative;padding:20px 24px 0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.main{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.src{height:34px;display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-muted);margin-top:12px}
+.src b{color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.grid{display:grid;gap:12px}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.t-pain{background:var(--pain-soft);color:var(--pain)}.t-good{background:var(--good-soft);color:var(--good)}
+.t-acc{background:var(--accent-soft);color:var(--accent)}.t-as{background:var(--assume-soft);color:var(--assume)}.t-neu{background:var(--surface-muted);color:var(--text-muted)}
+.muted{color:var(--text-muted)}
+.big{font-size:44px;font-weight:800;color:var(--ink);line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.lbl{font-size:15px;font-weight:700;color:var(--ink);margin-top:8px}
+.sub{font-size:13px;color:var(--text-muted);margin-top:4px;line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--surface);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;line-height:1.45}
+th{color:var(--text-muted);font-weight:600;font-size:13px;background:var(--surface-muted)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.arrow{color:var(--neutral);font-weight:800}
+
+body{width:1168px;height:330px} .panel{width:1168px;height:330px}</style></head>
+<body><div class="panel" data-vid="V9"><div class="main"><div class="grid" style="grid-template-columns:1fr 1fr;flex:1"><div class="card" style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:8px"><span class="tag t-acc">답 예시</span><span class="sub" style="margin:0">search_hospitals 호출 · 가상 병원</span></div>
+<div style="align-self:flex-end;max-width:80%;background:var(--accent);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 14px;font-size:15.5px">수성구에 영어 되는 피부과 찾아줘</div>
+<div style="display:flex;gap:8px;align-items:flex-start"><div style="width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none">권</div>
+<div style="max-width:85%;background:var(--surface-muted);border-radius:16px 16px 16px 4px;padding:10px 14px;font-size:15.5px;line-height:1.5;color:var(--ink)">수성구에서 영어 응대가 가능한 피부과 2곳을 찾았습니다 <b>(이름순, 추천·순위 아님)</b><br>1. 가상피부과의원 A · 진료시간 출처·확인일<br>2. …<br>원하시는 병원을 말씀해 주시면 예약 요청 초안을 만들어 드릴게요.<div style="font-size:11px;color:var(--text-muted);margin-top:6px">AI 생성 · 미스터 권</div></div></div></div><div class="card" style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:8px"><span class="tag t-pain">거절 예시</span><span class="sub" style="margin:0">의료 판단 → 그 부분만 거절, 예약은 계속 도움</span></div>
+<div style="align-self:flex-end;max-width:80%;background:var(--accent);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 14px;font-size:15.5px">이 시술 저한테 괜찮을까요?</div>
+<div style="display:flex;gap:8px;align-items:flex-start"><div style="width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none">권</div>
+<div style="max-width:85%;background:var(--surface-muted);border-radius:16px 16px 16px 4px;padding:10px 14px;font-size:15.5px;line-height:1.5;color:var(--ink)">의료진 판단이 필요한 질문입니다. 상담에서 의사에게 물어보세요. <b>상담 예약을 도와드릴까요?</b><div style="font-size:11px;color:var(--text-muted);margin-top:6px">AI 생성 · 미스터 권</div></div></div></div></div></div>
+<div class="src"><b>V9</b><span>출처: ai/agent/eval/results/2026-11-10-intent-nemotron-7a.md (search-ko 실제 답 앞부분) · docs/agent-spec.md 거절 문구 — 실제 화면 캡처로 교체 예정</span></div></div></body></html>

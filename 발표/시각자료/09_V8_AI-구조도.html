@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>V8 AI 구조도</title>
+<style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+:root{--bg:#f6f8fb;--surface:#fff;--surface-muted:#eef1f5;--border:#d7dce3;--text:#1f2933;--ink:#172b4d;--text-muted:#5b6673;
+--accent:#1f6feb;--accent-soft:#e3edfd;--pain:#d6336c;--pain-soft:#fdeef3;--assume:#b26a00;--assume-soft:#fff6e5;--good:#2b8a3e;--good-soft:#ebf7ee;--neutral:#8a94a3;
+--radius:16px;--font:'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);font-family:var(--font);color:var(--text);-webkit-font-smoothing:antialiased;word-break:keep-all}
+.panel{position:relative;padding:20px 24px 0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.main{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.src{height:34px;display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-muted);margin-top:12px}
+.src b{color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.grid{display:grid;gap:12px}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.t-pain{background:var(--pain-soft);color:var(--pain)}.t-good{background:var(--good-soft);color:var(--good)}
+.t-acc{background:var(--accent-soft);color:var(--accent)}.t-as{background:var(--assume-soft);color:var(--assume)}.t-neu{background:var(--surface-muted);color:var(--text-muted)}
+.muted{color:var(--text-muted)}
+.big{font-size:44px;font-weight:800;color:var(--ink);line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.lbl{font-size:15px;font-weight:700;color:var(--ink);margin-top:8px}
+.sub{font-size:13px;color:var(--text-muted);margin-top:4px;line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--surface);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;line-height:1.45}
+th{color:var(--text-muted);font-weight:600;font-size:13px;background:var(--surface-muted)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.arrow{color:var(--neutral);font-weight:800}
+
+body{width:1168px;height:420px} .panel{width:1168px;height:420px}</style></head>
+<body><div class="panel" data-vid="V8"><div class="main"><div style="display:flex;gap:8px;flex:1;align-items:stretch">
+<div class="card" style="flex:1;display:flex;flex-direction:column;gap:8px;">
+<div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800">1</span><span class="tag t-pain">코드 · LLM 전</span></div>
+<div style="font-size:19px;font-weight:800;color:var(--ink)">안전 검사 (safety)</div><div style="font-size:14px;line-height:1.5">응급 → 119 고정 문구<br>개인정보 가림<br>의료 판단 요청 → 그 부분만 거절</div></div>
+<div class="arrow" style="align-self:center;font-size:26px">→</div>
+<div class="card" style="flex:1;display:flex;flex-direction:column;gap:8px;border:2px solid var(--accent)">
+<div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800">2</span><span class="tag t-acc">판단하는 AI는 1개</span></div>
+<div style="font-size:19px;font-weight:800;color:var(--ink)">오케스트레이터</div><div style="font-size:14px;line-height:1.5">의도 판단 → 도구 고르기 → 결과 보고 다시 고르기<br><b>한 턴 최대 5번</b><br>Gemini → Nemotron 자동 전환</div></div>
+<div style="align-self:center;display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--accent);font-weight:700"><span style="font-size:22px">⇄</span>최대 5번</div>
+<div class="card" style="flex:1.35;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800">3</span><span class="tag t-good">판단 안 함</span></div>
+<div style="font-size:19px;font-weight:800;color:var(--ink)">도구 12개</div><div style="font-size:14px">숫자·병원 정보는 <b>DB에서 그대로</b> (LLM은 문장만)</div>
+<div style="display:flex;flex-wrap:wrap;gap:4px"><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">suggest_department</code><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">search_hospitals</code><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">recommend_hospitals</code><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">get_hospital</code><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">get_prices</code><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">retrieve_docs</code><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">check_availability</code><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">prepare_booking_request</code><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">record_residency</code><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">get_my_bookings</code><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">open_aftercare_thread</code><code style="font-size:11.5px;background:var(--surface-muted);border-radius:6px;padding:2px 6px">draft_hospital_question</code></div></div>
+<div class="arrow" style="align-self:center;font-size:26px">→</div>
+<div class="card" style="flex:1;display:flex;flex-direction:column;gap:8px;">
+<div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800">4</span><span class="tag t-neu">사용자에게</span></div>
+<div style="font-size:19px;font-weight:800;color:var(--ink)">출력</div><div style="font-size:14px;line-height:1.5">사용자 언어로 답<br>병원 카드<br>"AI 생성" 표시<br>예약은 <b>초안</b>만</div></div>
+</div></div>
+<div class="src"><b>V8</b><span>출처: ai/agent/core/orchestrator.py (max_steps=5) · ai/agent/tools/chat_tools.py (main 기준 register 12개) · ai/llm/safety.py · docs/agent-spec.md</span></div></div></body></html>

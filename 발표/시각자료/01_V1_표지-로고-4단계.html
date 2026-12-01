@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>V1 표지</title>
+<style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+:root{--bg:#f6f8fb;--surface:#fff;--surface-muted:#eef1f5;--border:#d7dce3;--text:#1f2933;--ink:#172b4d;--text-muted:#5b6673;
+--accent:#1f6feb;--accent-soft:#e3edfd;--pain:#d6336c;--pain-soft:#fdeef3;--assume:#b26a00;--assume-soft:#fff6e5;--good:#2b8a3e;--good-soft:#ebf7ee;--neutral:#8a94a3;
+--radius:16px;--font:'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);font-family:var(--font);color:var(--text);-webkit-font-smoothing:antialiased;word-break:keep-all}
+.panel{position:relative;padding:20px 24px 0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.main{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.src{height:34px;display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-muted);margin-top:12px}
+.src b{color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.grid{display:grid;gap:12px}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.t-pain{background:var(--pain-soft);color:var(--pain)}.t-good{background:var(--good-soft);color:var(--good)}
+.t-acc{background:var(--accent-soft);color:var(--accent)}.t-as{background:var(--assume-soft);color:var(--assume)}.t-neu{background:var(--surface-muted);color:var(--text-muted)}
+.muted{color:var(--text-muted)}
+.big{font-size:44px;font-weight:800;color:var(--ink);line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.lbl{font-size:15px;font-weight:700;color:var(--ink);margin-top:8px}
+.sub{font-size:13px;color:var(--text-muted);margin-top:4px;line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--surface);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;line-height:1.45}
+th{color:var(--text-muted);font-weight:600;font-size:13px;background:var(--surface-muted)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.arrow{color:var(--neutral);font-weight:800}
+
+body{width:1168px;height:340px} .panel{width:1168px;height:340px}</style></head>
+<body><div class="panel" data-vid="V1"><div class="main"><div style="display:flex;align-items:center;gap:28px;margin-top:18px">
+<svg width="146" height="120" viewBox="0 0 336 276" aria-hidden="true"><g fill="none" stroke="#1f6feb" stroke-width="24" stroke-linejoin="round">
+<path d="M24 228V24l72 84 72-84v180"/><path d="M168 24h42a102 102 0 0 1 0 204h-18"/><circle cx="168" cy="228" r="24"/></g></svg><div><div style="font-size:40px;font-weight:800;color:#1f6feb;line-height:1;letter-spacing:.02em">MEDI<br>DAEGU</div></div>
+<div style="margin-left:28px;border-left:1px solid var(--border);padding-left:28px">
+<div style="font-size:34px;font-weight:800;color:var(--ink)">대구 의료 예약의 시작, 메디대구</div>
+<div class="sub" style="font-size:17px;margin-top:8px">대구 등록 병원과 외국인 환자를 잇는 AI 의료관광 플랫폼 · 팀 AXA</div>
+<div style="margin-top:10px"><span class="tag t-neu" style="font-size:14px">시연 axa-tqse.vercel.app (가상 데이터)</span></div></div></div>
+<div style="display:flex;gap:10px;margin-top:auto"><div class="card" style="flex:1;padding:14px 16px"><div class="tag t-acc">1</div>
+<div class="lbl" style="font-size:20px">찾기</div><div class="sub">등록 병원 161곳 · 진료시간·가격 출처</div></div><div class="arrow" style="align-self:center;font-size:22px">→</div><div class="card" style="flex:1;padding:14px 16px"><div class="tag t-acc">2</div>
+<div class="lbl" style="font-size:20px">묻기</div><div class="sub">AI 챗봇 미스터 권 · 6개 언어</div></div><div class="arrow" style="align-self:center;font-size:22px">→</div><div class="card" style="flex:1;padding:14px 16px"><div class="tag t-acc">3</div>
+<div class="lbl" style="font-size:20px">예약</div><div class="sub">환자가 요청 → 병원이 확정</div></div><div class="arrow" style="align-self:center;font-size:22px">→</div><div class="card" style="flex:1;padding:14px 16px"><div class="tag t-acc">4</div>
+<div class="lbl" style="font-size:20px">사후관리</div><div class="sub">방문 후 채팅 · 자동 번역</div></div></div></div>
+<div class="src"><b>V1</b><span>출처: 로고 v8 (apps/web-platform/src/components/Logo.tsx) · 발표/최종발표-팀숙지자료.md 1장</span></div></div></body></html>
