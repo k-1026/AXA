@@ -1,7 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { findLegalDocument, isTranslated, pickText } from '../features/legal/documents';
-import { LegalLinks } from '../features/legal/LegalLinks';
 import type { Text } from '../features/legal/types';
 
 // 약관·정책 문서
@@ -93,7 +92,6 @@ export function LegalPage() {
           );
         })}
       </article>
-      <LegalLinks />
     </div>
   );
 }

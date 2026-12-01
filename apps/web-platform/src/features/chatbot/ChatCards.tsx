@@ -1,11 +1,12 @@
 import { Fragment, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { LANGUAGES } from '../../i18n';
 import type { DepartmentKey } from '../hospital/types';
 import type { ChatCard, HospitalBrief } from './chatApi';
 import { localHospitalName } from '../hospital/localize';
+import { useHospitals } from '../hospital/useHospitals';
 import { BookingDraftActions, QuestionCard } from './ActionCards';
 
 // 카드의 진료과는 한국어 이름(피부과 등)으로 온다 (ai/agent/tools/chat_tools.py DEPT_CODES와 같은 표)
@@ -59,11 +60,29 @@ export function AnswerText({ text }: { text: string }) {
   );
 }
 
+// 챗봇 병원 번호(DB 숫자) → 웹 병원 목록 id. 시연 병원은 'DEMO-9001' 형식 (hospitalProfile.ts와 같은 규칙)
+// 목록에 없는 병원은 상세 화면이 없으므로 링크 없이 이름만 보여 준다
+function useWebHospitalId(dbId: number): string | null {
+  const state = useHospitals();
+  if (state.status !== 'ready') return null;
+  const hit = state.data.items.find((x) => x.id === `DEMO-${dbId}` || String(x.id) === String(dbId));
+  return hit ? hit.id : null;
+}
+
 function HospitalRow({ h, reasons }: { h: HospitalBrief; reasons?: string[] }) {
   const { t, i18n } = useTranslation();
+  const webId = useWebHospitalId(h.hospital_id);
+  const name = i18n.language === 'ko' ? h.name_ko : localHospitalName(h.name_en, i18n.language);
   return (
     <li className="chat-card-hospital">
-      <strong>{i18n.language === 'ko' ? h.name_ko : localHospitalName(h.name_en, i18n.language)}</strong>
+      {webId ? (
+        <Link to={`/hospitals/${encodeURIComponent(webId)}`} className="chat-card-hospital-link">
+          <strong>{name}</strong>
+          <span aria-hidden="true">›</span>
+        </Link>
+      ) : (
+        <strong>{name}</strong>
+      )}
       <span>
         {t(`district.${h.district}`, { defaultValue: h.district })} · {h.departments.map((d) => deptLabel(t, d)).join(', ')}
       </span>

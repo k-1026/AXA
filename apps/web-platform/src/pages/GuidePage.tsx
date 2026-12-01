@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LegalLinks } from '../features/legal/LegalLinks';
 import { GuideDemo, type GuideKey } from '../features/guide/GuideDemo';
 
 // 가이드북: 외국인 환자를 위한 메디대구 이용 방법 (로그인 없이 누구나, 2026-11-26)
@@ -139,7 +138,6 @@ export function GuidePage() {
       </section>
 
       <p className="guide-footnote">{t('guide.footnote')}</p>
-      <LegalLinks />
     </div>
   );
 }

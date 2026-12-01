@@ -65,6 +65,8 @@ export function PriceGuidePage() {
         selected={dept}
         onSelect={selectDept}
       />
+      {/* 가격 범위 안내는 목록 위에: 맨 아래에 두면 무한 스크롤 때문에 거의 안 보임 (2026-12-01 디자인 평가) */}
+      <p className="detail-source price-notice">{t('prices.notice')}</p>
       {q && (
         <p className="price-search">
           {matched.length ? t('prices.searchResult', { q, count: matched.length }) : t('prices.noResult', { q })}{' '}
@@ -91,7 +93,6 @@ export function PriceGuidePage() {
       {opened && <ProcedureHospitals procedure={opened} onClose={closeOpened} />}
       {autoLoading && <div ref={sentinelRef} className="load-more-sentinel" aria-hidden="true" />}
 
-      <p className="detail-source">{t('prices.notice')}</p>
       {currency !== 'KRW' && fx.status === 'ready' && backendRate && fxDate && (
         <p className="detail-source">
           {t('prices.fxNotice', {
