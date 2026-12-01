@@ -1,6 +1,7 @@
 // 상담·예약 "상담 채팅" (운영 후 모드). 옛 /dashboard/legacy 상담 채팅을 새 디자인으로
 // 왼쪽: 처리 중인 요청(대기·시간 제안함·확정) · 오른쪽: 요청서·답장·방문 전 질문을 시간순 + 처리 버튼 + 답장 보내기
 // 답장: POST /tenant/booking-requests/{id}/replies — 환자에게 가는 글은 확인 단계를 한 번 더 거침 (직원 승인 = 발송, compliance)
+// AI 초안 (12/1): POST .../reply-draft → 답장 칸에만 넣음(저장 X). 직원이 고쳐 보내면 ai_draft: true로 기록 (번역 동의 있는 요청만)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readStaffToken } from '../../../features/staff/staffSession';
 import {
@@ -8,7 +9,7 @@ import {
   type ActionMode, type DbReq, TR_KO_CONSULT, TR_RETRYING, isKoConsult, retryTranslations } from './bookingShared';
 import { WaitBadge, WaitLegend, clinicMinutes, useClinicClock, waitLevel } from './waitTime';
 
-type Msg = { from: 'patient' | 'staff'; main: string; sub: string | null; at: string };
+type Msg = { from: 'patient' | 'staff'; main: string; sub: string | null; at: string; ai?: boolean };
 
 const isKo = (s: string | null) => !!s && /[가-힣]/.test(s);
 const when = (iso: string) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -39,7 +40,7 @@ function messages(r: DbReq): Msg[] {
     : r.translation_allowed ? `${TR_RETRYING} (지금은 환자에게 한국어 원문)` : '(번역 동의 없음 — 환자에게 한국어 원문)';
   const first: Msg[] = r.message_original ? [{ from: 'patient', main: r.message_original, sub: tr(r.message_translated, r.message_original), at: r.created_at }] : [];
   const rest: Msg[] = [
-    ...(r.replies ?? []).map((x) => ({ from: 'staff' as const, main: x.text_ko, sub: x.text_translated || staffMissing, at: x.sent_at })),
+    ...(r.replies ?? []).map((x) => ({ from: 'staff' as const, main: x.text_ko, sub: x.text_translated || staffMissing, at: x.sent_at, ai: !!x.ai_draft })),
     ...(r.questions ?? []).map((x) => ({ from: 'patient' as const, main: x.text_original, sub: tr(x.text_translated, x.text_original), at: x.created_at })),
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   return [...first, ...rest];
@@ -49,8 +50,12 @@ export default function ConsultChat({ rev, onExpired, onChanged }: { rev: number
   const [list, setList] = useState<DbReq[] | null>(null);
   const [error, setError] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
+  const selRef = useRef(sel); // AI 초안을 기다리는 사이 다른 상담을 골랐는지 볼 때
+  selRef.current = sel;
   const [text, setText] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [aiDraft, setAiDraft] = useState(false); // 답장 칸 글이 AI 초안에서 시작했는지
+  const [drafting, setDrafting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; msg: string } | null>(null);
   // 처리 창은 연 때의 요청을 그대로 들고 있음 — 목록이 바뀌어도 다른 환자를 확정·거절하지 않게 (11/30 검증)
@@ -76,20 +81,38 @@ export default function ConsultChat({ rev, onExpired, onChanged }: { rev: number
   useEffect(() => { if (list?.length && sel === null) setSel(list[0].id); }, [list, sel]);
   // 보던 요청이 목록에서 빠지면(환자 취소·거절·방문 처리 등) 쓰던 글·확인 단계를 비우고 고르지 않은 상태로
   useEffect(() => {
-    if (list && sel !== null && !list.some((r) => r.id === sel)) { setSel(null); setText(''); setConfirming(false); }
+    if (list && sel !== null && !list.some((r) => r.id === sel)) { setSel(null); setText(''); setAiDraft(false); setConfirming(false); }
   }, [list, sel]);
   const cur = useMemo(() => list?.find((r) => r.id === sel) ?? null, [list, sel]);
   const msgs = useMemo(() => (cur ? messages(cur) : []), [cur]);
   useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [msgs]);
 
-  const pick = (id: string) => { setSel(id); setText(''); setConfirming(false); setNote(null); };
+  const pick = (id: string) => { setSel(id); setText(''); setAiDraft(false); setConfirming(false); setNote(null); };
+
+  // AI 초안: 답장 칸에 넣기만 함. 직원이 직접 쓴 글이 있으면 덮어쓰지 않음 (AI 초안이면 다시 만들기)
+  const draft = async () => {
+    if (!cur) return;
+    const id = cur.id;
+    setDrafting(true); setNote(null);
+    try {
+      const res = await call<{ text: string }>(`/tenant/booking-requests/${id}/reply-draft`, { method: 'POST' });
+      if (selRef.current !== id) return; // 그 사이 다른 상담을 골랐으면 버림
+      setText(res.text); setAiDraft(true);
+      setNote({ ok: true, msg: 'AI 초안을 넣었어요. 내용을 확인·수정한 뒤 보내 주세요' });
+    } catch (e) {
+      if (e instanceof Expired) { onExpired(); return; }
+      setNote({ ok: false, msg: 'AI 초안을 만들지 못했어요: ' + errText((e as Error).message) });
+    } finally {
+      setDrafting(false);
+    }
+  };
 
   const send = async () => {
     if (!cur) return;
     setBusy(true); setNote(null);
     try {
-      await call(`/tenant/booking-requests/${cur.id}/replies`, { method: 'POST', body: JSON.stringify({ text: text.trim() }) });
-      setText(''); setConfirming(false);
+      await call(`/tenant/booking-requests/${cur.id}/replies`, { method: 'POST', body: JSON.stringify({ text: text.trim(), ai_draft: aiDraft }) });
+      setText(''); setAiDraft(false); setConfirming(false);
       setNote({ ok: true, msg: '답장을 보냈어요 (DB 저장)' });
       await load();
     } catch (e) {
@@ -149,7 +172,7 @@ export default function ConsultChat({ rev, onExpired, onChanged }: { rev: number
                 <div key={i} className={`msg msg-${m.from}`}>
                   <p>{m.main}</p>
                   {m.sub && <small>{m.from === 'patient' ? `번역: ${m.sub}` : `환자에게 보이는 글: ${m.sub}`}</small>}
-                  <time>{m.from === 'patient' ? '환자' : '병원'} · {when(m.at)}</time>
+                  <time>{m.from === 'patient' ? '환자' : m.ai ? '병원 · AI 초안을 직원이 확인' : '병원'} · {when(m.at)}</time>
                 </div>
               )) : <p className="mini">아직 주고받은 글이 없어요</p>}
             </div>
@@ -158,6 +181,7 @@ export default function ConsultChat({ rev, onExpired, onChanged }: { rev: number
               <div className="chat-confirm">
                 <p><b>환자에게 보낼까요?</b></p>
                 <p className="chat-confirm-text">{text.trim()}</p>
+                {aiDraft && <p className="mini">AI 초안에서 시작한 글이에요. 의료 판단·금액·확정 약속이 없는지 한 번 더 봐 주세요</p>}
                 <p className="mini">보내면 되돌릴 수 없어요. 번역은 서버가 해서 환자 언어로 보여요 (번역이 안 되면 한국어 원문)</p>
                 <div className="day-acts">
                   <button type="button" className="btn-ghost" onClick={() => setConfirming(false)} disabled={busy}>고치기</button>
@@ -166,16 +190,22 @@ export default function ConsultChat({ rev, onExpired, onChanged }: { rev: number
               </div>
             ) : (
               <form className="chat-input" onSubmit={(e) => { e.preventDefault(); if (text.trim()) setConfirming(true); }}>
-                <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={1000}
+                <textarea value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value.trim()) setAiDraft(false); }} rows={2} maxLength={1000}
                   placeholder="한국어로 입력하면 환자 언어로 번역돼 보내져요" aria-label="답장"
                   onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && text.trim()) setConfirming(true); }} />
+                <button type="button" className="btn-ghost" onClick={draft}
+                  disabled={drafting || !cur.translation_allowed || (!!text.trim() && !aiDraft)}
+                  title={!cur.translation_allowed ? '번역(해외 AI) 동의가 없는 요청은 AI 초안을 쓸 수 없어요'
+                    : text.trim() && !aiDraft ? '직접 쓴 글이 있으면 AI 초안으로 덮어쓰지 않아요' : '요청서·환자 글로 답장 초안을 만들어요 (보내지 않음)'}>
+                  {drafting ? 'AI 작성 중…' : aiDraft ? 'AI 다시' : 'AI 초안'}
+                </button>
                 <button type="submit" className="btn" disabled={!text.trim()}>보내기</button>
               </form>
             )}
           </div>
         ) : <div className="chat-thread"><p className="mini">왼쪽에서 상담을 골라 주세요</p></div>}
       </div>
-      <p className="mini">AI는 시술 횟수·효과 같은 의료 판단을 하지 않아요. 환자에게 가는 글은 직원이 확인해야 발송되고, 예약 확정도 직원이 눌러야 돼요</p>
+      <p className="mini">AI 초안은 시술 횟수·효과 같은 의료 판단과 금액을 쓰지 않아요. 환자에게 가는 글은 직원이 확인해야 발송되고, 예약 확정도 직원이 눌러야 돼요</p>
 
       {open && (
         <ActionDialog req={open.req} mode={open.mode} onExpired={onExpired} onClose={() => { setOpen(null); load(); }}
