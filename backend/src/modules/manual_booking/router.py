@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from core.db import get_db
 from core.errors import AppError
+from modules.booking.analytics import check_date_bounds
 from core.security import StaffPrincipal, current_staff
 from modules.manual_booking import service
 
@@ -74,6 +75,7 @@ def _tenant(staff: StaffPrincipal) -> uuid.UUID:
 @router.get("", response_model=list[ManualOut])
 def list_manual(db: Db, staff: Staff, start: Annotated[date | None, Query(alias="from")] = None,
                 end: Annotated[date | None, Query(alias="to")] = None):
+    check_date_bounds(start, end)  # 9999-12-31 같은 날짜는 422 (전엔 500, 11/30 코드 검증)
     return service.list_for(db, _tenant(staff), start, end)
 
 

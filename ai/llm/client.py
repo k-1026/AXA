@@ -26,6 +26,7 @@ from ai.llm.config import LLMSettings, ProviderConfig, get_settings
 from ai.llm.retry import (
     AllProvidersFailed,
     LLMError,
+    ProviderUnavailableError,
     RateLimitError,
     RequestError,
     TransientError,
@@ -207,8 +208,8 @@ class LLMClient:
                 self._record(service, tenant_id, provider, ok=False, fallback_from=prev_failed)
                 self._log(service, provider, t0, fallback_from=prev_failed, error=e)
                 raise e  # 요청 자체 오류는 다른 제공자도 같을 가능성이 커서 넘기지 않음
-            except (RateLimitError, TransientError) as e:
-                if isinstance(e, RateLimitError):
+            except (RateLimitError, TransientError, ProviderUnavailableError) as e:
+                if isinstance(e, (RateLimitError, ProviderUnavailableError)):  # 막힌 모델은 잠시 뒤로
                     self._cooling[(provider.name, provider.model)] = self._clock() + self.rate_limit_cooldown
                 self._record(service, tenant_id, provider, ok=False, fallback_from=prev_failed)
                 self._log(service, provider, t0, fallback_from=prev_failed, error=e)

@@ -81,7 +81,7 @@
     "aftercare": "Chăm sóc sau",
     "partner": "Đối tác MediDaegu",
     "premium": "Premium",
-    "premiumTip": "Bệnh viện premium do MediDaegu tuyển chọn",
+    "premiumTip": "Đây là bệnh viện thành viên trả phí của MediDaegu.",
     "type": "Loại",
     "addr": "Địa chỉ",
     "tel": "Điện thoại",
@@ -661,7 +661,8 @@
       "login": "Vui lòng đăng nhập.",
       "timeConflict": "Thời gian này trùng với lịch hẹn khác. Không thể gửi yêu cầu trong vòng 1 giờ trước hoặc sau lịch hẹn bạn đã có (kể cả lịch đang chờ xác nhận). Vui lòng chọn giờ khác.",
       "sameDay": "Bạn đã có lịch hẹn (hoặc yêu cầu) ở bệnh viện này trong ngày đó. Để đổi giờ, hãy sửa trong Quản lý đặt lịch.",
-      "tooMany": "Bạn có 5 yêu cầu đang chờ phản hồi. Hãy chờ bệnh viện trả lời hoặc hủy yêu cầu không cần, rồi thử lại."
+      "tooMany": "Bạn có 5 yêu cầu đang chờ phản hồi. Hãy chờ bệnh viện trả lời hoặc hủy yêu cầu không cần, rồi thử lại.",
+      "changeCancelled": "Yêu cầu trước đó đã bị hủy nhưng không thể gửi yêu cầu với giờ mới. Vui lòng đặt lại với giờ khác."
     },
     "choose": "Vui lòng chọn",
     "treatment": "Dịch vụ quan tâm (không bắt buộc)",

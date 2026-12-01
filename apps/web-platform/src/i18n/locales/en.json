@@ -81,7 +81,7 @@
     "aftercare": "Aftercare",
     "partner": "MediDaegu partner",
     "premium": "Premium",
-    "premiumTip": "A premium hospital selected by MediDaegu",
+    "premiumTip": "This clinic is a paid MediDaegu member.",
     "type": "Type",
     "addr": "Address",
     "tel": "Phone",
@@ -661,7 +661,8 @@
       "login": "Please log in.",
       "timeConflict": "This overlaps another booking. You can't request within 1 hour before or after a booking you already have (including pending ones). Please pick another time.",
       "sameDay": "You already have a booking (or request) at this hospital on that day. To change the time, edit it in My bookings.",
-      "tooMany": "You have 5 requests waiting for a reply. Wait for the hospitals to answer or cancel ones you don't need, then try again."
+      "tooMany": "You have 5 requests waiting for a reply. Wait for the hospitals to answer or cancel ones you don't need, then try again.",
+      "changeCancelled": "Your previous request was cancelled, but the new time could not be requested. Please book again with another time."
     },
     "choose": "Please choose",
     "treatment": "Treatment of interest (optional)",

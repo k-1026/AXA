@@ -90,6 +90,8 @@ def month_range(month: str | None) -> tuple[date, date]:
         try:
             y, m = (int(x) for x in month.split("-"))
             first = date(y, m, 1)
+            if not 2000 <= y <= 2100:  # 9999-12 등은 시간대 계산에서 500이었음 (11/30 코드 검증)
+                raise ValueError(month)
         except ValueError:
             raise AppError(422, "validation", "월은 YYYY-MM 형식입니다", {"field": "month"})
     else:

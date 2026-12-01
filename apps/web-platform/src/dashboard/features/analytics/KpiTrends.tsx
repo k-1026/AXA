@@ -145,7 +145,8 @@ export default function KpiTrends({ onExpired, onSummary }: { onExpired: () => v
         const b = await loadBuckets(from, to);
         if (alive) setData({ summary, ...b });
       })
-      .catch((e) => { if (!alive) return; if (e instanceof Expired) onExpired(); else setState('error'); });
+      // 실패하면 앞 기간 숫자를 지움 — 새 기간 숫자처럼 보이지 않게 (11/30 검증)
+      .catch((e) => { if (!alive) return; if (e instanceof Expired) onExpired(); else { setData(null); setState('error'); } });
     return () => { alive = false; };
   }, [from, to, invalid, onExpired, onSummary]);
 

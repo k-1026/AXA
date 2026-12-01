@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
 class BookingOut(BaseModel):
@@ -33,7 +33,7 @@ class StaffAction(BaseModel):
     reject는 사유 코드(reason, 선택): fully_booked · not_offered · needs_consult · other (contracts 2절)
     paid(결제 확인)는 금액(amount, 원·부가세 제외)·수단(method: card · cash · transfer · other) 필수 (11/27)"""
 
-    slot: datetime | None = None
+    slot: AwareDatetime | None = None  # 시간대 필수 (없으면 422, 전엔 저장할 때 500 — 11/30 코드 검증)
     reason: str | None = None
     amount: int | None = None
     method: str | None = None

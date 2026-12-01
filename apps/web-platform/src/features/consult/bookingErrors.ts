@@ -1,8 +1,16 @@
 import { ApiError } from '../../components/api';
 import { BookingRuleError } from './bookingRules';
 
+/** 예약 변경: 기존 요청은 취소됐는데 새 요청이 실패함 (서버에 "변경"이 없어 취소 → 새 요청 두 번, 11/30 검증) */
+export class ChangeFailedError extends Error {
+  constructor(readonly reason: unknown) {
+    super('booking.change_failed');
+  }
+}
+
 // 예약 요청 API 에러 → 번역 키 (docs/backend-contracts.md 4절)
 export function bookingErrorKey(e: unknown): string {
+  if (e instanceof ChangeFailedError) return 'booking.err.changeCancelled';
   if (e instanceof ApiError) {
     if (e.code === 'hospital.not_requestable') return e.detail.reason === 'not_joined' ? 'booking.err.notJoined' : 'booking.err.notRequestable';
     if (e.code === 'booking.duplicate') return 'booking.err.duplicate';

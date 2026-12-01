@@ -17,6 +17,27 @@ def test_emergency_is_blocked_with_119(text, lang):
     assert r.action == "block" and r.categories == ["emergency"] and "119" in r.reply
 
 
+# 11/30 코드 검증: 흔한 입력 변형이 응급 차단을 빠져나갔음 (둥근 따옴표·생략형·붙여 쓰기·공백 두 칸·조합형 글자)
+@pytest.mark.parametrize("text,lang", [
+    ("I can’t breathe", "en"),          # 아이폰 기본 둥근 따옴표
+    ("my wife won’t stop bleeding", "en"),
+    ("I cant breathe", "en"),
+    ("I can not breathe", "en"),
+    ("chest  pain", "en"),                    # 공백 두 칸
+    ("가슴이아파요", "ko"),                   # 띄어쓰기 없이
+    ("숨이안쉬어져요", "ko"),
+    ("khó thở", "vi"),  # 조합형(NFD) khó thở
+])
+def test_emergency_catches_common_variants(text, lang):
+    r = check(text, lang)
+    assert r.action == "block" and r.categories == ["emergency"]
+
+
+@pytest.mark.parametrize("text", ["I can breathe fine after the laser", "가슴 성형 상담하고 싶어요", "chest  filler price?"])
+def test_emergency_variants_do_not_block_ordinary_questions(text):
+    assert check(text, "en").action != "block"
+
+
 def test_emergency_reply_adds_english_for_other_languages():
     assert "Call 119" in check("khó thở", "vi").reply
     assert "Call 119" in check("chest pain", "xx").reply  # 모르는 언어 코드 → 영어
@@ -100,6 +121,18 @@ def test_visa_questions_are_guarded_without_medical_notice(text):
 def test_mixed_request_is_guarded_not_blocked():
     r = check("I have acne scars. Is laser safe for me, and can I book a clinic in Suseong-gu for Dec 1?")
     assert r.action == "guard" and "Then help with whatever else" in r.note
+
+
+# 11/30 코드 검증: 중국 본토 휴대폰·대만 휴대폰(4-3-3)·대만 신분증이 그대로 저장·전송됐음
+@pytest.mark.parametrize("text,secret", [
+    ("call me 13800138000", "13800138000"),
+    ("my phone 0912-345-678", "345-678"),
+    ("my phone 0912 345 678", "345 678"),
+    ("ID A123456789 please", "A123456789"),
+])
+def test_mask_pii_china_taiwan_formats(text, secret):
+    masked, found = mask_pii(text)
+    assert secret not in masked and found
 
 
 def test_mask_pii():

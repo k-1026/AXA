@@ -25,8 +25,8 @@ export const AC_FILTER: Record<AcFilter, { label: string; test: (t: AcThread) =>
 };
 type Counts = Record<AcFilter, number>;
 
-export default function AftercareStatusTiles({ onExpired, filter, onFilter, onList }: {
-  onExpired: () => void; filter?: AcFilter | null; onFilter?: (f: AcFilter | null) => void; onList?: (list: AcThread[] | null, sample: boolean) => void;
+export default function AftercareStatusTiles({ onExpired, filter, onFilter, onList, rev = 0 }: {
+  onExpired: () => void; rev?: number; filter?: AcFilter | null; onFilter?: (f: AcFilter | null) => void; onList?: (list: AcThread[] | null, sample: boolean) => void;
 }) {
   const [counts, setCounts] = useState<Counts | null>(null);
   const [error, setError] = useState(false);
@@ -47,6 +47,7 @@ export default function AftercareStatusTiles({ onExpired, filter, onFilter, onLi
       })
       .then((list) => {
         if (!alive) return;
+        setError(false);
         setCounts(count(list));
         onList?.(list, false);
       })
@@ -56,7 +57,7 @@ export default function AftercareStatusTiles({ onExpired, filter, onFilter, onLi
         else { setError(true); onList?.(null, false); }
       });
     return () => { alive = false; };
-  }, [onExpired, onList]);
+  }, [onExpired, onList, rev]); // rev: 30초마다·새 글 알림·채팅에서 답장했을 때 (11/30 검증 — 전엔 탭을 열어 두면 새 글이 안 보임)
 
   // 평균 첫 답변 = 이번 달 대화의 환자 첫 글 → 첫 병원 답 (진료시간 기준, GET /tenant/analytics/aftercare, 11/30). 만족도는 아직 예시
   const ac = useAnalytics<AftercareRes>(`/tenant/analytics/aftercare?${monthRange()}`);

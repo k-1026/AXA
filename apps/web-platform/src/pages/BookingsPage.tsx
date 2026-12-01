@@ -10,7 +10,7 @@ import { bookingDateFull } from '../features/consult/format';
 import { useConsultThreads } from '../features/consult/useConsultThreads';
 import { useHospitals } from '../features/hospital/useHospitals';
 import { bookingErrorKey } from '../features/consult/bookingErrors';
-import { displayStatus, type BookingRequest, type DisplayStatus } from '../features/consult/types';
+import { displayStatus, isVisitDone, type BookingRequest, type DisplayStatus } from '../features/consult/types';
 import { LegalLinks } from '../features/legal/LegalLinks';
 import { useMarkSeenOn } from '../features/notifications/NotificationsProvider';
 
@@ -46,6 +46,7 @@ export function BookingsPage() {
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [accepting, setAccepting] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false); // 확인을 두 번 누르면 취소는 됐는데 409 오류가 같이 뜨던 것 (11/30 검증)
 
   const all = consult.bookings;
   const count = (f: Filter) => (f === 'all' ? all.length : all.filter((b) => group(b) === f).length);
@@ -113,7 +114,7 @@ export function BookingsPage() {
           const key = message.id;
           const status = displayStatus(booking);
           const cancelled = GROUP[status] === 'cancelled';
-          const done = status === 'visited' || status === 'paid';
+          const done = isVisitDone(status);
           // 변경·취소는 병원이 확정하기 전(대기·다른 시간 제안)에만 (계약 2절: 환자 취소는 pending·proposed에서만)
           const editable = status === 'pending' || status === 'proposed';
           return (
@@ -121,7 +122,7 @@ export function BookingsPage() {
               <HospitalThumb photo={thread.photo} size="lg" />
               <div className="bk-hospital">
                 <h2>{text(thread.name)}</h2>
-                <span className={`mp-tag dept-${thread.dept}`}>{t(`dept.${thread.dept}`)}</span>
+                <span className={`mp-tag dept-${booking.dept ?? thread.dept}`}>{t(`dept.${booking.dept ?? thread.dept}`)}</span>
                 <span className="bk-place">
                   <PinIcon />
                   {t(`district.${thread.district}`)}
@@ -177,12 +178,17 @@ export function BookingsPage() {
                     <button
                       type="button"
                       className="is-danger"
+                      disabled={cancelBusy}
                       onClick={async () => {
+                        if (cancelBusy) return;
+                        setCancelBusy(true);
                         try {
                           await consult.cancelBooking(thread.hospitalId, message.id, t('bookings.cancelMsg', { when: bookingDateFull(booking.date, booking.time, i18n.language) }));
                           setCancelError(null);
                         } catch (err) {
                           setCancelError(t(bookingErrorKey(err)));
+                        } finally {
+                          setCancelBusy(false);
                         }
                         setCancelling(null);
                       }}

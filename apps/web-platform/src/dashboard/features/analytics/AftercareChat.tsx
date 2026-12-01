@@ -32,6 +32,8 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
   const [list, setList] = useState<Thread[] | null>(null);
   const [error, setError] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
+  const selRef = useRef(sel); // 대화를 불러오는 사이 다른 대화를 골랐는지 볼 때
+  selRef.current = sel;
   const [thread, setThread] = useState<ThreadFull | null>(null);
   const [loadingThread, setLoadingThread] = useState(false);
   const [text, setText] = useState('');
@@ -68,12 +70,14 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
   const openThread = useCallback(async (id: string) => {
     setLoadingThread(true);
     try {
+      // 늦게 온 응답은 버림: 그 사이 다른 대화를 골랐으면 화면(그 대화)과 보내는 곳(sel)이 어긋나지 않게 (11/30 검증)
+      const show = (t: ThreadFull) => { if (selRef.current === id) setThread(t); };
       const t = await call<ThreadFull>(`/tenant/aftercare/${id}`);
-      setThread(t);
+      show(t);
       // 번역이 빠진 글이 있으면 서버에 다시 번역을 맡기고(동의 있는 것만), 된 게 있으면 다시 불러옴 (11/27). 한국어 상담은 번역 안 함 (11/30)
       const gap = !isKoConsult(t.lang)
         && t.messages.some((m) => !m.text_translated && !(m.sender === 'patient' && isKo(m.text_original)) && m.text_original !== '📷');
-      if (gap && (await retryTranslations())) setThread(await call<ThreadFull>(`/tenant/aftercare/${id}`));
+      if (gap && selRef.current === id && (await retryTranslations())) show(await call<ThreadFull>(`/tenant/aftercare/${id}`));
     }
     catch (e) { if (!fail(e)) setNote({ ok: false, msg: '대화를 열지 못했어요: ' + errText((e as Error).message) }); }
     finally { setLoadingThread(false); }
@@ -118,7 +122,11 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
     } finally { setBusy(false); }
   };
 
-  const cur = thread ?? list?.find((t) => t.id === sel) ?? null;
+  // 상세 응답에는 미답변 수·마지막 글이 없어(서버 _out 기본값) 목록 값을 함께 씀 — 열면 대기 배지·요약이 사라지던 것 (11/30 검증)
+  const item = list?.find((t) => t.id === sel) ?? null;
+  const cur = thread?.id === sel
+    ? { ...thread, unanswered: item?.unanswered ?? thread.unanswered, last_message: item?.last_message ?? thread.last_message }
+    : item;
 
   return (
     <section className="card">
