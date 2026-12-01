@@ -14,6 +14,7 @@ import BookingTab from './features/analytics/tabs/BookingTab';
 import AftercareTab from './features/analytics/tabs/AftercareTab';
 import ReceiptTab from './features/analytics/tabs/ReceiptTab';
 import MyHospitalTab from './features/analytics/tabs/MyHospitalTab';
+import InsightCard, { INSIGHT_TABS } from './features/analytics/InsightCard';
 
 const TABS = [
   { key: 'home', label: '홈', q: '이번 달 어떤 단계의 성과가 좋아지거나 떨어졌는가?', C: HomeTab },
@@ -108,6 +109,8 @@ export default function App() {
         <div className="tab-head">
           <h1>{current.label}</h1>
           <p>{current.q}</p>
+          {/* 지난달 한마디 (12/1): 탭 질문에 대한 답을 지난달 집계로 한 줄 — 상담·예약 · 사후관리 · 마이 병원 */}
+          {(INSIGHT_TABS as readonly string[]).includes(current.key) && <InsightCard key={current.key} tab={current.key as (typeof INSIGHT_TABS)[number]} />}
           <p className="legend">
             <span className="badge badge-live">실제</span> 우리 병원 DB 데이터
             <span className="badge badge-setup">설정</span> 병원이 채우는 것

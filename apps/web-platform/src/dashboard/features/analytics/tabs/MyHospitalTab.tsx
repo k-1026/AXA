@@ -10,6 +10,7 @@ import { clearOverride, saveOverride, type HospitalEdit } from '../../../../feat
 import type { Hospital } from '../../../../features/hospital/types';
 import { loadHospitalProfile, refreshHospitalProfile, type HospitalProfile } from '../hospitalProfile';
 import { TIERS, saveTier, useTier, type Tier } from '../membership';
+import { FIELD_EVENT, SAVED_EVENT, takePendingField } from '../insight';
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 const TIMES = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`); // 06:00~22:00
@@ -66,6 +67,24 @@ export default function MyHospitalTab(_: TabProps) {
   };
   useEffect(load, []);
 
+  // 지난달 한마디의 바로가기 (insight.ts goToField): 칸 묶음으로 스크롤 + 첫 입력에 포커스 + 잠깐 강조
+  const loaded = !!form;
+  useEffect(() => {
+    if (!loaded) return;
+    const focus = () => {
+      const f = takePendingField();
+      const box = f && document.getElementById(`mh-${f}`);
+      if (!box) return;
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      box.querySelector<HTMLElement>('input, select')?.focus({ preventScroll: true });
+      box.classList.add('is-target');
+      window.setTimeout(() => box.classList.remove('is-target'), 1800);
+    };
+    focus();
+    window.addEventListener(FIELD_EVENT, focus);
+    return () => window.removeEventListener(FIELD_EVENT, focus);
+  }, [loaded]);
+
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f));
   const setDay = (i: number, v: [string, string] | null) => setForm((f) => (f ? { ...f, hours: f.hours.map((x, j) => (j === i ? v : x)) } : f));
 
@@ -77,6 +96,7 @@ export default function MyHospitalTab(_: TabProps) {
     refreshHospitalProfile();
     setMsg({ ok: true, text: '저장했어요. 환자 병원 상세 페이지에 바로 반영돼요 (지금은 이 브라우저에서만 — 백엔드 연결 전)' });
     load();
+    window.dispatchEvent(new Event(SAVED_EVENT));
   };
   const reset = () => {
     if (!profile?.hospital || !window.confirm('병원이 고친 정보를 모두 지우고 공공데이터 원래 값으로 돌릴까요?')) return;
@@ -84,6 +104,7 @@ export default function MyHospitalTab(_: TabProps) {
     refreshHospitalProfile();
     setMsg({ ok: true, text: '공공데이터 원래 값으로 돌렸어요' });
     load();
+    window.dispatchEvent(new Event(SAVED_EVENT));
   };
 
   return (
@@ -102,7 +123,7 @@ export default function MyHospitalTab(_: TabProps) {
             <p className="mini">{profile.name} · 공공데이터(심평원) 값을 기본으로 보여 줘요. 고친 칸은 환자 화면에 &ldquo;병원이 직접 수정한 정보 포함&rdquo;으로 표시돼요</p>
 
             <div className="mh-sections">
-              <fieldset className="mh-box">
+              <fieldset className="mh-box" id="mh-contact">
                 <legend>연락처·주소</legend>
                 <div className="form-grid">
                   <label className="span2"><span>주소</span><input value={form.addr} onChange={(e) => set('addr', e.target.value)} maxLength={200} /></label>
@@ -113,7 +134,7 @@ export default function MyHospitalTab(_: TabProps) {
                 </div>
               </fieldset>
 
-              <fieldset className="mh-box">
+              <fieldset className="mh-box" id="mh-languages">
                 <legend>진료·상담 언어</legend>
                 <div className="mh-langs">
                   {LANGS.map(([code, name]) => (
@@ -127,7 +148,7 @@ export default function MyHospitalTab(_: TabProps) {
                 <p className="mini">직원이 직접 응대할 수 있는 언어만 골라 주세요. 통역 연결은 메모로 따로 안내하면 좋아요</p>
               </fieldset>
 
-              <fieldset className="mh-box mh-wide">
+              <fieldset className="mh-box mh-wide" id="mh-hours">
                 <legend>진료시간</legend>
                 <div className="mh-hours">
                   {DAYS.map((d, i) => {
@@ -157,7 +178,7 @@ export default function MyHospitalTab(_: TabProps) {
                 <p className="mini">진료시간은 상담 채팅의 대기 시간(진료시간 기준) 계산에도 쓰여요. 환자의 예약 가능 시간 검사(서버)는 백엔드 연결 전이라 아직 원래 값을 써요</p>
               </fieldset>
 
-              <fieldset className="mh-box">
+              <fieldset className="mh-box" id="mh-parking">
                 <legend>주차</legend>
                 <div className="form-grid">
                   <label><span>주차 가능 대수</span><input inputMode="numeric" value={form.parking} onChange={(e) => set('parking', e.target.value.replace(/[^\d]/g, ''))} placeholder="예: 10" /></label>

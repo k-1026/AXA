@@ -141,3 +141,15 @@ export const SAMPLE_AFTERCARE_THREADS = () => [
   { id: '2b6f-d5', request_id: '7e19-r5', status: 'in_progress' as const, tags: [], summary: '기미 치료 후 색소 변화 문의', lang: 'ja', nationality: 'JP', treatment: 'melasma', visited_slot: hAgo(120), last_message_at: hAgo(3), last_message: 'まだ少し赤いです', unanswered: 1 },
   { id: '35f8-d4', request_id: '9d41-r4', status: 'resolved' as const, tags: ['붓기', '재방문 일정'], summary: '필러 후 붓기 — 해결', lang: 'zh-CN', nationality: 'CN', treatment: 'filler', visited_slot: hAgo(600), last_message_at: hAgo(300), last_message: '好多了，谢谢', unanswered: 0 },
 ];
+
+// "지난달 한마디" 미리보기 예시값 (insight.ts, 로그인 없는 미리보기에서만 · "예시" 배지). 집계 API와 같은 모양
+export const INSIGHT_SAMPLE = {
+  topics: [{ topic: 'interpreter', n: 19 }, { topic: 'payment', n: 14 }, { topic: 'parking', n: 12 }, { topic: 'cost', n: 10 }],
+  topicsPrev: [{ topic: 'interpreter', n: 21 }, { topic: 'payment', n: 12 }, { topic: 'parking', n: 5 }, { topic: 'cost', n: 9 }],
+  reply: { medianMin: 160, outsideHours: 27, n: 41 },
+  replyPrevMin: 210,
+  keywords: [{ tag: '안내 부족', now: 7 }, { tag: '재방문 일정', now: 6 }, { tag: '붓기', now: 9 }],
+  keywordsPrev: [{ tag: '안내 부족', now: 4 }, { tag: '재방문 일정', now: 6 }, { tag: '붓기', now: 3 }],
+  languages: [{ lang: 'zh-TW', consults: 14 }, { lang: 'vi', consults: 11 }, { lang: 'en', consults: 8 }],
+  gaps: { parking: true, languages: ['ko', 'en', 'zh-TW'], hours: false, contact: false },
+};
