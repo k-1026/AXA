@@ -17,6 +17,18 @@
 
 ## 기록
 
+### 2026-12-01 · backend-A-ai-booking-form · Claude (챗봇 예약 폼 — human in the loop)
+- 한 일: 요청서에 빈칸이 있으면 AI가 글로 하나씩 묻지 않고 **예약 폼 카드(booking_form)**를 보냄 → 프론트(`frontend-chat-dock`)가 예약 화면에 아는 값만 채우고 빈칸은 환자가 직접
+  - `ai/agent/tools/chat_tools.py`: `prepare_booking_request`의 needs_info에 `hospital_id`·`hospital_name_en`·`known`(사용자가 말한 값 중 형식이 맞는 것만: 진료과 코드·희망 일시·상담 언어·국적·문의. **비자는 넣지 않음** — 폼에서 환자가 고름)
+  - `ai/agent/core/orchestrator.py`: 병원이 정해진 needs_info → `booking_form` 카드. `ai/agent/schemas.py`: `BookingFormCard`
+  - `ai/agent/prompts/orchestrator.py`: 빈칸을 글로 나열하지 말고 "폼이 열렸고 표시된 칸을 채워 보내 달라"고 짧게. 보내기는 폼(예약 화면)에서
+  - 이유: 비자 답을 이미 말해도 다시 묻던 문제(visa_statement 확인), AI가 알아들은 값을 환자가 확인할 곳이 없던 문제
+- 바뀐 계약: 없음 (챗봇 응답 카드 종류 추가만 — `docs/backend-contracts.md`에 카드 목록이 있으면 다음에 반영)
+- 테스트: AI 276 통과 (새: `test_needs_info_carries_hospital_and_known_values_for_the_form`, 고침: 비자 지어 넣기 테스트는 폼 카드만 나오는지)
+- 다음 할 일: 상담 언어를 대화 언어로 짐작해 넣는 경우가 있음(로컬 시도 1회) — 폼에서 환자가 고칠 수 있지만 도구에서 막을지 검토
+- B에게 요청: 없음
+- 막힌 것·질문: 프론트 `frontend-chat-dock`과 같이 합쳐야 동작 (카드만 있고 화면이 없으면 카드 글만 보임)
+
 ### 2026-12-01 · backend-A-ai-assist · Claude (병원 쪽 AI: 답장 초안·사후관리 요약)
 - 한 일: 사용자 결정 B — 빈 파일로 남아 있던 병원 쪽 AI를 채움 (결정 45)
   - AI: 프롬프트 `ai/agent/prompts/hospital.py`, `ai/agent/tools/draft_reply.py`(초안 + 금액 문장 제거 + 의료 질문·응급·비자 주의 문장), 새 `ai/agent/tools/summarize_aftercare.py`(JSON 요약·키워드 1~3개)
