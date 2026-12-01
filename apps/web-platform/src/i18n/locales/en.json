@@ -917,8 +917,9 @@
     "open": "AI chat",
     "title": "AI chat",
     "close": "Close",
-    "expand": "Full view ↗",
-    "login": "Log in to ask the AI chatbot about hospitals and bookings."
+    "expand": "Full screen",
+    "login": "Log in to ask the AI chatbot about hospitals and bookings.",
+    "shrink": "Back to panel"
   },
   "replay": {
     "watch": "Watch on screen",

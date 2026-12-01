@@ -20,6 +20,7 @@ import type { Conversation } from './types';
 import { currentStep, setReplayNavigator, startReplay, stepsOf, stopReplay, useReplay, webHospitalId, type ReplayCard } from './replay';
 
 const OPEN_KEY = 'chat.dockOpen';
+const BIG_KEY = 'chat.dockBig'; // 크게 보기 (탭 저장소)
 
 export function ChatDock() {
   const navigate = useNavigate();
@@ -128,19 +129,38 @@ function DockPanel({ onClose }: { onClose: () => void }) {
 
   // 단계 표시: 이 재생에 나오는 단계만 (예약 폼이면 사용자가 말한 칸까지 + "나머지는 직접")
   const steps = replay ? stepsOf(replay) : [];
-  const expandTo = id ? `/chatbot/${active?.serverId ?? id}` : '/chatbot';
+
+  // 크게 보기 (12/1): 주소를 바꾸지 않고 패널을 화면 전체로 → [작게 보기]로 원래 패널. 넓은 화면은 대화 목록이 왼쪽에 늘 보임
+  // 화면 따라가기가 시작되면 작게 (뒤 화면이 보여야 하므로)
+  const [big, setBigState] = useState(() => readSessionSetting(BIG_KEY) === '1');
+  const setBig = (v: boolean) => {
+    setBigState(v);
+    writeSessionSetting(BIG_KEY, v ? '1' : null);
+  };
+  useEffect(() => {
+    if (playing) setBig(false);
+  }, [playing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    document.documentElement.classList.toggle('dock-big', big);
+    return () => document.documentElement.classList.remove('dock-big');
+  }, [big]);
 
   // 지난 대화: 햄버거 메뉴 → 패널 안 서랍 (/chatbot 화면의 대화 목록과 같은 목록, 12/1)
   const [drawer, setDrawer] = useState(false);
   const [deleting, setDeleting] = useState<Conversation | null>(null);
+  // Esc: 서랍이 열려 있으면 서랍, 아니면 크게 보기를 닫음
   useEffect(() => {
-    if (!drawer) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false);
+    if (!drawer && !big) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (drawer) setDrawer(false);
+      else setBig(false);
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [drawer]);
+  }, [drawer, big]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <aside className={`chat-dock${playing || replay?.status === 'waiting' ? ' is-mini' : ''}`} aria-label={t('dock.title')}>
+    <aside className={`chat-dock${playing || replay?.status === 'waiting' ? ' is-mini' : ''}${big ? ' is-big' : ''}`} aria-label={t('dock.title')}>
       <div className={drawer ? 'chat-app chat-dock-app is-drawer-open' : 'chat-app chat-dock-app'}>
         <ChatSidebar
           mode={chat.mode}
@@ -152,6 +172,7 @@ function DockPanel({ onClose }: { onClose: () => void }) {
           onClose={() => setDrawer(false)}
         />
         <div className="chat-scrim" onClick={() => setDrawer(false)} aria-hidden="true" />
+        <div className="chat-dock-main">
         <div className="chat-dock-head">
           <button type="button" className="chat-icon-button" onClick={() => setDrawer(true)} aria-label={t('chat.openMenu')} aria-expanded={drawer}>
             <MenuIcon />
@@ -159,8 +180,8 @@ function DockPanel({ onClose }: { onClose: () => void }) {
           <span className="chat-dock-icon" aria-hidden="true"><BotIcon /></span>
           <strong>{t('chat.title')}</strong>
           <button type="button" className="chat-icon-button" onClick={chat.startNew} aria-label={t('chat.new')} title={t('chat.new')}><PlusIcon /></button>
-          <Link to={expandTo} className="chat-dock-expand" onClick={onClose}>{t('dock.expand')}</Link>
-          <button type="button" className="chat-icon-button" onClick={() => { stopReplay(); onClose(); }} aria-label={t('dock.close')}><CloseIcon /></button>
+          <button type="button" className="chat-dock-expand" onClick={() => setBig(!big)} aria-pressed={big}>{t(big ? 'dock.shrink' : 'dock.expand')}</button>
+          <button type="button" className="chat-icon-button" onClick={() => { stopReplay(); setBig(false); onClose(); }} aria-label={t('dock.close')}><CloseIcon /></button>
         </div>
 
         {replay && replay.status !== 'sent' && (
@@ -196,6 +217,7 @@ function DockPanel({ onClose }: { onClose: () => void }) {
         )}
         {active && <ChatMessages conversation={active} onChip={(c) => chat.choose(c.label, c.action)} onRetry={() => chat.retryLoad(active.id)} />}
         <ChatComposer busy={chat.busy} onSend={chat.send} onTopic={(topic) => chat.choose(t(`chat.topic.${topic}`), { kind: 'topic', topic })} />
+        </div>
       </div>
     </aside>
   );

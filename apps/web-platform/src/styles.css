@@ -7327,3 +7327,31 @@ body.chat-open {
 @media (min-width: 861px) and (max-width: 1199px) and (prefers-reduced-motion: reduce) {
   .chat-app .chat-sidebar, .chat-app .chat-scrim { transition: none; }
 }
+
+/* 패널 안 오른쪽 영역 (머리말 · 재생 단계 · 대화 · 입력) — 크게 보기에서 대화 목록 옆에 놓이도록 한 묶음 (12/1) */
+.chat-dock-main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+button.chat-dock-expand { border: 0; background: none; font: inherit; font-size: 0.85rem; cursor: pointer; }
+
+/* 크게 보기 (12/1): 주소를 바꾸지 않고 패널이 화면 전체를 덮음 → [작게 보기]로 원래 패널 */
+.chat-dock.is-big { inset: 0; top: 0; right: 0; bottom: 0; left: 0; width: auto; height: auto; z-index: 80; border-radius: 0; border-left: 0; }
+html.dock-big { overflow: hidden; }
+html.dock-big .chat-dock-fab { display: none; }
+/* 대화 글은 가운데 읽기 좋은 너비로 */
+.chat-dock.is-big .chat-log,
+.chat-dock.is-big .chat-composer { padding-inline: max(16px, calc((100% - 860px) / 2)); }
+.chat-dock.is-big .chat-dock-replay { margin-inline: max(10px, calc((100% - 860px) / 2)); }
+/* 넓은 화면: 대화 목록을 왼쪽에 늘 보이게 (/chatbot 화면처럼), 햄버거는 숨김 */
+@media (min-width: 1024px) {
+  .chat-dock.is-big .chat-dock-app { flex-direction: row; }
+  .chat-dock.is-big .chat-dock-app .chat-sidebar {
+    position: static;
+    width: 300px;
+    transform: none;
+    visibility: visible;
+    box-shadow: none;
+    transition: none;
+  }
+  .chat-dock.is-big .chat-dock-app .chat-drawer-close,
+  .chat-dock.is-big .chat-dock-app .chat-scrim,
+  .chat-dock.is-big .chat-dock-head > .chat-icon-button[aria-expanded] { display: none; }
+}

@@ -917,8 +917,9 @@
     "open": "Tư vấn AI",
     "title": "Tư vấn AI",
     "close": "Đóng",
-    "expand": "Xem toàn màn hình ↗",
-    "login": "Đăng nhập để hỏi chatbot AI về bệnh viện và đặt lịch."
+    "expand": "Phóng to",
+    "login": "Đăng nhập để hỏi chatbot AI về bệnh viện và đặt lịch.",
+    "shrink": "Thu nhỏ"
   },
   "replay": {
     "watch": "Xem trên màn hình",
