@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
-import { canvas, divIcon, type Layer } from 'leaflet';
+import { canvas, divIcon, DomEvent, type Layer } from 'leaflet';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import 'leaflet/dist/leaflet.css';
@@ -62,6 +62,38 @@ function FocusView({ focus, markers }: { focus: Hospital[] | null; markers: Map<
     }
   }, [focus, map, markers]);
   return null;
+}
+
+// 대구 중심으로 돌아가기 버튼 (12/1): 지도를 끌다 대구 밖으로 나가면 다시 찾기 어려워서. 확대·축소 버튼 아래에 둠
+function RecenterButton({ label }: { label: string }) {
+  const map = useMap();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // 버튼을 눌러도 지도 클릭·더블클릭 확대·끌기가 같이 일어나지 않게
+    if (ref.current) {
+      DomEvent.disableClickPropagation(ref.current);
+      DomEvent.disableScrollPropagation(ref.current);
+    }
+  }, []);
+  return (
+    <div ref={ref} className="leaflet-bar map-recenter">
+      <button
+        type="button"
+        title={label}
+        aria-label={label}
+        onClick={() => {
+          map.closePopup();
+          map.flyTo(DAEGU_CENTER, DAEGU_ZOOM, { duration: 0.6 });
+        }}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+          <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+          <path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </button>
+    </div>
+  );
 }
 
 interface Props {
@@ -128,6 +160,7 @@ export function HospitalMap({ hospitals, fetchedAt, selectedDept, focus = null }
     <MapContainer center={DAEGU_CENTER} zoom={DAEGU_ZOOM} preferCanvas renderer={dotRenderer} className="hospital-map">
       <TileLayer attribution={TILE_ATTRIBUTION} url={TILE_URL} />
       <FocusView focus={focus} markers={markers} />
+      <RecenterButton label={t('map.recenter')} />
       {plain.map((h) => (
         <CircleMarker
           key={h.id}

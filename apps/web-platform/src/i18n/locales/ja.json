@@ -28,7 +28,8 @@
     "searchLabel": "病院名で検索",
     "searchClear": "検索をクリア",
     "searchEmpty": "該当する病院がありません",
-    "searchMore": "{{count}}件中8件を表示中。Enterキーで地図にすべて表示します"
+    "searchMore": "{{count}}件中8件を表示中。Enterキーで地図にすべて表示します",
+    "recenter": "大邱の中心へ"
   },
   "dept": {
     "label": "診療科で絞り込み",

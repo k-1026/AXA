@@ -64,7 +64,8 @@
     "searchLabel": "병원 이름으로 검색",
     "searchClear": "검색어 지우기",
     "searchEmpty": "일치하는 병원이 없어요",
-    "searchMore": "{{count}}곳 중 8곳만 보여요. Enter를 누르면 전부 지도에 표시돼요"
+    "searchMore": "{{count}}곳 중 8곳만 보여요. Enter를 누르면 전부 지도에 표시돼요",
+    "recenter": "대구 중심으로"
   },
   "dept": {
     "label": "진료과 필터",

@@ -64,7 +64,8 @@
     "searchLabel": "Tìm theo tên bệnh viện",
     "searchClear": "Xóa tìm kiếm",
     "searchEmpty": "Không có bệnh viện phù hợp",
-    "searchMore": "Hiển thị 8 trên {{count}}. Nhấn Enter để hiện tất cả trên bản đồ"
+    "searchMore": "Hiển thị 8 trên {{count}}. Nhấn Enter để hiện tất cả trên bản đồ",
+    "recenter": "Về trung tâm Daegu"
   },
   "dept": {
     "label": "Lọc theo chuyên khoa",

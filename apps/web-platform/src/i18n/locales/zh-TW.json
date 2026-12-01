@@ -64,7 +64,8 @@
     "searchLabel": "依醫院名稱搜尋",
     "searchClear": "清除搜尋",
     "searchEmpty": "沒有符合的醫院",
-    "searchMore": "共 {{count}} 家，僅顯示 8 家。按 Enter 在地圖上顯示全部"
+    "searchMore": "共 {{count}} 家，僅顯示 8 家。按 Enter 在地圖上顯示全部",
+    "recenter": "回到大邱中心"
   },
   "dept": {
     "label": "科別篩選",

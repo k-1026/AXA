@@ -64,7 +64,8 @@
     "searchLabel": "Search by hospital name",
     "searchClear": "Clear search",
     "searchEmpty": "No matching hospitals",
-    "searchMore": "Showing 8 of {{count}}. Press Enter to show all on the map"
+    "searchMore": "Showing 8 of {{count}}. Press Enter to show all on the map",
+    "recenter": "Back to Daegu"
   },
   "dept": {
     "label": "Department filter",
