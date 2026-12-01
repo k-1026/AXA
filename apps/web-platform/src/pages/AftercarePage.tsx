@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CloseIcon, MenuIcon, SendIcon } from '../features/chatbot/icons';
@@ -29,6 +29,14 @@ export function AftercarePage() {
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false); // 사진 업로드·전송 중 두 번 누르면 같은 글이 두 번 가던 것 (11/30 검증)
   const picker = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  // 입력한 줄 수만큼 높이를 늘림 (상담/예약 화면과 같게 — 최대 높이는 CSS max-height, 넘으면 스크롤, 12/1)
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [draft]);
   useVisualViewport();
 
   // 보내지 않은 첨부의 임시 주소(blob:)는 화면을 떠날 때 풀어 준다 (보낸 첨부는 대화에 남아 있으므로 제외)
@@ -82,6 +90,13 @@ export function AftercarePage() {
   const removeFile = (url: string) => {
     URL.revokeObjectURL(url);
     setFiles(files.filter((f) => f.url !== url));
+  };
+
+  // Enter = 보내기, Shift+Enter = 줄바꿈 (상담/예약·챗봇과 같게). 한글 조합 중 Enter는 글자 확정이라 보내지 않음
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    e.currentTarget.form?.requestSubmit();
   };
 
   const submit = async (e: FormEvent) => {
@@ -181,9 +196,12 @@ export function AftercarePage() {
                     <path d="M8.5 6l1.2-2h4.6l1.2 2" />
                   </svg>
                 </button>
-                <input
+                <textarea
+                  ref={box}
+                  rows={1}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={onKeyDown}
                   placeholder={t('aftercare.placeholder')}
                   aria-label={t('aftercare.placeholder')}
                   enterKeyHint="send"
