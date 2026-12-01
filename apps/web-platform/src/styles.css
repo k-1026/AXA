@@ -7355,3 +7355,29 @@ html.dock-big .chat-dock-fab { display: none; }
   .chat-dock.is-big .chat-dock-app .chat-scrim,
   .chat-dock.is-big .chat-dock-head > .chat-icon-button[aria-expanded] { display: none; }
 }
+
+/* 화면 코드·로그인 확인 기다림 (components/PageLoading.tsx, 12/1) — 빈 화면 대신 */
+.page-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: calc(100dvh - 160px);
+  color: var(--c-ink-70);
+  font-size: 14px;
+}
+.page-loading p { margin: 0; }
+.page-loading-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--c-blue-14);
+  border-top-color: var(--c-blue);
+  border-radius: 50%;
+  animation: page-loading-spin 0.8s linear infinite;
+}
+@keyframes page-loading-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .page-loading-spinner { animation-duration: 2.4s; }
+}

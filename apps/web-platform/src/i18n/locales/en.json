@@ -350,7 +350,8 @@
       "validation": "Please check what you entered.",
       "network": "Cannot reach the server. Please try again shortly.",
       "unknown": "Something went wrong. Please try again shortly."
-    }
+    },
+    "checking": "Checking your sign-in…"
   },
   "chat": {
     "title": "Medi Chatbot",

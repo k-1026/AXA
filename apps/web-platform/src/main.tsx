@@ -27,6 +27,7 @@ import { AftercarePage } from './pages/AftercarePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RequireStaff } from './features/staff/RequireStaff';
 import { RequireAdmin } from './features/admin/RequireAdmin';
+import { PageLoading } from './components/PageLoading';
 
 // 병원 대시보드는 따로 떼어 불러옴 (환자 화면에서는 대시보드 코드·CSS를 내려받지 않음)
 const AnalyticsApp = lazy(() => import('./dashboard/AnalyticsApp')); // 메인 대시보드 (/dashboard, 예전 /dashboard/analytics 통계 상세)
@@ -49,12 +50,12 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <Routes>
           {/* 입점 병원 대시보드: 환자 사이트 헤더·메뉴 없이 따로. 직원 토큰 있을 때만 (실제 권한은 백엔드가 확인) */}
-          <Route path="dashboard" element={<RequireStaff><Suspense fallback={null}><AnalyticsApp /></Suspense></RequireStaff>} />
+          <Route path="dashboard" element={<RequireStaff><Suspense fallback={<PageLoading />}><AnalyticsApp /></Suspense></RequireStaff>} />
           <Route path="dashboard/analytics" element={<AnalyticsRedirect />} />
           {/* 옛 대시보드(상담 답장·예약 확정·사후관리 채팅 등 백엔드 연결 기능) 보관용. 메뉴에는 없음, 주소로만 */}
           {/* 관리자 페이지: 환자 사이트 헤더 없이 따로. 관리자 토큰 있을 때만 (환자 로그인 칸에 관리자 계정 → 자동 이동) */}
-          <Route path="admin" element={<RequireAdmin><Suspense fallback={null}><AdminApp /></Suspense></RequireAdmin>} />
-          <Route path="dashboard/legacy" element={<RequireStaff><Suspense fallback={null}><DashboardPage /></Suspense></RequireStaff>} />
+          <Route path="admin" element={<RequireAdmin><Suspense fallback={<PageLoading />}><AdminApp /></Suspense></RequireAdmin>} />
+          <Route path="dashboard/legacy" element={<RequireStaff><Suspense fallback={<PageLoading />}><DashboardPage /></Suspense></RequireStaff>} />
           <Route element={<Layout />}>
             <Route index element={<MainPage />} />
             <Route path="hospitals" element={<HospitalsPage />} />
