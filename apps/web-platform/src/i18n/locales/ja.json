@@ -439,7 +439,22 @@
     "loadFailed": "この会話を読み込めませんでした。",
     "retry": "再試行",
     "deleteFailed": "会話を削除できませんでした。しばらくしてからもう一度お試しください。",
-    "dismiss": "閉じる"
+    "dismiss": "閉じる",
+    "progress": {
+      "suggest_department": "適した診療科を探しています…",
+      "search_hospitals": "病院を探しています…",
+      "recommend_hospitals": "条件に合う病院を選んでいます…",
+      "get_hospital": "病院の情報を確認しています…",
+      "get_prices": "料金を確認しています…",
+      "retrieve_docs": "案内資料を調べています…",
+      "check_availability": "予約できる時間を確認しています…",
+      "prepare_booking_request": "相談リクエストをまとめています…",
+      "record_residency": "滞在情報を記録しています…",
+      "get_my_bookings": "予約を確認しています…",
+      "open_aftercare_thread": "アフターケアのチャットを準備しています…",
+      "draft_hospital_question": "病院への質問をまとめています…",
+      "translate": "回答を翻訳しています…"
+    }
   },
   "consult": {
     "threads": "病院とのチャット",

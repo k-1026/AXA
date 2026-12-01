@@ -104,8 +104,8 @@ export function ChatMessages({ conversation, onChip, onRetry }: Props) {
               <div className="chat-msg-body">
                 <div className={m.failed ? 'chat-bubble is-failed' : 'chat-bubble'}>
                   {m.pending ? (
-                    <p className="chat-pending">
-                      {t('chat.api.thinking')}
+                    <p className="chat-pending" aria-live="polite">
+                      {m.step && m.step !== 'thinking' ? t(`chat.progress.${m.step}`, { defaultValue: t('chat.api.thinking') }) : t('chat.api.thinking')}
                       {SHOW_TIMING && <> <PendingTimer since={m.at} /></>}
                     </p>
                   ) : m.ai !== undefined && m.role === 'bot' ? (

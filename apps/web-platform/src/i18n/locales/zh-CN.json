@@ -475,7 +475,22 @@
     "loadFailed": "无法加载此对话。",
     "retry": "重试",
     "deleteFailed": "无法删除对话，请稍后再试。",
-    "dismiss": "关闭"
+    "dismiss": "关闭",
+    "progress": {
+      "suggest_department": "正在查找合适的科室…",
+      "search_hospitals": "正在查找医院…",
+      "recommend_hospitals": "正在挑选符合条件的医院…",
+      "get_hospital": "正在确认医院信息…",
+      "get_prices": "正在确认价格…",
+      "retrieve_docs": "正在查阅指南资料…",
+      "check_availability": "正在确认可预约时间…",
+      "prepare_booking_request": "正在整理咨询申请…",
+      "record_residency": "正在记录居留信息…",
+      "get_my_bookings": "正在确认您的预约…",
+      "open_aftercare_thread": "正在准备术后护理对话…",
+      "draft_hospital_question": "正在整理要发给医院的问题…",
+      "translate": "正在翻译回答…"
+    }
   },
   "consult": {
     "threads": "医院咨询",

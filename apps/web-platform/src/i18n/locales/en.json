@@ -475,7 +475,22 @@
     "loadFailed": "Couldn't load this conversation.",
     "retry": "Try again",
     "deleteFailed": "Couldn't delete the conversation. Please try again shortly.",
-    "dismiss": "Close"
+    "dismiss": "Close",
+    "progress": {
+      "suggest_department": "Finding the right department…",
+      "search_hospitals": "Searching for hospitals…",
+      "recommend_hospitals": "Matching hospitals to your needs…",
+      "get_hospital": "Checking hospital details…",
+      "get_prices": "Checking prices…",
+      "retrieve_docs": "Looking up guides…",
+      "check_availability": "Checking available times…",
+      "prepare_booking_request": "Preparing your consultation request…",
+      "record_residency": "Noting your stay details…",
+      "get_my_bookings": "Checking your bookings…",
+      "open_aftercare_thread": "Opening an aftercare chat…",
+      "draft_hospital_question": "Drafting your question for the hospital…",
+      "translate": "Translating the answer…"
+    }
   },
   "consult": {
     "threads": "Hospital chats",
