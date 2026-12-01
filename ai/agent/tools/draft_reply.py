@@ -45,6 +45,7 @@ class ReplyContext:
     questions: list[str] = field(default_factory=list)  # 방문 전 환자 질문
     previous_replies: list[str] = field(default_factory=list)  # 이미 보낸 병원 답장 (최근 것)
     decided_slot: str | None = None  # 병원이 제안·확정한 시간 (proposed·confirmed일 때)
+    hospital_name: str | None = None  # 답장을 보내는 병원 (없으면 모델이 "대구 병원" 같은 이름을 지어냄)
 
 
 def _masked(text: str | None) -> str:
@@ -55,6 +56,7 @@ def build_prompt(ctx: ReplyContext) -> str:
     visa = {True: "예", False: "아니요"}.get(ctx.visa_needed, "모름")
     lines = [
         "[요청서]",
+        *([f"- 병원: {ctx.hospital_name}"] if ctx.hospital_name else []),
         f"- 진료과: {ctx.department or '없음'}",
         f"- 관심 진료: {ctx.treatment or '없음'}",
         f"- 희망 일시(한국 시간): {', '.join(ctx.preferred_slots) or '없음'}",
