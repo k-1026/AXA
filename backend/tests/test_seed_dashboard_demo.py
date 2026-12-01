@@ -162,3 +162,32 @@ def test_demo_day_cards_not_empty(seed, db, run_day):
     sat = analytics.aftercare(db, t.id, start, run_day)["satisfaction"]
     assert sat["n"] >= 3 and sat["avg"] is not None, sat
     assert analytics.inflow(db, t.id, start, run_day)["buttons"] is not None
+
+
+@pytest.mark.parametrize("run_day", [date(2026, 12, 1), date(2026, 12, 3), date(2026, 12, 4)])
+def test_last_month_aftercare_tag_reaches_insight_threshold(seed, db, run_day):
+    # 대시보드 "지난달 한마디"(12/1): 시연 병원 9001 사후관리 탭 카드가 뜨게 — 지난달 '붓기' 5건 이상, 그 전달보다 많음
+    from modules.booking import analytics
+
+    _demo(db)
+    seed.build(db, run_day, (9001,))
+    t = db.scalar(select(Tenant).where(Tenant.hospital_id == 9001))
+    now = analytics.aftercare(db, t.id, date(2026, 11, 1), date(2026, 11, 30))["keywords"]
+    prev = analytics.aftercare(db, t.id, date(2026, 10, 1), date(2026, 10, 31))["keywords"]
+    n = {k["tag"]: k["now"] for k in now}
+    p = {k["tag"]: k["now"] for k in prev}
+    assert n.get("붓기", 0) >= 5, now
+    assert n["붓기"] > p.get("붓기", 0), (now, prev)
+    assert max(n.values()) == n["붓기"], now  # 한마디 1등이 붓기
+
+
+@pytest.mark.parametrize("run_day", [date(2026, 12, 1), date(2026, 12, 2), date(2026, 12, 4)])
+def test_this_month_aftercare_first_reply_is_shown_early_in_the_month(seed, db, run_day):
+    # 12/1: 월초에 다시 넣어도 사후관리 처리 현황 '평균 첫 답변'이 "집계 전"이 아니게 (서버는 3건부터)
+    from modules.booking import analytics
+
+    _demo(db)
+    seed.build(db, run_day, (9001,))
+    t = db.scalar(select(Tenant).where(Tenant.hospital_id == 9001))
+    fr = analytics.aftercare(db, t.id, date(2026, 12, 1), run_day)["firstReply"]
+    assert fr["n"] >= 3 and fr["avgMin"] is not None, fr

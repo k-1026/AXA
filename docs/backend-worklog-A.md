@@ -47,6 +47,23 @@
 - 테스트: 백엔드·AI 770개 통과 (새: `ai/tests/test_hospital_assist.py` 8 · `backend/tests/test_ai_assist.py` 10)
 - 다음 할 일: 대시보드 버튼(`frontend` 브랜치)과 같이 main으로, 실제 LLM으로 한 번 확인
 - B 확인 필요: `booking/router_tenant.py`·`booking/schemas.py`·`booking/service.py`(`ai_draft`), `aftercare/router_tenant.py`(summary 경로), `audit/service.py`(행동 2개)
+### 2026-12-01 · backend-A-seed-aftercare-tags · Claude (이번 달 사후관리 첫 답변)
+- 한 일: `seed_dashboard_demo.py` `top_up_aftercare` — 이번 달에 시작해 병원이 답한 사후관리 대화가 4건 안 되면, 최근 45일 안 방문 중 대화가 없는 환자의 이번 달 문의를 채움 (첫 글은 이번 달 진료시간 중, 답은 실행일 17시 전). 따로 둔 난수(SEED+3)
+  - 이유: 12/1 공용 DB에 다시 넣었더니 사후관리 처리 현황 '평균 첫 답변'이 "집계 전"(이번 달 답한 대화 1건, 서버는 3건부터). 최근 방문 대부분은 11월에 대화가 이미 있어서 3주 창으로는 후보가 1명뿐이었음
+- 바뀐 계약: 없음
+- 테스트: 백엔드 전체 474 통과 (새: `test_this_month_aftercare_first_reply_is_shown_early_in_the_month` 12/1·12/2·12/4)
+- 다음 할 일: 공용 DB에 이 버전으로 다시 넣음 (12/1)
+- B에게 요청: 없음
+- 막힌 것·질문: 없음
+
+### 2026-12-01 · backend-A-seed-aftercare-tags · Claude (지난달 한마디용 시연 태그)
+- 한 일: `seed_dashboard_demo.py` — 실행일의 **전달**에 시작하는 사후관리 대화를 더 만들고(방문 중 대화 없던 것의 70%), 그 대화에 유행 태그(피부·성형 `붓기`, 안과 `안구 건조`)를 85% 붙임. 따로 둔 난수(SEED+2)라 요청·결제·질문·만족도 등 다른 숫자는 그대로 (고치기 전/후 비교: threads 36 → 48만 바뀜, 12/3 실행 기준 9001 11월 붓기 16건 · 10월 2건)
+  - 이유: 프론트 대시보드 "지난달 한마디"(`frontend-dashboard-insight`)의 사후관리 카드는 태그 5건 이상일 때만 뜨는데, 기존 시드는 한 달 최대 3건이라 4곳 모두 숨겨졌음
+- 바뀐 계약: 없음
+- 테스트: 백엔드 전체 471 통과 (새: `test_last_month_aftercare_tag_reaches_insight_threshold` 12/1·12/3·12/4 실행일 3개)
+- 다음 할 일: 12/3~4 시연 데이터 다시 넣을 때 이 버전으로 (`uv run --no-sync python backend/scripts/seed_dashboard_demo.py`)
+- B에게 요청: 없음
+- 막힌 것·질문: 공용 DB에는 아직 안 넣음 (다시 넣는 시점은 팀 일정대로)
 
 ### 2026-11-30 · backend-A-dashboard-bc · Claude (대시보드 B·C 묶음)
 - 한 일: 설계 `docs/대시보드-BC-설계-2026-11-30.md`(사용자 승인 — 홍보 링크는 저장만)·계획 `docs/superpowers/plans/2026-11-30-dashboard-bc.md`대로
