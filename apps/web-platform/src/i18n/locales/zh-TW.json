@@ -645,7 +645,10 @@
     "toConsult": "諮詢這家醫院",
     "dept": "科別",
     "language": "諮詢語言",
-    "needAll": "選擇科別、諮詢語言和國籍，並勾選上面兩項後即可送出。"
+    "needAll": "選擇科別、諮詢語言和國籍，並勾選上面兩項後即可送出。",
+    "visa": "簽證文件協助",
+    "visaNo": "不需要",
+    "visaYes": "需要"
   },
   "booking": {
     "nationality": "國籍",
@@ -909,5 +912,44 @@
   },
   "home": {
     "intro": "用6種語言查找大邱醫院，從AI諮詢到預約與術後管理，一站完成。"
+  },
+  "dock": {
+    "open": "AI 諮詢",
+    "title": "AI 諮詢",
+    "close": "關閉",
+    "expand": "全螢幕查看 ↗",
+    "login": "登入後即可向 AI 聊天機器人詢問醫院與預約。"
+  },
+  "replay": {
+    "watch": "在頁面上一起看",
+    "playing": "正在填寫頁面…",
+    "agent": "AI 助理",
+    "playingNow": "正在根據對話內容填寫預約頁面",
+    "waiting": "已填寫完成。請在預約頁面確認、勾選同意後送出",
+    "stop": "停止",
+    "manual": "自己選擇",
+    "moreSlots": "其他希望時間（{{slots}}）也會一併寫入申請",
+    "reservePlaying": "AI 正在根據對話填寫此申請，數值與已儲存的草稿相同",
+    "reserveWaiting": "AI 已根據對話填寫。請確認並修改需要的地方，勾選同意後送出",
+    "step": {
+      "hospital": "醫院",
+      "date": "日期",
+      "time": "時間",
+      "dept": "科別",
+      "language": "諮詢語言",
+      "nationality": "國籍",
+      "visa": "簽證協助",
+      "note": "諮詢內容",
+      "you": "其餘自己填"
+    },
+    "openForm": "在預約頁面填寫",
+    "sendOnPage": "請在預約頁面確認內容、勾選同意後送出（AI 不會代為送出）",
+    "formTitle": "預約表",
+    "formMissing": "需要您自己填寫：",
+    "formNoPage": "這家醫院不接受頁面預約，請直接聯絡醫院",
+    "waitingMissing": "已填入您說過的內容。紫色空欄請在預約頁面自己選擇",
+    "reserveMissing": "AI 只填寫了您說過的內容。紫色欄位請自己選擇：",
+    "clearAi": "清除 AI 標示",
+    "consentHere": "填完後在這裡勾選同意並親自送出（AI 不會代為送出）"
   }
 }

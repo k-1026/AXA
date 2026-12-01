@@ -645,7 +645,10 @@
     "toConsult": "咨询这家医院",
     "dept": "科室",
     "language": "咨询语言",
-    "needAll": "选择科室、咨询语言和国籍，并勾选上面两项后即可提交。"
+    "needAll": "选择科室、咨询语言和国籍，并勾选上面两项后即可提交。",
+    "visa": "签证材料协助",
+    "visaNo": "不需要",
+    "visaYes": "需要"
   },
   "booking": {
     "nationality": "国籍",
@@ -909,5 +912,44 @@
   },
   "home": {
     "intro": "用6种语言查找大邱医院，从AI咨询到预约和术后管理，一站式完成。"
+  },
+  "dock": {
+    "open": "AI 咨询",
+    "title": "AI 咨询",
+    "close": "关闭",
+    "expand": "全屏查看 ↗",
+    "login": "登录后即可向 AI 聊天机器人咨询医院和预约。"
+  },
+  "replay": {
+    "watch": "在页面上一起看",
+    "playing": "正在填写页面…",
+    "agent": "AI 助手",
+    "playingNow": "正在根据对话内容填写预约页面",
+    "waiting": "已填写完毕。请在预约页面确认、勾选同意后发送",
+    "stop": "停止",
+    "manual": "自己选择",
+    "moreSlots": "其他希望时间（{{slots}}）也会一并写入申请",
+    "reservePlaying": "AI 正在根据对话填写此申请，数值与已保存的草稿相同",
+    "reserveWaiting": "AI 已根据对话填写。请确认并修改需要的地方，勾选同意后发送",
+    "step": {
+      "hospital": "医院",
+      "date": "日期",
+      "time": "时间",
+      "dept": "科室",
+      "language": "咨询语言",
+      "nationality": "国籍",
+      "visa": "签证协助",
+      "note": "咨询内容",
+      "you": "其余自己填"
+    },
+    "openForm": "在预约页面填写",
+    "sendOnPage": "请在预约页面确认内容、勾选同意后发送（AI 不会代为发送）",
+    "formTitle": "预约表",
+    "formMissing": "需要您自己填写：",
+    "formNoPage": "该医院不接受页面预约，请直接联系医院",
+    "waitingMissing": "已填入您说过的内容。紫色空栏请在预约页面自己选择",
+    "reserveMissing": "AI 只填写了您说过的内容。紫色栏请自己选择：",
+    "clearAi": "清除 AI 标记",
+    "consentHere": "填完后在这里勾选同意并亲自发送（AI 不会代为发送）"
   }
 }

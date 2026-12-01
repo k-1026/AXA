@@ -645,7 +645,10 @@
     "toConsult": "Tư vấn với bệnh viện này",
     "dept": "Chuyên khoa",
     "language": "Ngôn ngữ tư vấn",
-    "needAll": "Hãy chọn chuyên khoa, ngôn ngữ tư vấn và quốc tịch, rồi đánh dấu cả hai ô ở trên để gửi yêu cầu."
+    "needAll": "Hãy chọn chuyên khoa, ngôn ngữ tư vấn và quốc tịch, rồi đánh dấu cả hai ô ở trên để gửi yêu cầu.",
+    "visa": "Hỗ trợ giấy tờ visa",
+    "visaNo": "Không cần",
+    "visaYes": "Cần"
   },
   "booking": {
     "nationality": "Quốc tịch",
@@ -909,5 +912,44 @@
   },
   "home": {
     "intro": "Tìm bệnh viện ở Daegu bằng 6 ngôn ngữ — từ tư vấn AI đến đặt lịch và chăm sóc sau điều trị, tất cả ở một nơi."
+  },
+  "dock": {
+    "open": "Tư vấn AI",
+    "title": "Tư vấn AI",
+    "close": "Đóng",
+    "expand": "Xem toàn màn hình ↗",
+    "login": "Đăng nhập để hỏi chatbot AI về bệnh viện và đặt lịch."
+  },
+  "replay": {
+    "watch": "Xem trên màn hình",
+    "playing": "Đang điền màn hình…",
+    "agent": "Trợ lý AI",
+    "playingNow": "Đang điền màn hình đặt lịch theo nội dung trò chuyện",
+    "waiting": "Đã điền xong. Vui lòng kiểm tra màn hình đặt lịch, đánh dấu đồng ý rồi gửi",
+    "stop": "Dừng",
+    "manual": "Tự chọn",
+    "moreSlots": "Các thời gian mong muốn khác ({{slots}}) cũng được đưa vào yêu cầu",
+    "reservePlaying": "AI đang điền yêu cầu này theo cuộc trò chuyện. Giá trị giống bản nháp đã lưu",
+    "reserveWaiting": "AI đã điền theo cuộc trò chuyện. Vui lòng kiểm tra, sửa nếu cần, đánh dấu đồng ý rồi gửi",
+    "step": {
+      "hospital": "Bệnh viện",
+      "date": "Ngày",
+      "time": "Giờ",
+      "dept": "Khoa",
+      "language": "Ngôn ngữ",
+      "nationality": "Quốc tịch",
+      "visa": "Hỗ trợ visa",
+      "note": "Nội dung",
+      "you": "Còn lại: bạn"
+    },
+    "openForm": "Điền trên màn hình đặt lịch",
+    "sendOnPage": "Vui lòng kiểm tra trên màn hình đặt lịch, đánh dấu đồng ý rồi gửi (AI không tự gửi)",
+    "formTitle": "Mẫu đặt lịch",
+    "formMissing": "Bạn tự điền:",
+    "formNoPage": "Bệnh viện này không nhận đặt lịch trên màn hình. Vui lòng liên hệ trực tiếp",
+    "waitingMissing": "Những gì bạn nói đã được điền. Vui lòng tự chọn các ô trống màu tím trên màn hình đặt lịch",
+    "reserveMissing": "AI chỉ điền những gì bạn nói. Vui lòng tự chọn các ô màu tím:",
+    "clearAi": "Xóa dấu AI",
+    "consentHere": "Khi điền xong, đánh dấu đồng ý ở đây và tự gửi (AI không tự gửi)"
   }
 }

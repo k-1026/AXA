@@ -8,6 +8,79 @@ import type { ChatCard, HospitalBrief } from './chatApi';
 import { localHospitalName } from '../hospital/localize';
 import { useHospitals } from '../hospital/useHospitals';
 import { BookingDraftActions, QuestionCard } from './ActionCards';
+import { useHospitals } from '../hospital/useHospitals';
+import { replayKey, startReplay, useReplay, webHospitalId, type ReplayCard } from './replay';
+
+// 예약 화면을 여는 병원 id (웹 목록에 있는 시연 병원만). 없으면 화면 따라가기 없이 카드만
+function useWebId(dbId: number) {
+  const hs = useHospitals();
+  return webHospitalId(hs.status === 'ready' ? hs.data.items : undefined, dbId);
+}
+
+// 화면 따라가기 버튼 (12/1): 카드 값을 실제 예약 화면에서 차례로 채우고, 빈칸·동의·보내기는 환자가 그 화면에서
+function WatchButton({ card, webId }: { card: ReplayCard; webId: string }) {
+  const { t } = useTranslation();
+  const r = useReplay();
+  const playing = r?.key === replayKey(card) && r.status === 'playing';
+  return (
+    <button type="button" className="chat-card-watch" disabled={playing} onClick={() => void startReplay(card, webId)}>
+      {t(playing ? 'replay.playing' : card.type === 'booking_form' ? 'replay.openForm' : 'replay.watch')}
+    </button>
+  );
+}
+
+// 요청서 초안: 시연 병원이면 예약 화면에서 확인·보내기 (보내기는 한 곳), 아니면 예전처럼 카드에서
+function DraftCard({ card }: { card: Extract<ChatCard, { type: 'booking_draft' }> }) {
+  const { t } = useTranslation();
+  const webId = useWebId(card.data.hospital_id);
+  const d = card.data.draft as Record<string, unknown>;
+  const slots = (d.preferred_slots as string[] | undefined) ?? [];
+  return (
+    <section className="chat-card is-draft">
+      <h3>{t('chat.card.draft')}</h3>
+      <dl>
+        <dt>{t('chat.card.hospital')}</dt>
+        <dd>{String(d.hospital_name_en ?? card.data.hospital_id)}</dd>
+        <dt>{t('chat.card.department')}</dt>
+        <dd>{typeof d.department === 'string' ? deptLabel(t, d.department) : '-'}</dd>
+        <dt>{t('chat.card.slots')}</dt>
+        <dd>{slots.join(', ') || '-'}</dd>
+      </dl>
+      {webId ? (
+        <>
+          <WatchButton card={card} webId={webId} />
+          <p className="chat-card-note">{t('replay.sendOnPage')}</p>
+        </>
+      ) : (
+        // 제출 = 사람이 쓰는 요청서와 같은 API (결정 3). 동의를 체크하고 환자가 누름
+        <BookingDraftActions data={card.data} />
+      )}
+    </section>
+  );
+}
+
+// 예약 폼 (12/1, human in the loop): AI가 알아들은 값 + 환자가 채울 빈칸 → 예약 화면에서
+function FormCard({ card }: { card: Extract<ChatCard, { type: 'booking_form' }> }) {
+  const { t } = useTranslation();
+  const webId = useWebId(card.data.hospital_id);
+  const k = card.data.known;
+  const field: Record<string, string> = { preferred_slots: 'date', department: 'dept', language: 'language', nationality: 'nationality',
+    visa_needed: 'visa', inquiry: 'note' };
+  return (
+    <section className="chat-card is-draft is-form">
+      <h3>{t('replay.formTitle')}</h3>
+      <dl>
+        <dt>{t('chat.card.hospital')}</dt>
+        <dd>{card.data.hospital_name_en ?? card.data.hospital_id}</dd>
+        {k.preferred_slots?.length ? (<><dt>{t('chat.card.slots')}</dt><dd>{k.preferred_slots.join(', ')}</dd></>) : null}
+      </dl>
+      {card.data.missing.length > 0 && (
+        <p className="chat-card-missing">{t('replay.formMissing')} <strong>{card.data.missing.map((m) => t(`replay.step.${field[m] ?? m}`)).join(' · ')}</strong></p>
+      )}
+      {webId ? <WatchButton card={card} webId={webId} /> : <p className="chat-card-note">{t('replay.formNoPage')}</p>}
+    </section>
+  );
+}
 
 // 카드의 진료과는 한국어 이름(피부과 등)으로 온다 (ai/agent/tools/chat_tools.py DEPT_CODES와 같은 표)
 // 화면 진료과 키가 있는 것만 번역하고, 나머지(치과·한방 등)는 받은 그대로 보여 준다
@@ -195,25 +268,10 @@ function Card({ card }: { card: ChatCard }) {
           <p className="chat-card-note">{t('chat.card.priceNote')}</p>
         </section>
       );
-    case 'booking_draft': {
-      const d = card.data.draft as Record<string, unknown>;
-      const slots = (d.preferred_slots as string[] | undefined) ?? [];
-      return (
-        <section className="chat-card is-draft">
-          <h3>{t('chat.card.draft')}</h3>
-          <dl>
-            <dt>{t('chat.card.hospital')}</dt>
-            <dd>{String(d.hospital_name_en ?? card.data.hospital_id)}</dd>
-            <dt>{t('chat.card.department')}</dt>
-            <dd>{typeof d.department === 'string' ? deptLabel(t, d.department) : '-'}</dd>
-            <dt>{t('chat.card.slots')}</dt>
-            <dd>{slots.join(', ') || '-'}</dd>
-          </dl>
-          {/* 제출 = 사람이 쓰는 요청서와 같은 API (결정 3). 동의를 체크하고 환자가 누름 */}
-          <BookingDraftActions data={card.data} />
-        </section>
-      );
-    }
+    case 'booking_draft':
+      return <DraftCard card={card} />;
+    case 'booking_form':
+      return <FormCard card={card} />;
     case 'aftercare_thread':
       return <AftercareCard data={card.data} />;
     case 'hospital_question':

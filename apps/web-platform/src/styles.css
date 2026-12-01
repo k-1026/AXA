@@ -7122,3 +7122,128 @@ body.chat-open {
   .gd-lang { animation: gd-lang 6s infinite; }
 }
 @keyframes gd-lang { 0%, 15% { border-color: var(--accent); background: var(--accent); color: #fff; } 17%, 100% { border-color: var(--border); background: var(--surface); color: inherit; } }
+
+/* ===== 떠 있는 챗봇 (12/1, features/chatbot/ChatDock.tsx) ===== */
+.chat-dock-fab {
+  position: fixed;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 20px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgb(23 43 77 / 0.25);
+  cursor: pointer;
+}
+.chat-dock-fab .chat-bot-icon { width: 36px; height: 36px; object-fit: cover; background: #fff; }
+.chat-dock-fab:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+
+.chat-dock {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  box-shadow: -6px 0 24px rgb(23 43 77 / 0.14);
+}
+.chat-dock-app {
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+}
+.chat-dock-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 10px 10px 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.chat-dock-head strong { flex: 1; min-width: 0; font-size: 1rem; }
+.chat-dock-icon { display: grid; place-items: center; width: 30px; height: 30px; color: var(--accent); }
+.chat-dock-icon .chat-bot-icon { width: 30px; height: 30px; object-fit: cover; }
+.chat-dock-expand { font-size: 0.85rem; padding: 8px; color: var(--accent); white-space: nowrap; }
+.chat-dock .chat-log { padding: 12px 14px 6px; }
+.chat-dock .chat-composer { padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
+.chat-dock .chat-quick { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chat-dock .chat-quick button { padding: 8px 14px; }
+.chat-dock.is-login { padding-bottom: 20px; }
+.chat-dock-login { margin: 16px; color: var(--text-muted); }
+.chat-dock-login-btn { margin: 0 16px; padding: 12px; border-radius: 10px; background: var(--accent); color: #fff; text-align: center; font-weight: 700; text-decoration: none; }
+
+/* 넓은 화면: 오른쪽 패널 400px, 본문을 밀어 좁힘 */
+@media (min-width: 1024px) {
+  .chat-dock { top: 0; right: 0; bottom: 0; width: 400px; border-left: 1px solid var(--border); }
+  html.dock-open .app-shell { padding-right: 400px; }
+}
+/* 좁은 화면: 아래에서 올라오는 시트 (85%), 화면 따라가기 중에는 작게 (38%) 내려 위 화면이 보이게 */
+@media (max-width: 1023px) {
+  .chat-dock { left: 0; right: 0; bottom: 0; height: min(85dvh, 760px); border-radius: 16px 16px 0 0; overflow: hidden; transition: height .25s ease; }
+  .chat-dock.is-mini { height: 38dvh; }
+  .chat-dock-fab { bottom: calc(16px + env(safe-area-inset-bottom)); right: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .chat-dock { transition: none; } }
+
+/* 화면 따라가기 단계 표시 (패널) */
+.chat-dock-replay {
+  flex-shrink: 0;
+  margin: 8px 10px 0;
+  padding: 10px 12px;
+  border: 1px solid rgb(31 111 235 / 0.3);
+  border-radius: 12px;
+  background: rgb(31 111 235 / 0.06);
+  font-size: 0.85rem;
+}
+.chat-dock-replay p { margin: 0 0 6px; }
+.chat-dock-replay ol { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; padding: 0; list-style: none; }
+.chat-dock-replay li { padding: 2px 8px; border-radius: 999px; background: #fff; color: var(--text-muted); border: 1px solid var(--border); }
+.chat-dock-replay li.is-done { color: var(--accent); border-color: rgb(31 111 235 / 0.35); }
+.chat-dock-replay li.is-now { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.chat-dock-replay-note { color: var(--text-muted); }
+.chat-dock-replay-stop { padding: 4px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.ai-badge { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #6d28d9; color: #fff; font-size: 0.72rem; font-weight: 800; vertical-align: 1px; }
+
+/* 요청서 카드: 화면에서 보기 버튼 · 동의 칸 강조 */
+.chat-card-watch { margin: 4px 0 8px; padding: 8px 12px; border: 1px solid rgb(31 111 235 / 0.4); border-radius: 10px; background: #fff; color: var(--accent); font-weight: 700; cursor: pointer; }
+.chat-card-watch:disabled { opacity: .6; cursor: default; }
+.chat-card-consents.is-ai-target { outline: 3px solid #6d28d9; outline-offset: 3px; border-radius: 8px; }
+
+/* 예약 화면: AI가 채운 칸 */
+.reserve-ai-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid #c4b5fd; border-radius: 12px; background: #f5f3ff; }
+.reserve-ai-note p { flex: 1; min-width: 200px; margin: 0; }
+.reserve-ai-note button { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
+.reserve-grid.is-ai .reserve-cal, .reserve-grid.is-ai .reserve-times, .reserve-grid.is-ai .reserve-month { pointer-events: none; }
+.ai-filled { position: relative; }
+.reserve-day.ai-filled::after, .reserve-time.ai-filled::after, label.ai-filled > span::after, .reserve-ai-nat.ai-filled::after {
+  content: "AI";
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #6d28d9;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  vertical-align: 2px;
+}
+.reserve-day.ai-filled::after { position: absolute; top: -6px; right: -6px; margin: 0; }
+.is-ai-now { animation: ai-pulse 0.75s ease-out; box-shadow: 0 0 0 3px #a78bfa; border-radius: 10px; scroll-margin-top: 90px; }
+@keyframes ai-pulse { from { box-shadow: 0 0 0 8px rgb(167 139 250 / 0.6); } to { box-shadow: 0 0 0 3px #a78bfa; } }
+@media (prefers-reduced-motion: reduce) { .is-ai-now { animation: none; } }
+.reserve-ai-consent { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #f5f3ff; font-weight: 600; }
+
+/* 예약 폼 human in the loop (12/1): 환자가 직접 채울 빈칸 = 보라색 점선 */
+.is-ai-missing { outline: 2px dashed #7c3aed; outline-offset: 3px; border-radius: 10px; background: #faf5ff; scroll-margin-top: 90px; }
+.reserve-card.is-ai-missing { outline-offset: 0; }
+.reserve-note-field textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; resize: vertical; }
+.reserve-consents.is-ai-you { padding: 6px 8px; border-radius: 10px; outline: 2px dashed #7c3aed; outline-offset: 2px; }
+.reserve-consents.ai-filled .auth-field > span::after { content: "AI"; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: #6d28d9; color: #fff; font-size: 0.62rem; font-weight: 800; vertical-align: 2px; }
+.chat-card-missing { margin: 4px 0 8px; font-size: 0.85rem; }
+.chat-card-missing strong { color: #6d28d9; }

@@ -82,8 +82,9 @@ export function lastActivity(c: Conversation): string {
   return c.messages[c.messages.length - 1]?.at ?? c.lastMessageAt ?? c.createdAt;
 }
 
-/** routeId = 주소의 대화 id (/chatbot/{id}), 없으면 새 채팅 */
-export function useConversations(routeId?: string) {
+/** routeId = 주소의 대화 id (/chatbot/{id}), 없으면 새 채팅.
+ *  dock = 옆 패널(ChatDock, 12/1): 주소 대신 패널이 가진 id로 대화를 고름 — 주소를 바꾸지 않음 (보던 화면 그대로) */
+export function useConversations(routeId?: string, dock?: { setId: (id: string | undefined) => void }) {
   const { t, i18n } = useTranslation();
   const { user, account, token } = useAuth();
   const mode: ChatMode = user?.demo ? 'demo' : 'member';
@@ -181,6 +182,7 @@ export function useConversations(routeId?: string) {
   // 뒤로 가기·새로고침(POP)으로 온 /chatbot은 그대로 새 채팅 — 돌려보내면 뒤로 가기가 한 번 먹힘 (11/30 검증)
   const pop = useNavigationType() === 'POP';
   useEffect(() => {
+    if (dock) return; // 패널은 자기가 기억함 (ChatDock)
     if (routeId) return void writeSessionSetting(lastKey, notFound ? null : routeId); // 없는 대화는 기억하지 않음
     const last = readSessionSetting(lastKey);
     if (last && !fresh && !pop) navigate(`/chatbot/${last}`, { replace: true });
@@ -190,6 +192,7 @@ export function useConversations(routeId?: string) {
   // 서버 id가 생기면(첫 답) 주소를 그 id로 바꿈 — 방문 기록은 늘리지 않음 (뒤로 가기에 빈 화면이 끼지 않게)
   // 떠 있는 화면에서만: 답을 기다리다 다른 메뉴로 갔으면 주소를 건드리지 않고, 돌아왔을 때 바꾼다 (11/30 검증)
   useEffect(() => {
+    if (dock) return;
     if (routeId && found?.id === routeId && found.serverId && found.serverId !== routeId) {
       navigate(`/chatbot/${found.serverId}`, { replace: true });
     }
@@ -242,12 +245,13 @@ export function useConversations(routeId?: string) {
   const retryLoad = (id: string) => update((prev) => prev.map((c) => (c.id === id ? { ...c, loadFailed: false } : c)));
 
   // 새 채팅 = /chatbot (빈 대화는 목록에 넣지 않음). fresh = 마지막 대화로 돌리지 않음
-  const startNew = () => navigate('/chatbot', { state: { fresh: true } satisfies ChatNav });
+  const startNew = () => (dock ? dock.setId(undefined) : navigate('/chatbot', { state: { fresh: true } satisfies ChatNav }));
 
   // 목록에서 고르면 그 대화 주소로 (서버 id가 있으면 서버 id — 새로고침해도 열림)
   const select = (id: string) => {
     const c = list.find((x) => x.id === id);
-    if (c) navigate(`/chatbot/${c.serverId ?? c.id}`);
+    if (c && dock) dock.setId(c.serverId ?? c.id);
+    else if (c) navigate(`/chatbot/${c.serverId ?? c.id}`);
   };
 
   // 새 채팅에서 첫 질문: 빈 대화를 목록 맨 위에 넣고 주소를 그 대화로 (서버 id는 답이 오면 바꿈)
@@ -255,7 +259,8 @@ export function useConversations(routeId?: string) {
     const c = draft;
     update((prev) => [c, ...prev]);
     setDraft(newConversation());
-    navigate(`/chatbot/${c.id}`, { replace: true });
+    if (dock) dock.setId(c.id);
+    else navigate(`/chatbot/${c.id}`, { replace: true });
     return c;
   };
 
@@ -273,7 +278,10 @@ export function useConversations(routeId?: string) {
       });
     }
     update((prev) => prev.filter((c) => c.id !== id));
-    if (id === active?.id) navigate('/chatbot', { replace: true, state: { fresh: true } satisfies ChatNav }); // 보던 대화를 지우면 새 채팅으로
+    if (id === active?.id) { // 보던 대화를 지우면 새 채팅으로
+      if (dock) dock.setId(undefined);
+      else navigate('/chatbot', { replace: true, state: { fresh: true } satisfies ChatNav });
+    }
   };
 
   const push = (id: string, userText: ChatText, reply: BotReply | null) => {
