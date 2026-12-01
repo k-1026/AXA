@@ -8,10 +8,10 @@ import type { ChatCard, HospitalBrief } from './chatApi';
 import { localHospitalName } from '../hospital/localize';
 import { useHospitals } from '../hospital/useHospitals';
 import { BookingDraftActions, QuestionCard } from './ActionCards';
-import { useHospitals } from '../hospital/useHospitals';
 import { replayKey, startReplay, useReplay, webHospitalId, type ReplayCard } from './replay';
 
-// 예약 화면을 여는 병원 id (웹 목록에 있는 시연 병원만). 없으면 화면 따라가기 없이 카드만
+// 챗봇 병원 번호(DB 숫자) → 웹 병원 목록 id. 시연 병원은 'DEMO-9001' 형식 (hospitalProfile.ts와 같은 규칙).
+// 병원 상세 링크와 예약 화면 따라가기가 같이 씀. 목록에 없으면 null
 function useWebId(dbId: number) {
   const hs = useHospitals();
   return webHospitalId(hs.status === 'ready' ? hs.data.items : undefined, dbId);
@@ -133,18 +133,9 @@ export function AnswerText({ text }: { text: string }) {
   );
 }
 
-// 챗봇 병원 번호(DB 숫자) → 웹 병원 목록 id. 시연 병원은 'DEMO-9001' 형식 (hospitalProfile.ts와 같은 규칙)
-// 목록에 없는 병원은 상세 화면이 없으므로 링크 없이 이름만 보여 준다
-function useWebHospitalId(dbId: number): string | null {
-  const state = useHospitals();
-  if (state.status !== 'ready') return null;
-  const hit = state.data.items.find((x) => x.id === `DEMO-${dbId}` || String(x.id) === String(dbId));
-  return hit ? hit.id : null;
-}
-
 function HospitalRow({ h, reasons }: { h: HospitalBrief; reasons?: string[] }) {
   const { t, i18n } = useTranslation();
-  const webId = useWebHospitalId(h.hospital_id);
+  const webId = useWebId(h.hospital_id); // 목록에 없는 병원은 상세 화면이 없으므로 링크 없이 이름만
   const name = i18n.language === 'ko' ? h.name_ko : localHospitalName(h.name_en, i18n.language);
   return (
     <li className="chat-card-hospital">
