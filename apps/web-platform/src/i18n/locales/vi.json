@@ -906,5 +906,8 @@
     "price": "Thông tin chi phí",
     "facility": "Cơ sở vật chất",
     "aftercare": "Chăm sóc sau điều trị"
+  },
+  "home": {
+    "intro": "Tìm bệnh viện ở Daegu bằng 6 ngôn ngữ — từ tư vấn AI đến đặt lịch và chăm sóc sau điều trị, tất cả ở một nơi."
   }
 }

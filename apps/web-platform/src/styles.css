@@ -48,6 +48,11 @@ html:lang(zh-CN) {
   line-break: strict;
 }
 
+html:lang(ja) {
+  font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', Meiryo, 'Noto Sans JP', var(--font-ko);
+  line-break: strict;
+}
+
 html:lang(zh-TW) {
   font-family: 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Source Han Sans TC', var(--font-ko);
   line-break: strict;
@@ -932,8 +937,8 @@ a {
 }
 
 .map-search-clear {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   color: var(--text-muted);
   font-size: 1.3rem;
   line-height: 1;
@@ -1220,6 +1225,42 @@ a {
     min-height: 44px;
     border-radius: 999px;
     padding: 8px 16px;
+  }
+}
+
+/* 메인 맨 위 소개 한 줄 + 버튼 2개 */
+.home-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+  padding: 18px 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--accent-soft), #ffffff 70%);
+}
+
+.home-intro p {
+  margin: 0;
+  max-width: 620px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.home-intro .guide-ctas {
+  margin-top: 0;
+}
+
+@media (max-width: 560px) {
+  .home-intro {
+    padding: 14px 16px;
+  }
+
+  .home-intro p {
+    font-size: 0.95rem;
   }
 }
 
@@ -1763,7 +1804,7 @@ button.mp-add {
   border: 0;
   background: none;
   font-size: 0.85rem;
-  color: #8a94a1;
+  color: var(--text-muted);
   cursor: pointer;
 }
 
@@ -2614,6 +2655,24 @@ button.mp-add {
     position: static;
     padding: 8px;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 옆으로 더 있는 메뉴가 있으면 그쪽 끝을 흐리게 (Sidebar.tsx가 클래스를 붙임) */
+  .sidebar.more-right {
+    mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+  }
+
+  .sidebar.more-left {
+    mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+  }
+
+  .sidebar.more-left.more-right {
+    mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
   }
 
   .sidebar-title {
@@ -2635,10 +2694,6 @@ button.mp-add {
     grid-template-columns: 1fr;
   }
 
-  .filter-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
   .procedure-grid {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -2647,8 +2702,15 @@ button.mp-add {
 @media (max-width: 560px) {
   .site-header {
     height: auto;
-    padding: 12px 16px;
+    padding: 8px 16px;
     flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .header-select select,
+  .header-button {
+    height: 36px;
+    padding: 0 10px;
   }
 
   .brand {
@@ -2684,13 +2746,6 @@ button.mp-add {
   }
 }
 
-/* 아주 작은 폰: 3칸이면 영어·베트남어 이름이 너무 좁아짐 */
-@media (max-width: 360px) {
-  .filter-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
 /* ───────── 챗봇 (전체 화면) ─────────
    기본 색은 3가지만: 파랑 #1f6feb(--accent) · 흰색 #ffffff · 남색 #172b4d
    연한 배경·테두리는 이 색들의 투명도로 표현 */
@@ -2699,7 +2754,7 @@ button.mp-add {
   --c-white: #ffffff;
   --c-ink: #172b4d;
   --c-ink-70: rgb(23 43 77 / 0.7);
-  --c-ink-55: rgb(23 43 77 / 0.55);
+  --c-ink-55: rgb(23 43 77 / 0.68); /* 글자 대비 4.5:1 이상 (0.55는 3.5:1, 2026-12-01) */
   --c-line: rgb(23 43 77 / 0.12);
   --c-blue-04: rgb(31 111 235 / 0.04);
   --c-blue-08: rgb(31 111 235 / 0.08);
@@ -3245,8 +3300,8 @@ body.chat-open {
 }
 
 .chat-msg-actions .chat-icon-button {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
 }
 
 .chat-msg-actions .chat-icon-button svg {
@@ -4825,7 +4880,7 @@ body.chat-open {
 
   /* 링크(병원 정보)와 버튼(예약 신청)의 글자 크기·높이를 같게 (.chat-app button 의 font: inherit 보다 우선) */
   .chat-app .consult-button {
-    min-height: 34px;
+    min-height: 40px;
     padding: 0 12px;
     font-size: 0.85rem;
   }
@@ -4876,7 +4931,7 @@ body.chat-open {
   --c-white: #ffffff;
   --c-ink: #172b4d;
   --c-ink-70: rgb(23 43 77 / 0.7);
-  --c-ink-55: rgb(23 43 77 / 0.55);
+  --c-ink-55: rgb(23 43 77 / 0.68); /* 글자 대비 4.5:1 이상 (0.55는 3.5:1, 2026-12-01) */
   --c-line: rgb(23 43 77 / 0.12);
   --c-blue-04: rgb(31 111 235 / 0.04);
   --c-blue-08: rgb(31 111 235 / 0.08);
@@ -5213,6 +5268,13 @@ body.chat-open {
   background: rgb(23 43 77 / 0.7);
   color: #ffffff;
   cursor: pointer;
+}
+
+/* 보이는 X는 22px 그대로, 손가락으로 누르는 영역만 44px */
+.aftercare-pending button::after {
+  content: '';
+  position: absolute;
+  inset: -11px;
 }
 
 .aftercare-pending button svg {

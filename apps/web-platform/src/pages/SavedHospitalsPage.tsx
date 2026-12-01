@@ -61,7 +61,7 @@ export function SavedHospitalsPage() {
           </button>
           {SAVED_DEPTS.map((d) => (
             <button key={d.key} type="button" aria-pressed={dept === d.key} onClick={() => setDept(d.key)}>
-              {d.label[lang]}
+              {t(`dept.${d.key}`)}
             </button>
           ))}
         </div>
