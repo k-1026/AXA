@@ -4,16 +4,17 @@
 import { useEffect, useState } from 'react';
 import { readStaffToken } from '../../../features/staff/staffSession';
 import type { Hospital } from '../../../features/hospital/types';
-import { previewMode, useAnalytics, type AftercareRes, type BookingRes, type InflowRes } from './analyticsApi';
+import { previewMode, useAnalytics, type AftercareRes, type BookingRes, type InflowRes, type RevenueRes } from './analyticsApi';
 import { todayKst } from './bookingShared';
 import { loadHospitalProfile } from './hospitalProfile';
-import { INSIGHT_SAMPLE } from './sample';
+import { TIERS, useTier } from './membership';
+import { INSIGHT_SAMPLE, MONTHLY_REVENUE } from './sample';
 import { Badge } from './ui';
 import {
-  SAVED_EVENT, aftercareInsight, bookingInsight, goToField, lastMonths, myHospitalInsight, type HospitalGaps, type Insight,
+  SAVED_EVENT, aftercareInsight, bookingInsight, goToField, lastMonths, membershipInsight, myHospitalInsight, type HospitalGaps, type Insight,
 } from './insight';
 
-export const INSIGHT_TABS = ['booking', 'aftercare', 'myhospital'] as const;
+export const INSIGHT_TABS = ['booking', 'aftercare', 'receipt', 'myhospital'] as const;
 type InsightTab = (typeof INSIGHT_TABS)[number];
 
 const gapsOf = (h: Hospital): HospitalGaps => ({
@@ -47,6 +48,9 @@ export default function InsightCard({ tab }: { tab: InsightTab }) {
   const bookingPrev = useAnalytics<BookingRes>(on(tab === 'booking', `/tenant/analytics/booking?${q(mo.prev)}`));
   const after = useAnalytics<AftercareRes>(on(tab === 'aftercare', `/tenant/analytics/aftercare?${q(mo.now)}`));
   const afterPrev = useAnalytics<AftercareRes>(on(tab === 'aftercare', `/tenant/analytics/aftercare?${q(mo.prev)}`));
+  // 진료·결제 확인 (12/1): 이번 달 포함 4개월 = 최근 3개월(지난달까지) + 이번 달 지금까지
+  const revenue = useAnalytics<RevenueRes>(on(tab === 'receipt', '/tenant/analytics/revenue?months=4'));
+  const tier = useTier();
   const liveGaps = useGaps();
 
   let insight: Insight | null = null;
@@ -54,6 +58,7 @@ export default function InsightCard({ tab }: { tab: InsightTab }) {
     const s = INSIGHT_SAMPLE;
     insight = tab === 'booking' ? bookingInsight({ ...s, months: mo })
       : tab === 'aftercare' ? aftercareInsight({ ...s, months: mo })
+      : tab === 'receipt' ? membershipInsight({ tier, tiers: TIERS, months: MONTHLY_REVENUE.slice(-3), thisMonth: null, mo })
       : myHospitalInsight({ ...s, months: mo });
   } else if (tab === 'booking' && inflow.data && inflowPrev.data && booking.data && bookingPrev.data) {
     insight = bookingInsight({
@@ -62,6 +67,9 @@ export default function InsightCard({ tab }: { tab: InsightTab }) {
     });
   } else if (tab === 'aftercare' && after.data && afterPrev.data) {
     insight = aftercareInsight({ keywords: after.data.keywords, keywordsPrev: afterPrev.data.keywords, months: mo });
+  } else if (tab === 'receipt' && revenue.data) {
+    const rows = revenue.data.months;
+    insight = membershipInsight({ tier, tiers: TIERS, months: rows.slice(0, -1), thisMonth: rows[rows.length - 1] ?? null, mo });
   } else if (tab === 'myhospital' && inflow.data) {
     insight = myHospitalInsight({ topics: inflow.data.preVisitTopics, languages: inflow.data.languages, gaps: liveGaps, months: mo });
   }
@@ -75,8 +83,9 @@ export default function InsightCard({ tab }: { tab: InsightTab }) {
       </header>
       <p className="insight-text">{insight.text}</p>
       <div className="insight-foot">
-        {insight.action && (
-          <button type="button" className="btn" onClick={() => goToField(insight.action!.field)}>{insight.action.label}</button>
+        {insight.action?.href && <a className="btn" href={insight.action.href}>{insight.action.label}</a>}
+        {insight.action?.field && (
+          <button type="button" className="btn" onClick={() => goToField(insight.action!.field!)}>{insight.action.label}</button>
         )}
         <span className="insight-evidence">{insight.evidence}</span>
       </div>
