@@ -476,7 +476,22 @@
     "loadFailed": "Không tải được cuộc trò chuyện này.",
     "retry": "Thử lại",
     "deleteFailed": "Không xóa được cuộc trò chuyện. Vui lòng thử lại sau.",
-    "dismiss": "Đóng"
+    "dismiss": "Đóng",
+    "progress": {
+      "suggest_department": "Đang tìm chuyên khoa phù hợp…",
+      "search_hospitals": "Đang tìm bệnh viện…",
+      "recommend_hospitals": "Đang chọn bệnh viện phù hợp…",
+      "get_hospital": "Đang kiểm tra thông tin bệnh viện…",
+      "get_prices": "Đang kiểm tra giá…",
+      "retrieve_docs": "Đang tra cứu tài liệu hướng dẫn…",
+      "check_availability": "Đang kiểm tra giờ còn trống…",
+      "prepare_booking_request": "Đang chuẩn bị yêu cầu tư vấn…",
+      "record_residency": "Đang ghi nhận thông tin lưu trú…",
+      "get_my_bookings": "Đang kiểm tra lịch hẹn của bạn…",
+      "open_aftercare_thread": "Đang mở cuộc trò chuyện chăm sóc sau điều trị…",
+      "draft_hospital_question": "Đang soạn câu hỏi gửi bệnh viện…",
+      "translate": "Đang dịch câu trả lời…"
+    }
   },
   "consult": {
     "threads": "Tư vấn theo bệnh viện",

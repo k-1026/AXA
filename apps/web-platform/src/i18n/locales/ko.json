@@ -476,7 +476,22 @@
     "loadFailed": "지난 대화를 불러오지 못했어요.",
     "retry": "다시 시도",
     "deleteFailed": "대화를 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
-    "dismiss": "닫기"
+    "dismiss": "닫기",
+    "progress": {
+      "suggest_department": "맞는 진료과를 찾고 있어요…",
+      "search_hospitals": "병원을 찾고 있어요…",
+      "recommend_hospitals": "조건에 맞는 병원을 고르고 있어요…",
+      "get_hospital": "병원 정보를 확인하고 있어요…",
+      "get_prices": "가격 정보를 확인하고 있어요…",
+      "retrieve_docs": "안내 자료를 찾아보고 있어요…",
+      "check_availability": "예약 가능한 시간을 확인하고 있어요…",
+      "prepare_booking_request": "상담 요청서를 정리하고 있어요…",
+      "record_residency": "체류 정보를 기록하고 있어요…",
+      "get_my_bookings": "내 예약을 확인하고 있어요…",
+      "open_aftercare_thread": "사후관리 대화를 준비하고 있어요…",
+      "draft_hospital_question": "병원에 보낼 질문을 정리하고 있어요…",
+      "translate": "답을 번역하고 있어요…"
+    }
   },
   "consult": {
     "threads": "병원별 상담",

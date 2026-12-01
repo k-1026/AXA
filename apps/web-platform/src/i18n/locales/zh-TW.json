@@ -476,7 +476,22 @@
     "loadFailed": "無法載入此對話。",
     "retry": "重試",
     "deleteFailed": "無法刪除對話，請稍後再試。",
-    "dismiss": "關閉"
+    "dismiss": "關閉",
+    "progress": {
+      "suggest_department": "正在尋找合適的科別…",
+      "search_hospitals": "正在尋找醫院…",
+      "recommend_hospitals": "正在挑選符合條件的醫院…",
+      "get_hospital": "正在確認醫院資訊…",
+      "get_prices": "正在確認價格…",
+      "retrieve_docs": "正在查閱指南資料…",
+      "check_availability": "正在確認可預約時間…",
+      "prepare_booking_request": "正在整理諮詢申請…",
+      "record_residency": "正在記錄居留資訊…",
+      "get_my_bookings": "正在確認您的預約…",
+      "open_aftercare_thread": "正在準備術後照護對話…",
+      "draft_hospital_question": "正在整理要傳給醫院的問題…",
+      "translate": "正在翻譯回答…"
+    }
   },
   "consult": {
     "threads": "醫院諮詢",

@@ -6,7 +6,7 @@ import { ApiError } from '../../components/api';
 import { useAuth } from '../../components/auth';
 import { readSessionSetting, writeSessionSetting } from '../../components/storage';
 import { searchText, uid, useLocalized } from '../../lib/common';
-import { askChatbot, chatLang, deleteChatSession, getChatSession, listChatSessions } from './chatApi';
+import { askChatbotStream, chatLang, deleteChatSession, getChatSession, listChatSessions } from './chatApi';
 import { GREETING, SAMPLE_CONVERSATIONS } from './sampleConversations';
 import { replyToChip, replyToText, type BotReply } from './replies';
 import { dotDate } from './time';
@@ -313,7 +313,24 @@ export function useConversations(routeId?: string, dock?: { setId: (id: string |
     let patch: Partial<ChatMessage>;
     const started = performance.now(); // 테스트용 응답 시간 (ChatMessages의 SHOW_TIMING)
     try {
-      const r = await askChatbot(token, conv.serverId, userText, chatLang(i18n.language));
+      // 도구 단계마다 "병원 찾는 중…"처럼 말풍선 글을 바꾼다 (12/1). 다른 계정으로 바뀐 뒤 늦게 온 단계는 owner로 막힘
+      const onStep = (step: string) =>
+        update(
+          (prev) => prev.map((c) => (c.id !== conv.id ? c : { ...c, messages: c.messages.map((m) => (m.id === waitId && m.pending ? { ...m, step } : m)) })),
+          owner,
+        );
+      // 답 글 조각: 받은 만큼 말풍선에 이어 붙임 (null이면 지움 — 도구를 부르거나 번역하기 전 글)
+      const onText = (piece: string | null) =>
+        update(
+          (prev) =>
+            prev.map((c) =>
+              c.id !== conv.id
+                ? c
+                : { ...c, messages: c.messages.map((m) => (m.id === waitId && m.pending ? { ...m, draft: piece === null ? undefined : (m.draft ?? '') + piece } : m)) },
+            ),
+          owner,
+        );
+      const r = await askChatbotStream(token, conv.serverId, userText, chatLang(i18n.language), onStep, onText);
       serverId = r.session_id;
       patch = { text: r.text, cards: r.cards, ai: r.ai_generated, medicalNotice: r.medical_notice, at: now(),
                 elapsedMs: performance.now() - started };
@@ -334,7 +351,7 @@ export function useConversations(routeId?: string, dock?: { setId: (id: string |
     update(
       (prev) =>
         prev.map((c) =>
-          c.id !== conv.id ? c : { ...c, serverId, messages: c.messages.map((m) => (m.id === waitId ? { ...m, ...patch, pending: false } : m)) },
+          c.id !== conv.id ? c : { ...c, serverId, messages: c.messages.map((m) => (m.id === waitId ? { ...m, ...patch, pending: false, step: undefined, draft: undefined } : m)) },
         ),
       owner,
     );
