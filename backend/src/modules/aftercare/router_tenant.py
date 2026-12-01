@@ -12,6 +12,7 @@ from core.db import get_db
 from core.errors import AppError
 from core.security import StaffPrincipal, current_staff
 from modules.aftercare import service
+from modules.agent import assist
 from modules.audit import service as audit
 from modules.media import service as media
 
@@ -99,6 +100,16 @@ def reply(thread_id: uuid.UUID, data: ReplyIn, db: Db, staff: Staff):
     service.tenant_reply(db, _tenant(staff), staff.staff_id, thread_id, data.text)
     thread, req, msgs = service.tenant_messages(db, _tenant(staff), thread_id)
     audit.log_and_commit(db, _tenant(staff), staff.staff_id, "aftercare.reply", f"aftercare_thread:{thread_id}")
+    return _out(thread, req, messages=msgs)
+
+
+@router.post("/{thread_id}/summary", response_model=ThreadOut)
+def summarize(thread_id: uuid.UUID, db: Db, staff: Staff):
+    """AI 요약·키워드 (12/1, 직원이 누를 때). 요약은 summary에, 키워드는 tags 뒤에 더함.
+    번역 동의가 없으면 422 consent.required, 사진만 있으면 422 validation, LLM 실패 503 agent.unavailable"""
+    assist.aftercare_summary(db, _tenant(staff), thread_id)
+    thread, req, msgs = service.tenant_messages(db, _tenant(staff), thread_id)
+    audit.log_and_commit(db, _tenant(staff), staff.staff_id, "aftercare.summary", f"aftercare_thread:{thread_id}")
     return _out(thread, req, messages=msgs)
 
 

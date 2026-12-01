@@ -10,7 +10,7 @@ export type DbReq = {
   paid_amount?: number | null; paid_method?: string | null; // 결제 확인 (paid, 11/27)
   message_original: string | null; message_translated: string | null;
   translation_allowed?: boolean; // 번역 동의가 있는지 — 번역이 비면 "동의 없음"과 "번역 실패(다시 시도)" 구분 (11/27)
-  replies?: { text_ko: string; text_translated: string | null; sent_at: string }[];
+  replies?: { text_ko: string; text_translated: string | null; sent_at: string; ai_draft?: boolean }[]; // ai_draft: AI 초안에서 시작해 직원이 보낸 답장 (12/1)
   questions?: { text_original: string; text_translated: string | null; created_at: string }[];
 };
 export type ActionMode = 'confirm' | 'propose' | 'reject' | 'visited' | 'no_show';
@@ -53,6 +53,8 @@ export const ERR: Record<string, string> = {
   'booking.invalid_transition': '이미 다른 상태로 바뀐 예약이에요. 목록을 새로 불러왔어요',
   validation: '입력값을 확인해 주세요', not_found: '예약을 찾을 수 없어요 (다른 곳에서 바뀌었을 수 있어요)',
   'auth.forbidden': '이 계정으로는 할 수 없어요',
+  'consent.required': '번역(해외 AI) 동의가 없는 요청이라 AI를 쓸 수 없어요',
+  'agent.unavailable': '지금은 AI가 답하지 않아요. 잠시 뒤 다시 눌러 주세요',
 };
 export const TIMES = Array.from({ length: 21 }, (_, i) => `${String(9 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`); // 09:00~19:00
 

@@ -83,6 +83,7 @@
 | `push.unavailable` | 503 | 웹 푸시 VAPID 키가 없음 → 화면은 사이트 안 알림만 (결정 30) |
 | `realtime.unavailable` | 503 | 실시간 알림 토큰을 만들 수 없음 (`SUPABASE_URL`·`SUPABASE_JWT_SECRET` 없음) → 화면은 주기 확인 (결정 27) |
 | `chatbot.unavailable` | 503 | 모든 LLM 제공자가 실패 (대화는 저장하지 않음, 잠시 뒤 다시) |
+| `agent.unavailable` | 503 | 병원 쪽 AI(답장 초안·사후관리 요약)를 만들 수 없음 — LLM 없음·실패·형식이 맞지 않는 답 (12/1, 결정 45) |
 | `internal` | 500 | 처리하지 못한 서버 오류 (`detail` = `{}`, 로그에는 예외 종류만) |
 
 - `code`는 프론트 i18n 키로 그대로 씀. 새 코드는 이 표에 먼저 추가
@@ -163,7 +164,9 @@
 
 | 메서드·경로 | 하는 일 | 에러 |
 |---|---|---|
-| `POST /tenant/booking-requests/{id}/replies` | `{text}`(1~2,000자, 한국어) → 201 `ReplyOut{id, text_ko, text_translated, sent_at}`. 대시보드 확인 창의 "보내기" = 직원 승인 → 바로 보낸 상태(`sent_at`), `approved_by` = 보낸 직원(직원 행이 없으면 비움). 상태는 바꾸지 않음 | 404 `not_found`, 422 `validation`(빈 글·공백만·2,000자 초과), 401 |
+| `POST /tenant/booking-requests/{id}/replies` | `{text, ai_draft?}`(1~2,000자, 한국어. `ai_draft`는 AI 초안에서 시작한 글이면 true, 기본 false — 12/1) → 201 `ReplyOut{id, text_ko, text_translated, sent_at, ai_draft}`. 대시보드 확인 창의 "보내기" = 직원 승인 → 바로 보낸 상태(`sent_at`), `approved_by` = 보낸 직원(직원 행이 없으면 비움). 상태는 바꾸지 않음 | 404 `not_found`, 422 `validation`(빈 글·공백만·2,000자 초과), 401 |
+| `POST /tenant/booking-requests/{id}/reply-draft` | **AI 답장 초안** (12/1, 결정 45) → 200 `{text, ai_draft: true}`. **저장하지 않음** → 직원이 고쳐 위 `replies`로 `ai_draft: true`와 함께 보냄. 요청서·환자 글·방문 전 질문·최근 답장 3개를 LLM에 (건강정보 칸 제외, 개인정보 가림). 금액이 든 문장은 코드가 뺌. 열람 기록 `booking.draft` | 404 `not_found`, 422 `consent.required`(`detail.missing = ["overseas_transfer"]` — 번역 동의 없음, 한국어 상담도 같음), 503 `agent.unavailable` |
+| `POST /tenant/aftercare/{thread_id}/summary` | **AI 사후관리 요약·키워드** (12/1, 결정 45, aftercare 주인 B) → 200 `ThreadOut`(메시지 포함). 요약 한 줄 → `summary`, 키워드 1~3개 → `tags` 뒤에 더함(직원 태그는 앞에 그대로, 최대 10개). 환자 글은 한국어 번역이 있으면 번역을 보냄. 실패하면 이전 값 그대로. 열람 기록 `aftercare.summary` | 404 `not_found`, 422 `consent.required`(위와 같음)·`validation`(사진만 있음), 503 `agent.unavailable` |
 | `GET /tenant/booking-requests`, `GET /tenant/booking-requests/{id}` | 응답이 `TenantBookingOut` = `BookingOut` + `replies[ReplyOut]`(보낸 순)으로 바뀜 (칸 추가만, 기존 칸 그대로). 2026-11-23: `questions[{text_original, text_translated, created_at}]` 추가 (방문 전 환자 질문, 결정 32) | — |
 
 - 번역(`text_translated`, 결정 25): 보낼 때 환자 언어로 (`ai/llm`, 요청서 번역 동의가 있을 때만, 실패하면 비움 → 환자 화면은 원문). AI 초안(`ai_draft`)은 승인 전에는 저장하지 않음 (compliance: 직원 승인 없이 발송 X)
@@ -176,7 +179,7 @@
 |---|---|
 | `GET /tenant/audit-logs?limit=` | 자기 병원 기록 최근 순 `[{actor, action, ref, created_at}]` (limit 1~500, 기본 100) |
 
-- 남는 행동: `booking.list`(ref `booking_requests:<건수>`) · `booking.view` · `booking.reply`(ref `booking_request:<id>`) · `aftercare.view` · `aftercare.reply`(ref `aftercare_thread:<id>`)
+- 남는 행동: `booking.list`(ref `booking_requests:<건수>`) · `booking.view` · `booking.reply` · `booking.draft`(AI 답장 초안, 12/1)(ref `booking_request:<id>`) · `aftercare.list`·`aftercare.update`(11/30) · `aftercare.view` · `aftercare.reply` · `aftercare.summary`(AI 요약, 12/1)(ref `aftercare_thread:<id>`)
 - 내용(글·사진)은 저장하지 않음. 다른 병원 데이터를 열려다 404가 나면 기록 없음
 - 열람(`*.list`·`*.view`)은 같은 직원·같은 대상이면 1분에 1줄 (목록은 건수가 달라도 같은 열람), 답장은 매번
 - 함수: `audit.service.log_action(db, tenant_id, actor, action, ref)`(5절, commit은 부르는 쪽), 조회 API용 `log_and_commit`
@@ -256,6 +259,7 @@
 
 | 날짜 | 절 | 바뀐 것 | 누가 (A/B) | PR |
 |---|---|---|---|---|
+| 2026-12-01 | 4·6-2·6-4 | **병원 쪽 AI** (결정 45): 새 `POST /tenant/booking-requests/{id}/reply-draft`(AI 답장 초안, 저장 안 함) · `POST /tenant/aftercare/{thread_id}/summary`(AI 요약 → `summary`, 키워드 → `tags`) · `replies` 입력에 `ai_draft`(기본 false)·`ReplyOut`에 `ai_draft` 칸 추가 · 새 에러 `agent.unavailable`(503) · 열람 기록 `booking.draft`·`aftercare.summary`. 둘 다 번역 동의가 있을 때만 (없으면 422 `consent.required`) | A가 B 파일 수정 (**사용자 지시**, B 확인 필요) | `backend-A-ai-assist` → `backend` |
 | 2026-11-30 | 6-2·3-3 | **대시보드 B·C 묶음** (리비전 0021): `POST /hospitals/page-views`에 `type`(view·click·interest, 기본 view)·`target`(click=버튼 reserve·consult·call·homepage·instagram·email, interest=진료과 목록 코드, view='') — 안 맞으면 422, 같은 방문자·같은 날·같은 대상은 1번 · `POST /hospitals/{id}/booking-requests`의 `treatment`는 그 진료과 목록 안에서만(`hospital/treatments.py`, 밖이면 422) · 새 `GET·POST /tenant/promo-links`·`POST /tenant/promo-links/{id}/disable`(저장만, 코드 8자, 켜진 링크 20개 — 넘으면 409 `promo.limit`) · 새 `GET(from·to)·POST·PATCH·DELETE /tenant/manual-bookings`(병원별 수기 예약) · 새 `POST /me/booking-requests/{id}/satisfaction {score 1~5, tags}`(visited·paid 1번, 두 번째 409 `satisfaction.exists`), `/me/booking-requests` 응답에 `satisfaction_done`만(점수 X) · `inflow`에 `buttons`·`preVisitTopics`·`treatments[].views`(방문 30회 미만이면 null + suppressed `buttons`·`treatments.views`) · `aftercare`에 `satisfaction {avg, n, good, bad}`(3건 미만이면 avg null·칩 [] + suppressed `satisfaction`) (결정 44) | A가 B 영역 포함 (**사용자 지시**, B 확인 필요) | `backend-A-dashboard-bc` → `backend` |
 | 2026-11-30 | 6-2 | 대시보드 A 묶음 집계 API 5개 (모두 GET, 직원 토큰, 우리 병원만): `/tenant/analytics/inflow`(언어별 상담·예약 — 5건 미만 `null`·진료항목별 상담) · `booking`(첫 답변 진료시간 기준·취소/거절 사유·반복 변경·희망 요일) · `aftercare`(태그별 수·첫 답변) · `revenue?months=`(방문 월별 결제 확인 금액) · `share?dept=`(플랫폼 비중, 비율만). 기간 `from`·`to` 규칙은 summary와 같음 (최대 366일). 응답 모양은 `docs/대시보드-A-집계-설계-2026-11-30.md` 5절 (결정 43) | A가 B 파일 수정 (**사용자 지시**, B 확인 필요) | `backend-A-dashboard-analytics` → `backend` |
 | 2026-11-30 | 3 | 토큰 역할에 `admin` 추가 (sub="admin", tenant_id·sid 없음, 관리자 API는 `current_admin`). 직원 가입 = tenant `status=pending`·`requests_enabled=False` → 관리자 승인 후 사용. `/tenant/me` 응답에 status·reject_reason·plan·premium_end | A | (이 PR) |

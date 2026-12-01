@@ -337,7 +337,8 @@ def _check_open(db: Session, hospital_id: int, slot: datetime, loc: list | None 
 # 번역(text_translated)은 ai/llm 연결 전이라 비움 → 환자 화면은 원문(한국어)
 
 
-def staff_reply(db: Session, tenant_id: uuid.UUID, staff_id: str, request_id: uuid.UUID, text: str) -> Reply:
+def staff_reply(db: Session, tenant_id: uuid.UUID, staff_id: str, request_id: uuid.UUID, text: str,
+                ai_draft: bool = False) -> Reply:
     req = staff_get(db, tenant_id, request_id)  # 다른 병원 요청은 404
     if not text.strip():
         raise AppError(422, "validation", "내용을 입력하세요", {"errors": [{"loc": ["text"], "type": "missing"}]})
@@ -350,7 +351,7 @@ def staff_reply(db: Session, tenant_id: uuid.UUID, staff_id: str, request_id: uu
         kind="free",
         text_ko=text.strip(),
         text_translated=translate.for_request(db, req.id, text, req.lang, tenant_id),  # 환자 언어로, 동의 없거나 실패면 None (결정 25)
-        ai_draft=False,
+        ai_draft=ai_draft,  # AI 초안에서 시작한 글 (직원이 확인 창에서 보냄 = 승인, 12/1)
         approved_by=approver.id if approver and approver.tenant_id == tenant_id else None,
         sent_at=utcnow(),
     )
