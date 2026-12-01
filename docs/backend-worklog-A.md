@@ -28,6 +28,15 @@
 - 다음 할 일: 상담 언어를 대화 언어로 짐작해 넣는 경우가 있음(로컬 시도 1회) — 폼에서 환자가 고칠 수 있지만 도구에서 막을지 검토
 - B에게 요청: 없음
 - 막힌 것·질문: 프론트 `frontend-chat-dock`과 같이 합쳐야 동작 (카드만 있고 화면이 없으면 카드 글만 보임)
+### 2026-12-01 · backend-A-ai-keywords-ko · Claude (사후관리 AI 키워드 한국어만)
+- 한 일: `ai/agent/tools/summarize_aftercare.py` — 키워드에 한글이 하나도 없으면 뺌 (redness·紅腫·sưng 등). `ai/agent/prompts/hospital.py` — 환자가 외국어로 써도 키워드는 한국어로 쓰라는 줄 추가
+  - 이유: 대시보드 반복 키워드·지난달 한마디에서 같은 증상이 언어별로 따로 세짐. 같이 `backend-A-seed-aftercare-tags`에서 시드의 영어 태그(redness·scab)를 붉은기·딱지로 바꿈
+  - main에서 브랜치를 땀: 사후관리 요약 코드(결정 45)가 `backend` 브랜치에는 아직 없음
+- 바뀐 계약: 없음
+- 테스트: AI + 백엔드 771 통과 (새: `test_summary_keeps_only_korean_keywords`)
+- 다음 할 일: 공용 DB에 이미 저장된 영어 태그는 시드를 다시 넣을 때 바뀜
+- B에게 요청: 없음
+- 막힌 것·질문: 없음
 
 ### 2026-12-01 · backend-A-ai-assist · Claude (병원 쪽 AI: 답장 초안·사후관리 요약)
 - 한 일: 사용자 결정 B — 빈 파일로 남아 있던 병원 쪽 AI를 채움 (결정 45)

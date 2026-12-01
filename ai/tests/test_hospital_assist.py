@@ -88,6 +88,13 @@ def test_summary_accepts_code_fence_and_trims():
     assert "해결" in llm.calls[0]["messages"][-1]["content"]
 
 
+def test_summary_keeps_only_korean_keywords():
+    # 12/1: 키워드는 한국어만 (대시보드 반복 키워드·지난달 한마디에 영어·중국어가 섞이지 않게). 한글이 하나도 없으면 뺌
+    llm = FakeLLM('{"summary": "시술 후 붉은기 문의", "keywords": ["redness", "붉은기", "紅腫", "IPL 후 붓기", "sưng"]}')
+    out = summarize_aftercare(llm, [("patient", "still red")])
+    assert out.keywords == ["붉은기", "IPL 후 붓기"]
+
+
 def test_summary_none_on_bad_answer_failure_or_nothing_to_read():
     assert summarize_aftercare(FakeLLM("요약할 수 없습니다"), [("patient", "hi there")]) is None
     assert summarize_aftercare(FakeLLM('{"summary": "", "keywords": []}'), [("patient", "hi there")]) is None
