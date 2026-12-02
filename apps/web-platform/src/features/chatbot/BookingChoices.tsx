@@ -15,6 +15,19 @@ import { startReplay, useReplay, type FormData, type Target } from './replay';
 
 const DATE_CHOICES = 7; // 가장 가까운 예약 가능한 날 몇 개를 보여 줄지
 
+// 선택 버튼 한 줄. 컴포넌트 밖에 둔다 — 안에 두면 고를 때마다 새 컴포넌트로 취급돼 버튼이 통째로 다시 만들어짐 (포커스가 풀림)
+function Chips({ value, onPick, options }: { value: string; onPick: (v: string) => void; options: [string, string][] }) {
+  return (
+    <div className="chat-choice-row">
+      {options.map(([v, label]) => (
+        <button key={v} type="button" className={v === value ? 'chat-choice is-on' : 'chat-choice'} aria-pressed={v === value} onClick={() => onPick(v)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function BookingChoices({ data, webId }: { data: FormData; webId: string }) {
   const { t, i18n } = useTranslation();
   const hs = useHospitals();
@@ -83,16 +96,6 @@ export function BookingChoices({ data, webId }: { data: FormData; webId: string 
       },
     }, webId, picked);
   };
-
-  const Chips = ({ value, onPick, options }: { value: string; onPick: (v: string) => void; options: [string, string][] }) => (
-    <div className="chat-choice-row">
-      {options.map(([v, label]) => (
-        <button key={v} type="button" className={v === value ? 'chat-choice is-on' : 'chat-choice'} aria-pressed={v === value} onClick={() => onPick(v)}>
-          {label}
-        </button>
-      ))}
-    </div>
-  );
 
   return (
     <div className="chat-choices">
