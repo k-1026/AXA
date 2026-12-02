@@ -297,7 +297,7 @@
       "treatment": "Treatment",
       "rate": "Rate your visit",
       "rateTitle": "How was your visit?",
-      "rateStar": "{{n}} stars",
+      "rateStar": "{{n}} out of 5 stars",
       "rateGood": "What did you like?",
       "rateBad": "What could be better?",
       "rateOptional": "(optional)",
