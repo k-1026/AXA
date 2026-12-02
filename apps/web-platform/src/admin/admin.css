@@ -66,3 +66,5 @@
   .hd.adm .adm-kpis, .hd.adm .adm-summary { grid-template-columns: 1fr; }
   .hd.adm .adm-search { margin-left: 0; width: 100%; }
 }
+/* 병원이 보낸 등급 변경 요청 (12/2): 등급 칸 아래 "→ 프리미엄 요청 [수락][거절]" */
+.hd.adm .adm-plan-req { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; font-size: .8rem; font-weight: 700; white-space: nowrap; }

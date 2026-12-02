@@ -82,6 +82,14 @@ METHODS = [("card", 60), ("cash", 20), ("transfer", 15), ("other", 5)]
 TAGS = {"dermatology": ["붓기", "붉은기", "재방문 일정", "통역", "비용 설명", "안내 부족"],
         "ophthalmology": ["안구 건조", "재방문 일정", "통역", "비용 설명", "안내 부족"]}
 TAGS["plastic"] = TAGS["dermatology"]
+# 지난달 한마디 (12/1, 대시보드 InsightCard): 지난달(실행일 기준 전달)에 사후관리 대화를 더 만들고 이 태그를 몰아줌
+# → 사후관리 탭 카드가 "붓기 N건, 그 전달보다 늘었어요"를 보여 줄 만큼 (5건 이상). 별도 난수(rng3)라 다른 숫자는 그대로
+TREND_TAG = {"dermatology": "붓기", "ophthalmology": "안구 건조"}
+TREND_EXTRA = 0.7  # 사후관리 대화가 안 생긴 방문 중 지난달 대화를 더 만드는 비율
+TREND_HIT = 0.85  # 지난달 대화에 유행 태그를 붙이는 비율
+# 이번 달 사후관리 첫 답변 (12/1): 서버는 '이번 달에 시작해 병원이 답한 대화' 3건부터 평균을 보여 줌 →
+# 월초(12/1~4)에 다시 넣어도 처리 현황 '평균 첫 답변'이 "집계 전"이 되지 않게 최근 방문 환자의 이번 달 문의를 채움
+AC_MONTH_MIN = 4
 
 # 요청서 글 (환자 언어, 한국어 번역) — 미리 쓴 가상 문장
 REQ_MSG = {
@@ -168,6 +176,16 @@ def _add_clinic(start: datetime, minutes: int, week: Week) -> datetime:
     return t
 
 
+def _next_open(start: datetime, week: Week) -> datetime:
+    """start 이후 처음 진료시간인 시각 (5분 단위, 최대 14일)"""
+    t = start
+    for _ in range(14 * 288):
+        if is_clinic_time(t, week):
+            return t
+        t += timedelta(minutes=5)
+    return t
+
+
 def _months_back(today: date, n: int) -> list[tuple[int, int]]:
     y, m, out = today.year, today.month, []
     for _ in range(n):
@@ -216,6 +234,11 @@ class _Seeder:
         self.now = datetime.combine(today, time(17), KST)  # 이 시각 뒤의 일은 만들지 않음
         self.rng = random.Random(SEED)
         self.rng2 = random.Random(SEED + 1)  # B·C 묶음 기록용 (기존 숫자를 바꾸지 않게)
+        self.rng3 = random.Random(SEED + 2)  # 지난달 사후관리 태그용 (12/1, 기존 숫자를 바꾸지 않게)
+        self.rng4 = random.Random(SEED + 3)  # 이번 달 사후관리 채우기용 (12/1, 기존 숫자를 바꾸지 않게)
+        self.month_start = datetime.combine(today.replace(day=1), time(0), KST)
+        first = today.replace(day=1)
+        self.trend_month = ((first - timedelta(days=1)).year, (first - timedelta(days=1)).month)  # 실행일의 전달
         self.visits: list[tuple[BookingRequest, datetime]] = []  # 병원별 방문 완료 (요청서, 방문 끝난 시각)
         self.rated: dict = {}  # 요청서 id → 만족도 낸 시각 (병원별)
         self.n = 0
@@ -330,6 +353,8 @@ class _Seeder:
             req.updated_at = path[-1][1].astimezone(timezone.utc)
         if prev in ("visited", "paid") and rng.random() < 0.3:
             self.aftercare(t, req, lang, week, staff_id)
+        elif prev in ("visited", "paid") and self.rng3.random() < TREND_EXTRA:
+            self.aftercare(t, req, lang, week, staff_id, rng=self.rng3, trend_only=True)
         self.questions(req, lang, created, path, translated=bool(msg))
         if prev in ("visited", "paid"):
             self.satisfaction(req, path)
@@ -391,17 +416,28 @@ class _Seeder:
         self.rated[req.id] = at
         self.counts["satisfaction"] += 1
 
-    def aftercare(self, t: Tenant, req: BookingRequest, lang: str, week: Week, staff_id) -> None:
-        rng, db = self.rng, self.db
+    def aftercare(self, t: Tenant, req: BookingRequest, lang: str, week: Week, staff_id,
+                  rng: random.Random | None = None, trend_only: bool = False, start_at: datetime | None = None,
+                  reply_min: tuple[int, int] = (30, 500)) -> None:
+        """사후관리 대화 1개. trend_only = 지난달에 시작하는 대화만 더 만듦 (지난달 한마디용, rng3).
+        start_at·reply_min = 이번 달 채우기(top_up_aftercare)가 정한 첫 글 시각·답까지 진료시간 분"""
+        rng, db = rng or self.rng, self.db
         visit = req.confirmed_slot.astimezone(KST)
-        start = visit + timedelta(days=rng.randint(1, 4), hours=rng.randint(0, 6))
+        start = start_at or visit + timedelta(days=rng.randint(1, 4), hours=rng.randint(0, 6))
         if start > self.now:
+            return
+        in_trend = (start.year, start.month) == self.trend_month
+        if trend_only and not in_trend:
             return
         dept = "ophthalmology" if req.department_code == "ophthalmology" else "dermatology"
         tags = rng.sample(TAGS[dept], rng.choice((1, 1, 2)))
+        if in_trend and TREND_TAG[dept] not in tags and self.rng3.random() < TREND_HIT:
+            tags = [TREND_TAG[dept], *tags][:2]
         text, ko = rng.choice(AFTER_MSG[lang])
-        reply_at = _add_clinic(start, rng.randint(30, 500), week)
+        reply_at = _add_clinic(start, rng.randint(*reply_min), week)
         replied = reply_at <= self.now
+        self.threaded.add(req.id)
+        self.ac_month += replied and start >= self.month_start
         old = start < self.now - timedelta(days=10)
         th = AftercareThread(request_id=req.id, tenant_id=t.id, status="resolved" if replied and old else "in_progress" if replied else "new",
                              tags=tags, created_at=start.astimezone(timezone.utc),
@@ -416,6 +452,21 @@ class _Seeder:
             db.add(AftercareMessage(thread_id=th.id, sender="staff", staff_id=staff_id, text_original=line["ko"],
                                     text_translated=line[lang], created_at=reply_at.astimezone(timezone.utc)))
         self.counts["threads"] += 1
+
+    def top_up_aftercare(self, t: Tenant, week: Week, staff_id) -> None:
+        """이번 달에 시작해 병원이 답한 사후관리 대화가 AC_MONTH_MIN건 안 되면, 최근 45일 안 방문 중 대화가 없는 환자의
+        이번 달 문의를 채움 (12/1). 첫 글은 이번 달 진료시간 중(방문 6시간 뒤 이후), 답은 지금(17시) 전에 오는 것만"""
+        rng = self.rng4
+        for req, done in sorted(self.visits, key=lambda x: x[1], reverse=True):
+            if self.ac_month >= AC_MONTH_MIN:
+                return
+            if req.id in self.threaded or done < self.month_start - timedelta(days=45):
+                continue
+            start = _next_open(max(done + timedelta(hours=6), self.month_start), week) + timedelta(minutes=5 * rng.randint(0, 12))
+            mins = rng.randint(20, 90)
+            if _add_clinic(start, mins, week) > self.now:
+                continue
+            self.aftercare(t, req, req.lang, week, staff_id, rng=rng, start_at=start, reply_min=(mins, mins))
 
     def page_views(self, hid: int, menu) -> None:
         rng = self.rng
@@ -465,9 +516,12 @@ class _Seeder:
         recent = [i for i, (c, _) in enumerate(created) if c > self.now - timedelta(days=3)][-OPEN_MAX:]
         open_kind = dict(zip(recent, ("proposed", "pending")))  # 가장 최근 = 확인 대기
         self.visits, self.rated = [], {}
+        self.threaded: set = set()  # 사후관리 대화가 있는 요청서 (병원별)
+        self.ac_month = 0  # 이번 달에 시작해 병원이 답한 대화 수 (병원별)
         for i, (c, mi) in enumerate(created):
             self.request(t, week, menu, c, staff_id, mi, open_kind.get(i))
         self.top_up_satisfaction()
+        self.top_up_aftercare(t, week, staff_id)
         self.page_views(hid, menu)
         for n, (code, name) in enumerate(PROMO):  # 홍보 링크 (저장만 — 방문·요청서 경로는 그대로 direct)
             db.add(PromoLink(tenant_id=t.id, name=name, code=f"dm{hid}{code}",

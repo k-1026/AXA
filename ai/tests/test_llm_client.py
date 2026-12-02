@@ -351,3 +351,102 @@ def test_when_every_model_is_cooling_they_are_still_tried():
 def test_cooldown_comes_from_settings():
     s = LLMSettings(_env_file=None, gemini_api_key="k", llm_rate_limit_cooldown_seconds=30)
     assert LLMClient.from_settings(s).rate_limit_cooldown == 30
+
+
+# ------------------------------------------------------------------ 스트리밍 (12/1, on_text)
+def sse(*chunks, done=True):
+    lines = [f"data: {json.dumps(c, ensure_ascii=False)}" for c in chunks] + (["data: [DONE]"] if done else [])
+    return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=("\n\n".join(lines) + "\n\n").encode())
+
+
+def delta(**d):
+    return {"model": "m", "choices": [{"index": 0, "delta": d, "finish_reason": None}]}
+
+
+def test_stream_text_pieces_and_same_result():
+    seen = {}
+
+    def handler(req):
+        seen["body"] = json.loads(req.content)
+        return sse(delta(role="assistant", reasoning_content="think"), delta(content="Hello"), delta(content=" there"),
+                   {"model": "m", "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]},
+                   {"model": "m", "choices": [], "usage": {"prompt_tokens": 7, "completion_tokens": 2}})
+
+    pieces = []
+    res = make_client(handler).chat([{"role": "user", "content": "hi"}], on_text=pieces.append)
+    assert seen["body"]["stream"] is True
+    assert pieces == ["Hello", " there"]  # 숨은 생각 글(reasoning)은 보내지 않음
+    assert res.text == "Hello there" and res.finish_reason == "stop" and res.prompt_tokens == 7 and res.tool_calls == []
+    assert "reasoning_content" not in res.message_extra
+
+
+def test_stream_tool_call_pieces_are_joined_by_index_and_keep_extra():
+    def handler(req):
+        return sse(
+            delta(tool_calls=[{"index": 0, "id": "c1", "type": "function", "function": {"name": "search_hospitals", "arguments": '{"depart'}}]),
+            delta(tool_calls=[{"index": 0, "function": {"arguments": 'ment": "피부과"}'}}]),
+            # index 없이 통째로 오는 호출 + 제공자 고유 필드 (Gemini thought_signature 같은)
+            delta(tool_calls=[{"id": "c2", "type": "function", "function": {"name": "get_hospital", "arguments": '{"id": 1}'},
+                               "extra_content": {"google": {"thought_signature": "sig"}}}]),
+        )
+
+    pieces = []
+    res = make_client(handler).chat([{"role": "user", "content": "x"}], tools=TOOLS, on_text=pieces.append)
+    assert pieces == [] and res.text is None
+    assert [(c.id, c.name, c.arguments) for c in res.tool_calls] == [("c1", "search_hospitals", {"department": "피부과"}),
+                                                                     ("c2", "get_hospital", {"id": 1})]
+    assert res.tool_calls[1].extra == {"extra_content": {"google": {"thought_signature": "sig"}}}
+    assert res.as_assistant_message()["tool_calls"][1]["extra_content"]["google"]["thought_signature"] == "sig"
+
+
+def test_stream_cut_off_retries_and_clears_sent_text():
+    calls = {"n": 0}
+
+    def handler(req):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return sse(delta(content="Hal"), done=False)  # 조각 뒤 [DONE] 없이 끊김 → 그래도 글이 있으면 결과로 인정
+        return sse(delta(content="Hello"))
+
+    pieces = []
+    res = make_client(handler).chat([{"role": "user", "content": "hi"}], on_text=pieces.append)
+    assert res.text == "Hal" and pieces == ["Hal"]
+
+    calls["n"] = 0
+
+    def broken(req):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=b'data: {"choices": [{"index": 0, "delta": {"content": "Hal"}}]}\n\ndata: {broken\n\n')
+        return sse(delta(content="Hello"))
+
+    pieces = []
+    res = make_client(broken).chat([{"role": "user", "content": "hi"}], on_text=pieces.append)
+    assert res.text == "Hello" and pieces == ["Hal", None, "Hello"]  # 깨진 조각 → 재시도 전에 None(지우기)
+
+
+def test_stream_error_status_falls_back_like_normal_call():
+    def handler(req):
+        if "gemini" in str(req.url):
+            return httpx.Response(429, json={"error": "quota"})
+        return sse(delta(content="from nim"))
+
+    pieces = []
+    res = make_client(handler).chat([{"role": "user", "content": "hi"}], on_text=pieces.append)
+    assert res.provider == "nemotron" and pieces == ["from nim"]
+
+
+def test_stream_with_no_answer_is_transient_then_all_fail():
+    client = make_client(lambda req: sse(delta(role="assistant")))
+    with pytest.raises(AllProvidersFailed):
+        client.chat([{"role": "user", "content": "hi"}], on_text=lambda p: None)
+
+
+def test_max_tokens_is_sent_only_when_set():
+    # 출력 길이 상한 (12/2): 설정 기본값은 보냄, 0이면 안 보냄
+    from ai.llm.config import LLMSettings
+
+    p = ProviderConfig("gemini", "https://x", "k", "m")
+    assert "max_tokens" not in LLMClient([p])._body(p, [], None, None, None)
+    assert LLMClient([p], max_tokens=500)._body(p, [], None, None, None)["max_tokens"] == 500
+    assert LLMSettings(_env_file=None).llm_max_tokens == 4096

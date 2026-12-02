@@ -76,6 +76,19 @@ class BookingGateway:
         names = _names(self.db, {r.hospital_id for r in reqs})
         return [_row(r, names) for r in reqs]
 
+    def latest_sent(self, patient_id: str, since: datetime) -> JSON | None:
+        """since 이후에 보낸 확인 대기(pending) 요청 중 가장 최근 것. 없으면 None (12/2, 챗봇 '신청 완료' 안내용)."""
+        pid = _uuid(patient_id)
+        if pid is None:
+            return None
+        def made(r: BookingRequest) -> datetime:
+            return r.created_at if r.created_at.tzinfo else r.created_at.replace(tzinfo=timezone.utc)
+        reqs = [r for r in booking_service.list_for_patient(self.db, pid) if r.status == "pending" and made(r) >= since]
+        if not reqs:
+            return None
+        req = max(reqs, key=made)
+        return _row(req, _names(self.db, {req.hospital_id}))
+
     def get_for_patient(self, patient_id: str, booking_id: str) -> JSON:
         pid, bid = _uuid(patient_id), _uuid(booking_id)
         if pid is None or bid is None:

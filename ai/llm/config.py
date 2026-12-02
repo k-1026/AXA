@@ -58,11 +58,20 @@ class LLMSettings(BaseSettings):
 
     llm_temperature: float = 0.2
     llm_timeout_seconds: float = 30.0
+    # 답 1번의 출력 토큰 상한 (12/2). 전에는 안 보내서 제공자 기본값 — 답이 끝없이 길어지거나 유료 키에서 요금이 커질 수 있었음.
+    # Nemotron은 숨은 생각 글도 이 상한에 들어가므로 넉넉히 (11/25 측정: 짧은 답 1번에 생각 포함 약 300토큰). 0이면 안 보냄
+    llm_max_tokens: int = 4096
+    # 챗봇 한 턴에서 도구를 더 부를 수 있는 시간(초, 12/2). 전에는 횟수(5번)만 막아, 모델이 느린 날은 한 턴이 1분을 넘겼음
+    # (11/26 로컬 75.8초). 넘으면 도구를 더 부르지 않고 지금까지 결과로 답함. 마지막 답 1번은 이 시간 뒤에 더 걸릴 수 있음
+    chat_turn_budget_seconds: float = 45.0
     llm_max_retries: int = 2  # 같은 제공자에서 5xx·타임아웃 재시도 횟수
     # 한도 초과(429)를 받은 모델은 이 시간(초) 동안 뒤로 미룬다. 무료 키는 하루 한도라 막히면 매번 다시 막힘 —
     # 2026-11-26 로컬: 막힌 gemini-3.5-flash를 매 호출 먼저 시도하다 한 번은 62초 기다린 뒤 429 (한 턴 75.8초)
     llm_rate_limit_cooldown_seconds: float = 600.0
     llm_usage_log_path: str = ""  # 비우면 메모리에만 기록
+    # 챗봇 스트리밍 API(/chatbot/ask/stream)에서 답 글을 조각으로 흘려 보낼지 (12/1). 제공자 스트림에 문제가 생기면
+    # LLM_STREAM_TEXT=false로 끈다 → 진행 상태만 보내고 답은 한 번에 (기존 /ask와 같은 호출)
+    llm_stream_text: bool = True
 
     def providers(self) -> list[ProviderConfig]:
         """키가 있는 제공자만 순서대로 돌려준다."""

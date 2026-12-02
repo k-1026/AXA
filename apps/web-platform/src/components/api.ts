@@ -48,3 +48,46 @@ export async function api<T>(path: string, { method = 'GET', body, token }: Opti
   }
   return data as T;
 }
+
+// 한 줄씩 오는 응답(NDJSON, 예: POST /chatbot/ask/stream). 줄마다 onLine을 부른다.
+// HTTP 에러·연결 실패는 api()와 같은 ApiError (401 auth.required면 로그아웃 처리도 같음)
+export async function apiLines(path: string, { method = 'POST', body, token }: Options, onLine: (line: unknown) => void): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}/api/v1${path}`, {
+      method,
+      headers: {
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError(0, 'network');
+  }
+  if (!res.ok || !res.body) {
+    const data = await res.json().catch(() => null);
+    const err = new ApiError(res.status, data?.code ?? 'unknown', data?.detail ?? {});
+    if (token && err.status === 401 && err.code === 'auth.required') onUnauthorized?.(token);
+    throw err;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  const flush = (text: string) => {
+    const parts = text.split('\n');
+    rest = parts.pop() ?? '';
+    for (const p of parts) if (p.trim()) onLine(JSON.parse(p));
+  };
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      flush(rest + decoder.decode(value, { stream: true }));
+    }
+    flush(rest + decoder.decode() + '\n');
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    throw new ApiError(0, 'network'); // 중간에 끊김·깨진 줄
+  }
+}

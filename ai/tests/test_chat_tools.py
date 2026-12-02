@@ -213,7 +213,24 @@ def test_db_mode_prices_point_to_price_guide_not_fake_rows():
 def test_prompt_hides_ids_and_asks_language():
     from ai.agent.prompts.orchestrator import SYSTEM_PROMPT
     assert "Never show hospital ids" in SYSTEM_PROMPT
-    assert "ask which language" in SYSTEM_PROMPT
+    assert "the language they want for the consultation, not the chat language" in SYSTEM_PROMPT
+
+
+def test_needs_info_carries_hospital_and_known_values_for_the_form():
+    # 12/1 예약 폼 (human in the loop): 빈칸이 있으면 아는 값만 담아 화면 폼으로. 형식이 틀린 값·비자는 넣지 않음
+    from ai.agent.core.orchestrator import _card
+    from ai.agent.schemas import CARD_ADAPTER
+    args = {"hospital_id": 9001, "preferred_slots": ["2026-12-10 14:00", "next friday"], "language": "zh-TW",
+            "nationality": "taiwan", "inquiry": "laser toning"}  # 비자 답 없음 → needs_info
+    res = R.run("prepare_booking_request", args, SHORT)
+    assert res["status"] == "needs_info" and res["hospital_id"] == 9001
+    assert res["known"] == {"department_code": "dermatology", "preferred_slots": ["2026-12-10 14:00"],
+                            "language": "zh-TW", "inquiry": "laser toning"}  # 국적 "taiwan"은 코드가 아니라 빈칸
+    card = _card("prepare_booking_request", res)
+    assert card["type"] == "booking_form" and card["data"]["missing"] == res["missing"]
+    CARD_ADAPTER.validate_python(card)
+    # 병원을 고르기 전(체류 질문)은 폼 없음
+    assert _card("prepare_booking_request", R.run("prepare_booking_request", args, ToolContext())) is None
 
 
 def test_search_hospitals_tells_model_no_requests_for_residents():
@@ -340,3 +357,33 @@ def test_db_mode_draft_refuses_korean_nationality():
     kr = R.run("prepare_booking_request", {**base, "nationality": "kr"}, ctx)
     assert kr["status"] == "not_available" and "Korean nationals" in kr["reason"] and kr["hospital_tel"]
     assert R.run("prepare_booking_request", {**base, "nationality": "US"}, ctx)["status"] == "draft"
+
+
+def test_form_prefill_skips_slots_the_hospital_cannot_take():
+    from datetime import date
+    # 12/2 코드 검증: 예약 폼에 채울 일시를 형식만 보고 넘겨서 휴진일·지난 날짜가 폼에 들어가고 보내기에서 422가 났음
+    class Db:
+        def booking_info(self, hospital_id):
+            return {"id": 9003, "name_ko": "x", "name_en": "Example", "district": "중구", "departments": ["피부과"],
+                    "is_registered_facility": True, "accepts_requests": True, "staff_languages": ["zh"],
+                    "ai_translation_chat": False, "address_en": "x", "tel": "053-000-0003",
+                    "hours": {"mon": "10:00-19:00", "tue": "10:00-19:00", "sat": "10:00-16:00", "sun": None}}
+    ctx = ToolContext(residency="short_term", hospitals=Db(), today=date(2026, 12, 2))
+    base = {"hospital_id": 9003, "language": "en"}  # 국적·비자·문의 없음 → needs_info
+    mixed = R.run("prepare_booking_request", {**base, "preferred_slots": ["2026-12-06 15:00", "2026-12-08 11:00", "2026-12-01 11:00"]}, ctx)
+    assert mixed["known"]["preferred_slots"] == ["2026-12-08 11:00"]  # 일요일(휴진)·어제는 뺌
+    assert len(mixed["slots_not_filled"]) == 2 and "closed" in mixed["slots_not_filled"][0]
+    assert "preferred_slots" not in mixed["missing"]
+    none = R.run("prepare_booking_request", {**base, "preferred_slots": ["2026-12-06 15:00", "2026-12-08 21:00"]}, ctx)
+    assert "preferred_slots" not in none["known"] and "preferred_slots" in none["missing"]  # 쓸 일시가 없으면 빈칸으로
+    ok = R.run("prepare_booking_request", {**base, "preferred_slots": ["2026-12-08 11:00"]}, ctx)
+    assert "slots_not_filled" not in ok
+
+
+def test_department_aliases_are_turned_into_korean_names():
+    # 12/2 네모트론 점검: 중국어 대화에서 department="皮膚科"가 그대로 와 가상 병원 요청서가 not_available로 나감
+    res = R.run("prepare_booking_request", {"hospital_id": 9002, "department": "皮膚科", "language": "zh-TW"}, SHORT)
+    assert res["status"] == "needs_info" and res["known"]["department_code"] == "dermatology"
+    assert R.run("prepare_booking_request", {"hospital_id": 9001, "department": "Dermatology"}, SHORT)["known"]["department_code"] == "dermatology"
+    assert R.run("search_hospitals", {"department": "皮肤科"}, SHORT)["count"] == R.run("search_hospitals", {"department": "피부과"}, SHORT)["count"] > 0
+    assert R.run("prepare_booking_request", {"hospital_id": 9001, "department": "치과"}, SHORT)["status"] == "not_available"  # 모르는 과는 그대로

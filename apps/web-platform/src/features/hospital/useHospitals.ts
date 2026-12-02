@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { HospitalData } from './types';
 import { applyOverride, readOverrides } from './overrides';
+import { loadLanguageSupport } from './languageSupport';
 
 type State =
   | { status: 'loading' }
@@ -27,9 +28,10 @@ export function useHospitals(): State {
 
   useEffect(() => {
     let cancelled = false;
-    load()
+    // 병원이 입력한 응대·통역 언어(서버)도 같이 받아 둠 → 상세 카드·언어 필터가 바로 씀 (실패해도 목록은 그대로)
+    Promise.all([load(), loadLanguageSupport()])
       // 병원이 대시보드에서 고친 정보를 덮어씀 (지금은 같은 브라우저 localStorage, overrides.ts)
-      .then((data) => {
+      .then(([data]) => {
         const ov = readOverrides();
         return !cancelled && setState({ status: 'ready', data: { ...data, items: data.items.map((h) => applyOverride(h, ov)) } });
       })

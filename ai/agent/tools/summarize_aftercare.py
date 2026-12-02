@@ -25,6 +25,7 @@ MAX_SUMMARY_CHARS = 80
 MAX_KEYWORDS = 3
 MAX_KEYWORD_CHARS = 15
 _JSON = re.compile(r"\{.*\}", re.DOTALL)
+_HANGUL = re.compile(r"[가-힣]")  # 키워드는 한국어만 (12/1): 한글이 하나도 없으면 뺌 — 통계에 redness·紅腫가 따로 세지지 않게
 
 
 @dataclass
@@ -46,7 +47,7 @@ def parse_summary(text: str | None) -> AftercareSummary | None:
         return None
     keywords: list[str] = []
     for k in data.get("keywords") or []:
-        if isinstance(k, str) and 0 < len(k.strip()) <= MAX_KEYWORD_CHARS and k.strip() not in keywords:
+        if isinstance(k, str) and 0 < len(k.strip()) <= MAX_KEYWORD_CHARS and _HANGUL.search(k) and k.strip() not in keywords:
             keywords.append(k.strip())
     return AftercareSummary(summary, keywords[:MAX_KEYWORDS])
 

@@ -64,7 +64,8 @@
     "searchLabel": "按医院名称搜索",
     "searchClear": "清除搜索",
     "searchEmpty": "没有匹配的医院",
-    "searchMore": "共 {{count}} 家，仅显示 8 家。按 Enter 在地图上显示全部"
+    "searchMore": "共 {{count}} 家，仅显示 8 家。按 Enter 在地图上显示全部",
+    "recenter": "回到大邱中心"
   },
   "dept": {
     "label": "科室筛选",
@@ -214,6 +215,17 @@
       "edit": "编辑日程",
       "add": "添加日程",
       "directions": "路线",
+      "toBookings": "预约管理",
+      "filter": {
+        "label": "显示",
+        "upcoming": "即将到来",
+        "past": "已过去",
+        "all": "全部"
+      },
+      "empty": {
+        "upcoming": "没有即将到来的行程。",
+        "past": "没有已过去的行程。"
+      },
       "tag": {
         "userAdded": "自行登记",
         "experience": "体验",
@@ -350,7 +362,8 @@
       "validation": "请检查输入的内容。",
       "network": "无法连接服务器，请稍后再试。",
       "unknown": "出现问题，请稍后再试。"
-    }
+    },
+    "checking": "正在确认登录信息…"
   },
   "chat": {
     "title": "Medi 聊天机器人",
@@ -442,6 +455,7 @@
       "submitLater": "演示阶段：预约申请 API 接入后即可提交。",
       "registered": "外国患者招揽机构",
       "staffLangs": "员工语言：{{langs}}",
+      "interpLangs": "口译支持：{{langs}}",
       "aiTranslation": "AI 翻译聊天",
       "listNote": "按名称排序，并非推荐或排名。",
       "suggestBasis": "仅根据各医院与您所说条件（接待语言、就诊日、可预约时间）的符合程度提出，并非对医疗水平、技术或结果的评价。均为已登记的外国患者招揽医疗机构。MediDaegu 为登记的患者招揽机构，可能向医院收取中介费，但中介费不影响排序。",
@@ -475,7 +489,22 @@
     "loadFailed": "无法加载此对话。",
     "retry": "重试",
     "deleteFailed": "无法删除对话，请稍后再试。",
-    "dismiss": "关闭"
+    "dismiss": "关闭",
+    "progress": {
+      "suggest_department": "正在查找合适的科室…",
+      "search_hospitals": "正在查找医院…",
+      "recommend_hospitals": "正在挑选符合条件的医院…",
+      "get_hospital": "正在确认医院信息…",
+      "get_prices": "正在确认价格…",
+      "retrieve_docs": "正在查阅指南资料…",
+      "check_availability": "正在确认可预约时间…",
+      "prepare_booking_request": "正在整理咨询申请…",
+      "record_residency": "正在记录居留信息…",
+      "get_my_bookings": "正在确认您的预约…",
+      "open_aftercare_thread": "正在准备术后护理对话…",
+      "draft_hospital_question": "正在整理要发给医院的问题…",
+      "translate": "正在翻译回答…"
+    }
   },
   "consult": {
     "threads": "医院咨询",
@@ -645,7 +674,10 @@
     "toConsult": "咨询这家医院",
     "dept": "科室",
     "language": "咨询语言",
-    "needAll": "选择科室、咨询语言和国籍，并勾选上面两项后即可提交。"
+    "needAll": "选择科室、咨询语言和国籍，并勾选上面两项后即可提交。",
+    "visa": "签证材料协助",
+    "visaNo": "不需要",
+    "visaYes": "需要"
   },
   "booking": {
     "nationality": "国籍",
@@ -906,5 +938,57 @@
     "price": "费用说明",
     "facility": "设施与卫生",
     "aftercare": "术后管理"
+  },
+  "home": {
+    "intro": "用6种语言查找大邱医院，从AI咨询到预约和术后管理，一站式完成。"
+  },
+  "dock": {
+    "open": "AI 咨询",
+    "title": "AI 咨询",
+    "close": "关闭",
+    "expand": "放大查看",
+    "login": "登录后即可向 AI 聊天机器人咨询医院和预约。",
+    "shrink": "缩小查看"
+  },
+  "replay": {
+    "watch": "在页面上一起看",
+    "playing": "正在填写页面…",
+    "agent": "AI 助手",
+    "playingNow": "正在根据对话内容填写预约页面",
+    "waiting": "已填写完毕。请在预约页面确认、勾选同意后发送",
+    "stop": "停止",
+    "manual": "自己选择",
+    "moreSlots": "其他希望时间（{{slots}}）也会一并写入申请",
+    "reservePlaying": "AI 正在根据对话填写此申请，数值与已保存的草稿相同",
+    "reserveWaiting": "AI 已根据对话填写。请确认并修改需要的地方，勾选同意后发送",
+    "step": {
+      "hospital": "医院",
+      "date": "日期",
+      "time": "时间",
+      "dept": "科室",
+      "language": "咨询语言",
+      "nationality": "国籍",
+      "visa": "签证协助",
+      "note": "咨询内容",
+      "you": "其余自己填"
+    },
+    "openForm": "在预约页面填写",
+    "sendOnPage": "请在预约页面确认内容、勾选同意后发送（AI 不会代为发送）",
+    "formTitle": "预约表",
+    "formMissing": "需要您自己填写：",
+    "formNoPage": "该医院不接受页面预约，请直接联系医院",
+    "waitingMissing": "已填入您说过的内容。紫色空栏请在预约页面自己选择",
+    "reserveMissing": "AI 只填写了您说过的内容。紫色栏请自己选择：",
+    "clearAi": "清除 AI 标记",
+    "consentHere": "填完后在这里勾选同意并亲自发送（AI 不会代为发送）",
+    "pick": {
+      "title": "请选择其余项目",
+      "go": "在预约页面确认并提交",
+      "need": "全部选好后即可继续",
+      "note": "咨询内容（选填）",
+      "noTimes": "这一天没有可预约时间，请选择其他日期"
+    },
+    "reservePicked": "已按您选择的内容填写。请确认并修改需要的地方，同意后提交",
+    "sentNote": "预约申请已提交：{{hospital}} · {{when}}\n医院确认或提出其他时间时，我们会通知您。可在预约管理中查看进度。"
   }
 }

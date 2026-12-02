@@ -8,6 +8,7 @@ import AftercarePatientList, { acTid } from '../AftercarePatientList';
 import AftercareChat from '../AftercareChat';
 import { useStaffExpired } from '../useStaffExpired';
 import { useAutoRefresh } from '../autoRefresh';
+import { j } from '../insight'; // 받침에 맞는 조사 (12/2 점검: ‘붉은기’과 ‘붓기’이 → ‘붉은기’와 ‘붓기’가)
 
 const GUIDE_TEMPLATE = [
   '귀국 후 주의사항 (병원이 작성)',
@@ -85,7 +86,7 @@ export default function AftercareTab({ mode }: TabProps) {
             ) : <p className="mini">이번 달·지난 기간 태그가 붙은 문의가 없어요</p>}
             <p className="note">
               {preview ? <>&lsquo;안내 부족&rsquo;과 &lsquo;비용 설명&rsquo;이 늘었어요 → 안내문에 미리 넣을 내용 확인</>
-                : rising.length ? `${rising.slice(0, 2).join('과 ')}이 늘었어요 → 안내문에 미리 넣을 내용 확인 · 직원이 붙인 태그 기준`
+                : rising.length ? `${rising.slice(0, 2).map((r, i, a) => (i < a.length - 1 ? j(r, '과', '와') : j(r, '이', '가'))).join(' ')} 늘었어요 → 안내문에 미리 넣을 내용 확인 · 직원이 붙인 태그 기준`
                 : '직원이 사후관리 대화에 붙인 태그 기준 (대화 시작일)'}
               {!preview && ' · 지난 기간 = 이번 달 1일 앞 같은 일수'}
             </p>

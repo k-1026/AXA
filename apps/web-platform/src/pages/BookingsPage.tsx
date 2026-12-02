@@ -11,7 +11,6 @@ import { useConsultThreads } from '../features/consult/useConsultThreads';
 import { useHospitals } from '../features/hospital/useHospitals';
 import { bookingErrorKey } from '../features/consult/bookingErrors';
 import { displayStatus, isVisitDone, type BookingRequest, type DisplayStatus } from '../features/consult/types';
-import { LegalLinks } from '../features/legal/LegalLinks';
 import { useMarkSeenOn } from '../features/notifications/NotificationsProvider';
 
 type Filter = 'all' | 'pending' | 'confirmed' | 'visited' | 'cancelled';
@@ -249,8 +248,6 @@ export function BookingsPage() {
         {t('bookings.footnote')}
         {consult.mode === 'demo' && ` · ${t('bookings.sampleNote')}`}
       </p>
-
-      <LegalLinks />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { ApiError } from '../../components/api';
 import { useAuth } from '../../components/auth';
 import { readSessionSetting, writeSessionSetting } from '../../components/storage';
 import { searchText, uid, useLocalized } from '../../lib/common';
-import { askChatbot, chatLang, deleteChatSession, getChatSession, listChatSessions } from './chatApi';
+import { askChatbotStream, chatLang, deleteChatSession, getChatSession, listChatSessions, noteBookingSentOnServer } from './chatApi';
 import { GREETING, SAMPLE_CONVERSATIONS } from './sampleConversations';
 import { replyToChip, replyToText, type BotReply } from './replies';
 import { dotDate } from './time';
@@ -71,6 +71,27 @@ function save(key: AccountKey, list: Conversation[]) {
 
 const now = () => new Date().toISOString();
 
+// 챗봇에서 넘어가 예약 화면에서 신청을 보냈을 때: 마지막으로 보던 대화에 완료 안내 한 줄 (12/2).
+// AI 답이 아니라 고정 문구 → 'AI 생성' 표시 없음. 서버 대화면 서버에 저장하고(POST …/booking-sent) 서버가 만든 글을 씀
+// → 새로고침해도 남음. 서버 대화가 아니거나 저장에 실패하면 화면에만 넣음(fallback). 보던 대화가 없으면 아무것도 하지 않음
+export async function noteBookingSent(account: AccountKey, token: string | null, language: string, fallback: string, linkLabel: string) {
+  if (account !== currentAccount()) return;
+  const last = readSessionSetting(`chat.last@${account}`);
+  const conv = memory.get(account)?.find((c) => c.id === last || c.serverId === last);
+  if (!last || !conv) return;
+  let text = fallback;
+  if (token && conv.serverId) {
+    try {
+      text = (await noteBookingSentOnServer(token, conv.serverId, chatLang(language))).content;
+    } catch {
+      /* 화면에만 */
+    }
+  }
+  if (account !== currentAccount()) return; // 기다리는 사이 계정이 바뀜
+  const msg: ChatMessage = { id: uid(), role: 'bot', text, at: now(), chips: [{ label: linkLabel, action: { kind: 'link', to: '/mypage/bookings' } }] };
+  save(account, (memory.get(account) ?? []).map((c) => (c.id === conv.id ? { ...c, messages: [...c.messages, msg] } : c)));
+}
+
 function newConversation(): Conversation {
   const at = now();
   return { id: uid(), createdAt: at, messages: [{ id: uid(), role: 'bot', text: GREETING, at }] };
@@ -82,8 +103,9 @@ export function lastActivity(c: Conversation): string {
   return c.messages[c.messages.length - 1]?.at ?? c.lastMessageAt ?? c.createdAt;
 }
 
-/** routeId = 주소의 대화 id (/chatbot/{id}), 없으면 새 채팅 */
-export function useConversations(routeId?: string) {
+/** routeId = 주소의 대화 id (/chatbot/{id}), 없으면 새 채팅.
+ *  dock = 옆 패널(ChatDock, 12/1): 주소 대신 패널이 가진 id로 대화를 고름 — 주소를 바꾸지 않음 (보던 화면 그대로) */
+export function useConversations(routeId?: string, dock?: { setId: (id: string | undefined) => void }) {
   const { t, i18n } = useTranslation();
   const { user, account, token } = useAuth();
   const mode: ChatMode = user?.demo ? 'demo' : 'member';
@@ -181,6 +203,7 @@ export function useConversations(routeId?: string) {
   // 뒤로 가기·새로고침(POP)으로 온 /chatbot은 그대로 새 채팅 — 돌려보내면 뒤로 가기가 한 번 먹힘 (11/30 검증)
   const pop = useNavigationType() === 'POP';
   useEffect(() => {
+    if (dock) return; // 패널은 자기가 기억함 (ChatDock)
     if (routeId) return void writeSessionSetting(lastKey, notFound ? null : routeId); // 없는 대화는 기억하지 않음
     const last = readSessionSetting(lastKey);
     if (last && !fresh && !pop) navigate(`/chatbot/${last}`, { replace: true });
@@ -190,6 +213,7 @@ export function useConversations(routeId?: string) {
   // 서버 id가 생기면(첫 답) 주소를 그 id로 바꿈 — 방문 기록은 늘리지 않음 (뒤로 가기에 빈 화면이 끼지 않게)
   // 떠 있는 화면에서만: 답을 기다리다 다른 메뉴로 갔으면 주소를 건드리지 않고, 돌아왔을 때 바꾼다 (11/30 검증)
   useEffect(() => {
+    if (dock) return;
     if (routeId && found?.id === routeId && found.serverId && found.serverId !== routeId) {
       navigate(`/chatbot/${found.serverId}`, { replace: true });
     }
@@ -221,6 +245,8 @@ export function useConversations(routeId?: string) {
                         at: m.created_at,
                         // 응급 안내·거절 문구(refused)는 고정 문구라 "AI 생성" 표시를 하지 않는다
                         ...(m.role === 'assistant' ? { ai: !m.refused } : {}),
+                        // 예약 신청 완료 안내: 다시 불러와도 [예약 관리로] 버튼이 남게 (12/2 — 전에는 새로고침하면 글만 남음)
+                        ...(m.kind === 'booking_sent' ? { chips: [{ label: t('reserve.toBookings'), action: { kind: 'link' as const, to: '/mypage/bookings' } }] } : {}),
                       })),
                     ],
                   },
@@ -242,12 +268,13 @@ export function useConversations(routeId?: string) {
   const retryLoad = (id: string) => update((prev) => prev.map((c) => (c.id === id ? { ...c, loadFailed: false } : c)));
 
   // 새 채팅 = /chatbot (빈 대화는 목록에 넣지 않음). fresh = 마지막 대화로 돌리지 않음
-  const startNew = () => navigate('/chatbot', { state: { fresh: true } satisfies ChatNav });
+  const startNew = () => (dock ? dock.setId(undefined) : navigate('/chatbot', { state: { fresh: true } satisfies ChatNav }));
 
   // 목록에서 고르면 그 대화 주소로 (서버 id가 있으면 서버 id — 새로고침해도 열림)
   const select = (id: string) => {
     const c = list.find((x) => x.id === id);
-    if (c) navigate(`/chatbot/${c.serverId ?? c.id}`);
+    if (c && dock) dock.setId(c.serverId ?? c.id);
+    else if (c) navigate(`/chatbot/${c.serverId ?? c.id}`);
   };
 
   // 새 채팅에서 첫 질문: 빈 대화를 목록 맨 위에 넣고 주소를 그 대화로 (서버 id는 답이 오면 바꿈)
@@ -255,7 +282,8 @@ export function useConversations(routeId?: string) {
     const c = draft;
     update((prev) => [c, ...prev]);
     setDraft(newConversation());
-    navigate(`/chatbot/${c.id}`, { replace: true });
+    if (dock) dock.setId(c.id);
+    else navigate(`/chatbot/${c.id}`, { replace: true });
     return c;
   };
 
@@ -273,7 +301,10 @@ export function useConversations(routeId?: string) {
       });
     }
     update((prev) => prev.filter((c) => c.id !== id));
-    if (id === active?.id) navigate('/chatbot', { replace: true, state: { fresh: true } satisfies ChatNav }); // 보던 대화를 지우면 새 채팅으로
+    if (id === active?.id) { // 보던 대화를 지우면 새 채팅으로
+      if (dock) dock.setId(undefined);
+      else navigate('/chatbot', { replace: true, state: { fresh: true } satisfies ChatNav });
+    }
   };
 
   const push = (id: string, userText: ChatText, reply: BotReply | null) => {
@@ -305,7 +336,24 @@ export function useConversations(routeId?: string) {
     let patch: Partial<ChatMessage>;
     const started = performance.now(); // 테스트용 응답 시간 (ChatMessages의 SHOW_TIMING)
     try {
-      const r = await askChatbot(token, conv.serverId, userText, chatLang(i18n.language));
+      // 도구 단계마다 "병원 찾는 중…"처럼 말풍선 글을 바꾼다 (12/1). 다른 계정으로 바뀐 뒤 늦게 온 단계는 owner로 막힘
+      const onStep = (step: string) =>
+        update(
+          (prev) => prev.map((c) => (c.id !== conv.id ? c : { ...c, messages: c.messages.map((m) => (m.id === waitId && m.pending ? { ...m, step } : m)) })),
+          owner,
+        );
+      // 답 글 조각: 받은 만큼 말풍선에 이어 붙임 (null이면 지움 — 도구를 부르거나 번역하기 전 글)
+      const onText = (piece: string | null) =>
+        update(
+          (prev) =>
+            prev.map((c) =>
+              c.id !== conv.id
+                ? c
+                : { ...c, messages: c.messages.map((m) => (m.id === waitId && m.pending ? { ...m, draft: piece === null ? undefined : (m.draft ?? '') + piece } : m)) },
+            ),
+          owner,
+        );
+      const r = await askChatbotStream(token, conv.serverId, userText, chatLang(i18n.language), onStep, onText);
       serverId = r.session_id;
       patch = { text: r.text, cards: r.cards, ai: r.ai_generated, medicalNotice: r.medical_notice, at: now(),
                 elapsedMs: performance.now() - started };
@@ -326,7 +374,7 @@ export function useConversations(routeId?: string) {
     update(
       (prev) =>
         prev.map((c) =>
-          c.id !== conv.id ? c : { ...c, serverId, messages: c.messages.map((m) => (m.id === waitId ? { ...m, ...patch, pending: false } : m)) },
+          c.id !== conv.id ? c : { ...c, serverId, messages: c.messages.map((m) => (m.id === waitId ? { ...m, ...patch, pending: false, step: undefined, draft: undefined } : m)) },
         ),
       owner,
     );

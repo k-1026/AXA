@@ -51,6 +51,7 @@ export const DAY_KO: Record<string, string> = { mon: '월', tue: '화', wed: '�
 export const REJECT: Record<string, string> = { fully_booked: '예약이 마감됐어요', not_offered: '하지 않는 진료예요', needs_consult: '대면 상담이 먼저 필요해요', other: '기타' };
 export const ERR: Record<string, string> = {
   'booking.invalid_transition': '이미 다른 상태로 바뀐 예약이에요. 목록을 새로 불러왔어요',
+  'booking.too_early': '예약한 날부터 방문 완료·미방문으로 바꿀 수 있어요', // 서버 invalid_transition + detail.reason too_early (12/2)
   validation: '입력값을 확인해 주세요', not_found: '예약을 찾을 수 없어요 (다른 곳에서 바뀌었을 수 있어요)',
   'auth.forbidden': '이 계정으로는 할 수 없어요',
   'consent.required': '번역(해외 AI) 동의가 없는 요청이라 AI를 쓸 수 없어요',
@@ -83,7 +84,7 @@ export const ACTIONS: Record<string, { mode: ActionMode; label: string }[]> = {
 export class Expired extends Error {}
 // GET은 여러 카드가 같이 쓰도록 묶어서 (staffGet), 처리(POST 등) 뒤에는 묶어 둔 값을 비움
 export async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  let status: number, ok: boolean, body: { code?: string };
+  let status: number, ok: boolean, body: { code?: string; detail?: { reason?: string } };
   if (!init?.method || init.method === 'GET') {
     ({ status, ok, body } = await staffGet(path));
   } else {
@@ -97,7 +98,7 @@ export async function call<T>(path: string, init?: RequestInit): Promise<T> {
     body = await res.json().catch(() => ({}));
   }
   if (status === 401) throw new Expired();
-  if (!ok) throw new Error(body.code || String(status));
+  if (!ok) throw new Error(body.detail?.reason === 'too_early' ? 'booking.too_early' : body.code || String(status));
   return body as T;
 }
 
@@ -119,8 +120,13 @@ function ActionForm({ req, mode, day, busy, onCancel, act }: {
   const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
 
+  // 방문 완료·미방문은 예약한 날(한국 날짜)부터 — 서버도 막음 (12/2)
+  const visitDay = req.confirmed_slot ? kday(req.confirmed_slot) : '';
+  const tooEarly = (mode === 'visited' || mode === 'no_show') && !!visitDay && visitDay > todayKst();
+
   const submit = () => {
     setErr('');
+    if (tooEarly) return setErr(`예약한 날(${md(visitDay)})부터 바꿀 수 있어요`);
     if (mode === 'confirm') {
       if (!slot) return setErr('확정할 시간을 골라 주세요');
       return act(req, 'confirm', { slot }, `예약을 확정했어요: ${slotLabel(slot)}`);
@@ -166,10 +172,11 @@ function ActionForm({ req, mode, day, busy, onCancel, act }: {
       {(mode === 'visited' || mode === 'no_show') && (
         <p className="note">확정 시간 {req.confirmed_slot ? slotLabel(req.confirmed_slot) : '—'} 예약을 {mode === 'visited' ? '방문 완료' : '미방문'}로 바꿀까요?{mode === 'no_show' && ' 되돌릴 수 없어요.'}</p>
       )}
+      {tooEarly && !err && <p className="dlg-err">아직 예약한 날({md(visitDay)}) 전이에요. 그날부터 바꿀 수 있어요</p>}
       {err && <p className="dlg-err">{err}</p>}
       <div className="day-acts">
         <button type="button" className="btn-ghost" onClick={onCancel} disabled={busy}>취소</button>
-        <button type="button" className={mode === 'reject' || mode === 'no_show' ? 'btn is-danger' : 'btn'} onClick={submit} disabled={busy}>
+        <button type="button" className={mode === 'reject' || mode === 'no_show' ? 'btn is-danger' : 'btn'} onClick={submit} disabled={busy || tooEarly}>
           {busy ? '처리 중…' : ({ confirm: '예약 확정', propose: '시간 제안 보내기', reject: '거절', visited: '방문 완료', no_show: '미방문', manual: '' } as const)[mode]}
         </button>
       </div>

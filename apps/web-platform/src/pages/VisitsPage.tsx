@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LegalLinks } from '../features/legal/LegalLinks';
 import { useHospitals } from '../features/hospital/useHospitals';
 import { HospitalThumb } from '../features/consult/HospitalThumb';
 import { bookingDateFull } from '../features/consult/format';
@@ -154,8 +153,6 @@ export function VisitsPage() {
         })}
         <p className="visit-device-note">{t('mypage.visits.deviceNote')}</p>
       </section>
-
-      <LegalLinks />
     </div>
   );
 }

@@ -128,7 +128,8 @@
   .hd .today-tiles.has-sep { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hd .today-sep { grid-column: 1 / -1; width: auto; height: 1px; margin: 2px 0; }
 }
-.hd .today-val .stars { font-size: .85rem; color: #e0a100; margin-left: 6px; letter-spacing: 1px; vertical-align: middle; }
+/* 별 5개는 한 덩어리로: 칸이 좁으면 마지막 ☆만 다음 줄로 넘어가던 것 → 통째로 숫자 아래로 (12/2 후기 흐름 점검) */
+.hd .today-val .stars { display: inline-block; white-space: nowrap; font-size: .85rem; color: #e0a100; margin-left: 6px; letter-spacing: 1px; vertical-align: middle; }
 /* 홈 한 줄 3칸 (운영 후: 요청·체결·방문 / 공공 카드 3개). 칸 윗선을 맞춤 */
 .hd .row3 { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
 @media (max-width: 900px) { .hd .row3 { grid-template-columns: 1fr; } }
@@ -239,6 +240,7 @@
 .hd .mh-wide { grid-column: 1 / -1; }
 .hd .mh-box input, .hd .mh-box select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: .85rem; color: var(--text); background: var(--surface); min-width: 0; }
 .hd .mh-langs { display: flex; flex-wrap: wrap; gap: 6px; }
+.hd .mh-lang-group { display: grid; gap: 6px; margin-bottom: 10px; }
 .hd .mh-chip { display: inline-flex; align-items: center; gap: 5px; font-size: .82rem; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
 .hd .mh-chip input { margin: 0; }
 .hd .mh-chip.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
@@ -477,3 +479,14 @@
 .hd .ac-prow:hover td { background: var(--surface-muted); }
 .hd .ac-plast { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .hd .ac-plast small { display: block; color: var(--bad); font-weight: 700; }
+
+/* 지난달 한마디 (12/1, InsightCard.tsx): 탭 질문 바로 아래 카드 1장 */
+.hd .insight { margin: 4px 0 12px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); display: flex; flex-direction: column; gap: 8px; }
+.hd .insight-head { display: flex; align-items: center; gap: 8px; }
+.hd .insight-head h2 { margin: 0; font-size: .95rem; }
+.hd .tab-head .insight-text { margin: 0; color: var(--text); font-size: 1rem; line-height: 1.55; }
+.hd .insight-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.hd .insight-foot .btn { padding: 7px 12px; font-size: .85rem; }
+.hd .insight-evidence { font-size: .78rem; color: var(--text-muted); }
+/* 바로가기로 연 마이 병원 칸 잠깐 강조 */
+.hd .mh-box.is-target { outline: 3px solid var(--accent); outline-offset: 2px; transition: outline-color 1.2s; }

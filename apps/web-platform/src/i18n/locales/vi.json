@@ -64,7 +64,8 @@
     "searchLabel": "Tìm theo tên bệnh viện",
     "searchClear": "Xóa tìm kiếm",
     "searchEmpty": "Không có bệnh viện phù hợp",
-    "searchMore": "Hiển thị 8 trên {{count}}. Nhấn Enter để hiện tất cả trên bản đồ"
+    "searchMore": "Hiển thị 8 trên {{count}}. Nhấn Enter để hiện tất cả trên bản đồ",
+    "recenter": "Về trung tâm Daegu"
   },
   "dept": {
     "label": "Lọc theo chuyên khoa",
@@ -214,6 +215,17 @@
       "edit": "Sửa lịch",
       "add": "Thêm lịch",
       "directions": "Chỉ đường",
+      "toBookings": "Lịch hẹn",
+      "filter": {
+        "label": "Hiển thị",
+        "upcoming": "Sắp tới",
+        "past": "Đã qua",
+        "all": "Tất cả"
+      },
+      "empty": {
+        "upcoming": "Không có lịch sắp tới.",
+        "past": "Không có lịch đã qua."
+      },
       "tag": {
         "userAdded": "Bạn tự thêm",
         "experience": "Trải nghiệm",
@@ -350,7 +362,8 @@
       "validation": "Vui lòng kiểm tra lại thông tin đã nhập.",
       "network": "Không thể kết nối máy chủ. Vui lòng thử lại sau.",
       "unknown": "Đã có lỗi xảy ra. Vui lòng thử lại sau."
-    }
+    },
+    "checking": "Đang kiểm tra thông tin đăng nhập…"
   },
   "chat": {
     "title": "Medi Chatbot",
@@ -442,6 +455,7 @@
       "submitLater": "Giai đoạn demo: có thể gửi khi API yêu cầu đặt lịch được kết nối.",
       "registered": "Cơ sở tiếp nhận bệnh nhân nước ngoài",
       "staffLangs": "Nhân viên nói: {{langs}}",
+      "interpLangs": "Thông dịch: {{langs}}",
       "aiTranslation": "Chat dịch bằng AI",
       "listNote": "Sắp xếp theo tên. Đây không phải là gợi ý hay xếp hạng.",
       "suggestBasis": "Chỉ được gợi ý dựa trên mức độ phù hợp với điều kiện bạn đưa ra (ngôn ngữ hỗ trợ, ngày khám, giờ trống). Đây không phải là đánh giá về chất lượng y tế, tay nghề hay kết quả. Tất cả đều là cơ sở y tế đã đăng ký thu hút bệnh nhân nước ngoài. MediDaegu là đơn vị thu hút bệnh nhân đã đăng ký và có thể nhận phí môi giới từ bệnh viện; phí này không ảnh hưởng đến thứ tự.",
@@ -475,7 +489,22 @@
     "loadFailed": "Không tải được cuộc trò chuyện này.",
     "retry": "Thử lại",
     "deleteFailed": "Không xóa được cuộc trò chuyện. Vui lòng thử lại sau.",
-    "dismiss": "Đóng"
+    "dismiss": "Đóng",
+    "progress": {
+      "suggest_department": "Đang tìm chuyên khoa phù hợp…",
+      "search_hospitals": "Đang tìm bệnh viện…",
+      "recommend_hospitals": "Đang chọn bệnh viện phù hợp…",
+      "get_hospital": "Đang kiểm tra thông tin bệnh viện…",
+      "get_prices": "Đang kiểm tra giá…",
+      "retrieve_docs": "Đang tra cứu tài liệu hướng dẫn…",
+      "check_availability": "Đang kiểm tra giờ còn trống…",
+      "prepare_booking_request": "Đang chuẩn bị yêu cầu tư vấn…",
+      "record_residency": "Đang ghi nhận thông tin lưu trú…",
+      "get_my_bookings": "Đang kiểm tra lịch hẹn của bạn…",
+      "open_aftercare_thread": "Đang mở cuộc trò chuyện chăm sóc sau điều trị…",
+      "draft_hospital_question": "Đang soạn câu hỏi gửi bệnh viện…",
+      "translate": "Đang dịch câu trả lời…"
+    }
   },
   "consult": {
     "threads": "Tư vấn theo bệnh viện",
@@ -645,7 +674,10 @@
     "toConsult": "Tư vấn với bệnh viện này",
     "dept": "Chuyên khoa",
     "language": "Ngôn ngữ tư vấn",
-    "needAll": "Hãy chọn chuyên khoa, ngôn ngữ tư vấn và quốc tịch, rồi đánh dấu cả hai ô ở trên để gửi yêu cầu."
+    "needAll": "Hãy chọn chuyên khoa, ngôn ngữ tư vấn và quốc tịch, rồi đánh dấu cả hai ô ở trên để gửi yêu cầu.",
+    "visa": "Hỗ trợ giấy tờ visa",
+    "visaNo": "Không cần",
+    "visaYes": "Cần"
   },
   "booking": {
     "nationality": "Quốc tịch",
@@ -906,5 +938,57 @@
     "price": "Thông tin chi phí",
     "facility": "Cơ sở vật chất",
     "aftercare": "Chăm sóc sau điều trị"
+  },
+  "home": {
+    "intro": "Tìm bệnh viện ở Daegu bằng 6 ngôn ngữ — từ tư vấn AI đến đặt lịch và chăm sóc sau điều trị, tất cả ở một nơi."
+  },
+  "dock": {
+    "open": "Tư vấn AI",
+    "title": "Tư vấn AI",
+    "close": "Đóng",
+    "expand": "Phóng to",
+    "login": "Đăng nhập để hỏi chatbot AI về bệnh viện và đặt lịch.",
+    "shrink": "Thu nhỏ"
+  },
+  "replay": {
+    "watch": "Xem trên màn hình",
+    "playing": "Đang điền màn hình…",
+    "agent": "Trợ lý AI",
+    "playingNow": "Đang điền màn hình đặt lịch theo nội dung trò chuyện",
+    "waiting": "Đã điền xong. Vui lòng kiểm tra màn hình đặt lịch, đánh dấu đồng ý rồi gửi",
+    "stop": "Dừng",
+    "manual": "Tự chọn",
+    "moreSlots": "Các thời gian mong muốn khác ({{slots}}) cũng được đưa vào yêu cầu",
+    "reservePlaying": "AI đang điền yêu cầu này theo cuộc trò chuyện. Giá trị giống bản nháp đã lưu",
+    "reserveWaiting": "AI đã điền theo cuộc trò chuyện. Vui lòng kiểm tra, sửa nếu cần, đánh dấu đồng ý rồi gửi",
+    "step": {
+      "hospital": "Bệnh viện",
+      "date": "Ngày",
+      "time": "Giờ",
+      "dept": "Khoa",
+      "language": "Ngôn ngữ",
+      "nationality": "Quốc tịch",
+      "visa": "Hỗ trợ visa",
+      "note": "Nội dung",
+      "you": "Còn lại: bạn"
+    },
+    "openForm": "Điền trên màn hình đặt lịch",
+    "sendOnPage": "Vui lòng kiểm tra trên màn hình đặt lịch, đánh dấu đồng ý rồi gửi (AI không tự gửi)",
+    "formTitle": "Mẫu đặt lịch",
+    "formMissing": "Bạn tự điền:",
+    "formNoPage": "Bệnh viện này không nhận đặt lịch trên màn hình. Vui lòng liên hệ trực tiếp",
+    "waitingMissing": "Những gì bạn nói đã được điền. Vui lòng tự chọn các ô trống màu tím trên màn hình đặt lịch",
+    "reserveMissing": "AI chỉ điền những gì bạn nói. Vui lòng tự chọn các ô màu tím:",
+    "clearAi": "Xóa dấu AI",
+    "consentHere": "Khi điền xong, đánh dấu đồng ý ở đây và tự gửi (AI không tự gửi)",
+    "pick": {
+      "title": "Hãy chọn các mục còn lại",
+      "go": "Xem lại và gửi ở trang đặt lịch",
+      "need": "Chọn đủ các mục để tiếp tục",
+      "note": "Nội dung tư vấn (không bắt buộc)",
+      "noTimes": "Ngày này không còn giờ trống. Vui lòng chọn ngày khác"
+    },
+    "reservePicked": "Đã điền theo lựa chọn của bạn. Hãy kiểm tra, sửa nếu cần, rồi đồng ý và gửi",
+    "sentNote": "Đã gửi yêu cầu đặt lịch: {{hospital}} · {{when}}\nKhi bệnh viện xác nhận hoặc đề xuất giờ khác, chúng tôi sẽ thông báo cho bạn. Bạn có thể theo dõi trong Quản lý đặt lịch."
   }
 }

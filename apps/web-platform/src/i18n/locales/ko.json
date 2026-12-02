@@ -64,7 +64,8 @@
     "searchLabel": "병원 이름으로 검색",
     "searchClear": "검색어 지우기",
     "searchEmpty": "일치하는 병원이 없어요",
-    "searchMore": "{{count}}곳 중 8곳만 보여요. Enter를 누르면 전부 지도에 표시돼요"
+    "searchMore": "{{count}}곳 중 8곳만 보여요. Enter를 누르면 전부 지도에 표시돼요",
+    "recenter": "대구 중심으로"
   },
   "dept": {
     "label": "진료과 필터",
@@ -214,6 +215,17 @@
       "edit": "일정 수정",
       "add": "일정 추가",
       "directions": "길찾기",
+      "toBookings": "예약 관리",
+      "filter": {
+        "label": "일정 보기",
+        "upcoming": "예정",
+        "past": "지난 일정",
+        "all": "전체"
+      },
+      "empty": {
+        "upcoming": "예정된 일정이 없어요.",
+        "past": "지난 일정이 없어요."
+      },
       "tag": {
         "userAdded": "직접 등록",
         "experience": "체험",
@@ -350,7 +362,8 @@
       "validation": "입력한 내용을 다시 확인해 주세요.",
       "network": "서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.",
       "unknown": "문제가 생겼어요. 잠시 후 다시 시도해 주세요."
-    }
+    },
+    "checking": "로그인 정보를 확인하고 있어요…"
   },
   "chat": {
     "title": "메디 챗봇",
@@ -442,6 +455,7 @@
       "submitLater": "시연 단계: 제출은 예약 요청 API가 연결되면 열려요.",
       "registered": "외국인환자 유치기관",
       "staffLangs": "직원 응대: {{langs}}",
+      "interpLangs": "통역 지원: {{langs}}",
       "aiTranslation": "AI 번역 채팅",
       "listNote": "이름순으로 보여 줘요. 추천이나 순위가 아니에요.",
       "suggestBasis": "말씀하신 조건(응대 언어, 진료 요일, 가능한 시간)에 얼마나 맞는지로만 골랐어요. 의료 수준·실력·결과를 평가한 것이 아니에요. 모두 외국인환자 유치 등록 의료기관이에요. 메디대구는 등록 유치업자로서 병원으로부터 중개수수료를 받을 수 있지만, 수수료는 순서에 영향을 주지 않아요.",
@@ -475,7 +489,22 @@
     "loadFailed": "지난 대화를 불러오지 못했어요.",
     "retry": "다시 시도",
     "deleteFailed": "대화를 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
-    "dismiss": "닫기"
+    "dismiss": "닫기",
+    "progress": {
+      "suggest_department": "맞는 진료과를 찾고 있어요…",
+      "search_hospitals": "병원을 찾고 있어요…",
+      "recommend_hospitals": "조건에 맞는 병원을 고르고 있어요…",
+      "get_hospital": "병원 정보를 확인하고 있어요…",
+      "get_prices": "가격 정보를 확인하고 있어요…",
+      "retrieve_docs": "안내 자료를 찾아보고 있어요…",
+      "check_availability": "예약 가능한 시간을 확인하고 있어요…",
+      "prepare_booking_request": "상담 요청서를 정리하고 있어요…",
+      "record_residency": "체류 정보를 기록하고 있어요…",
+      "get_my_bookings": "내 예약을 확인하고 있어요…",
+      "open_aftercare_thread": "사후관리 대화를 준비하고 있어요…",
+      "draft_hospital_question": "병원에 보낼 질문을 정리하고 있어요…",
+      "translate": "답을 번역하고 있어요…"
+    }
   },
   "consult": {
     "threads": "병원별 상담",
@@ -645,7 +674,10 @@
     "toConsult": "이 병원과 상담하기",
     "dept": "진료과",
     "language": "상담 언어",
-    "needAll": "진료과·상담 언어·국적을 고르고 위 두 항목에 체크하면 신청할 수 있어요."
+    "needAll": "진료과·상담 언어·국적을 고르고 위 두 항목에 체크하면 신청할 수 있어요.",
+    "visa": "비자 서류 도움",
+    "visaNo": "필요 없어요",
+    "visaYes": "필요해요"
   },
   "booking": {
     "nationality": "국적",
@@ -906,5 +938,57 @@
     "price": "비용 안내",
     "facility": "시설·청결",
     "aftercare": "사후관리"
+  },
+  "home": {
+    "intro": "대구 병원 정보를 6개 언어로 보고, AI 챗봇 상담부터 예약·사후관리까지 한곳에서 해요."
+  },
+  "dock": {
+    "open": "AI 상담",
+    "title": "AI 상담",
+    "close": "닫기",
+    "expand": "크게 보기",
+    "login": "로그인하면 AI 챗봇에게 병원·예약을 물어볼 수 있어요.",
+    "shrink": "작게 보기"
+  },
+  "replay": {
+    "watch": "화면에서 같이 보기",
+    "playing": "화면을 채우는 중…",
+    "agent": "AI 에이전트",
+    "playingNow": "대화 내용으로 예약 화면을 채우는 중이에요",
+    "waiting": "다 채웠어요. 예약 화면에서 확인하고 동의한 뒤 보내 주세요",
+    "stop": "멈추기",
+    "manual": "직접 고르기",
+    "moreSlots": "다른 희망 시간({{slots}})은 요청서에 같이 들어가요",
+    "reservePlaying": "AI가 대화 내용으로 이 요청서를 채우고 있어요. 값은 저장된 초안 그대로예요",
+    "reserveWaiting": "AI가 대화 내용으로 채웠어요. 확인하고 고칠 곳은 고친 뒤, 동의하고 보내 주세요",
+    "step": {
+      "hospital": "병원",
+      "date": "날짜",
+      "time": "시간",
+      "dept": "진료과",
+      "language": "상담 언어",
+      "nationality": "국적",
+      "visa": "비자 도움",
+      "note": "상담 내용",
+      "you": "나머지는 직접"
+    },
+    "openForm": "예약 화면에서 채우기",
+    "sendOnPage": "예약 화면에서 내용을 확인하고 동의한 뒤 보내 주세요 (AI는 보내지 않아요)",
+    "formTitle": "예약 폼",
+    "formMissing": "직접 채울 칸:",
+    "formNoPage": "이 병원은 화면 예약을 받지 않아요. 병원에 직접 연락해 주세요",
+    "waitingMissing": "말씀하신 값은 채웠어요. 보라색 빈칸은 예약 화면에서 직접 골라 주세요",
+    "reserveMissing": "AI가 말씀하신 값만 채웠어요. 보라색 칸은 직접 골라 주세요:",
+    "clearAi": "AI 표시 지우기",
+    "consentHere": "다 채우면 여기서 동의를 체크하고 직접 보내요 (AI는 보내지 않아요)",
+    "pick": {
+      "title": "남은 항목을 골라 주세요",
+      "go": "예약 화면에서 확인하고 보내기",
+      "need": "모두 고르면 다음으로 넘어갈 수 있어요",
+      "note": "상담 내용 (선택)",
+      "noTimes": "이 날은 남은 시간이 없어요. 다른 날을 골라 주세요"
+    },
+    "reservePicked": "고르신 내용으로 채웠어요. 확인하고 고칠 곳은 고친 뒤, 동의하고 보내 주세요",
+    "sentNote": "예약 신청을 보냈어요: {{hospital}} · {{when}}\n병원이 확정하거나 다른 시간을 제안하면 알림으로 알려 드려요. 진행 상황은 예약 관리에서 볼 수 있어요."
   }
 }

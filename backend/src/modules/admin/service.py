@@ -6,6 +6,8 @@
 - 수수료: 병원이 '결제 확인'(booking paid, 결정 38)한 진료비 × 등급 요율. **계산·표시만** — 결제·청구 기능 X (AGENTS.md 6절)
 - 상한: (수수료 + 그 달 회원비) ÷ 결제 확인 진료비 ≤ 종별 상한 (의원 30% · 병원 20% · 상급종합 15%, 통합 고시)
 - 바꾼 것은 admin_logs에 한 줄씩
+- 등급 변경 요청 (12/2): 병원이 대시보드에서 요청(`requested_plan`) → 관리자가 수락하면 등급이 바뀌고, 거절하면 그대로.
+  새 칸 없이 `requested_plan`을 씀 — 입점한 병원의 `requested_plan`이 지금 등급과 다르면 '요청 대기'
 """
 
 import uuid
@@ -151,6 +153,8 @@ def _flags(t: Tenant, s: dict | None, today: date) -> list[str]:
         out.append("expired")
     if t.plan == "premium" and not t.premium_paid:
         out.append("unpaid")
+    if pending_plan(t):
+        out.append("plan_request")
     return out
 
 
@@ -176,7 +180,7 @@ def list_tenants(db: Session, status: str | None = None, month: str | None = Non
             id=t.id, hospital_id=t.hospital_id, name=t.display_name, district=h.sggu if h else None, type_name=htype,
             registration_no=t.registration_no, in_registry=bool(h and h.is_registered_facility), is_demo=bool(h and h.is_demo),
             owner_email=_mask(owners.get(t.id)), status=t.status, reject_reason=t.reject_reason,
-            requests_enabled=t.requests_enabled, plan=t.plan, requested_plan=t.requested_plan,
+            requests_enabled=t.requests_enabled, plan=t.plan, requested_plan=t.requested_plan, plan_request=pending_plan(t),
             premium_start=t.premium_start, premium_end=t.premium_end, premium_paid=t.premium_paid,
             created_at=t.created_at, reviewed_at=t.reviewed_at, settlement=s, flags=_flags(t, s, today),
         ))
@@ -233,6 +237,7 @@ def approve(db: Session, tenant_id: uuid.UUID, plan: str | None = None) -> Tenan
     t.status, t.reviewed_at, t.reject_reason = "approved", utcnow(), None
     t.requests_enabled = bool(h and h.is_registered_facility)  # 등록 유치의료기관만 상담 요청
     t.plan = plan or t.requested_plan or "basic"
+    t.requested_plan = None  # 희망 등급은 여기서 끝 — 그 뒤 값은 '등급 변경 요청'으로 씀 (12/2)
     if t.plan == "premium":
         t.premium_start = today_kst()
         t.premium_end = _premium_year(t.premium_start)
@@ -260,6 +265,7 @@ def update(db: Session, tenant_id: uuid.UUID, changes: dict) -> Tenant:
     done = []
     if changes.get("plan") and changes["plan"] != t.plan:
         t.plan = changes["plan"]
+        t.requested_plan = None  # 관리자가 직접 바꾸면 대기 중인 변경 요청은 끝난 것으로
         done.append(f"등급 {PLAN_KO[t.plan]}")
         if t.plan == "premium" and "premium_start" not in changes:
             t.premium_start = today_kst()
@@ -284,6 +290,69 @@ def update(db: Session, tenant_id: uuid.UUID, changes: dict) -> Tenant:
         _log(db, t.id, "update", " · ".join(done))
     db.commit()
     return t
+
+
+# ── 등급 변경 요청 (12/2): 병원이 요청 → 관리자가 수락·거절 ──
+PLAN_REQ = "등급 변경 요청"  # admin_logs detail 머리말 (기록 종류 칸은 update 그대로 — 새 칸·새 종류 없이)
+
+
+def pending_plan(t: Tenant) -> str | None:
+    """대기 중인 변경 요청의 희망 등급. 입점(또는 정지)한 병원이고 지금 등급과 다를 때만."""
+    if t.status in ("approved", "suspended") and t.requested_plan and t.requested_plan != t.plan:
+        return t.requested_plan
+    return None
+
+
+def request_plan(db: Session, t: Tenant, plan: str) -> Tenant:
+    """병원이 등급 변경을 요청. 등급은 바뀌지 않음 — 관리자가 수락해야 바뀜. 다시 요청하면 희망 등급만 바뀜."""
+    if t.status != "approved":
+        raise _bad("입점 승인된 병원만 등급 변경을 요청할 수 있습니다", status=t.status)
+    if plan == t.plan:
+        raise _bad("지금 등급과 같습니다", plan=plan)
+    if t.requested_plan != plan:
+        t.requested_plan = plan
+        _log(db, t.id, "update", f"{PLAN_REQ}: {PLAN_KO[t.plan]} → {PLAN_KO[plan]} (병원)")
+    db.commit()
+    return t
+
+
+def cancel_plan_request(db: Session, t: Tenant) -> Tenant:
+    if pending_plan(t):
+        t.requested_plan = None
+        _log(db, t.id, "update", f"{PLAN_REQ} 취소 (병원)")
+    db.commit()
+    return t
+
+
+def decide_plan_request(db: Session, tenant_id: uuid.UUID, accept: bool) -> Tenant:
+    """관리자가 수락하면 등급 변경(프리미엄이면 오늘부터 1년·연회비 미확인), 거절하면 요청만 지움."""
+    t = _get(db, tenant_id)
+    want = pending_plan(t)
+    if want is None:
+        raise _bad("대기 중인 등급 변경 요청이 없습니다", plan=t.plan)
+    before = t.plan
+    t.requested_plan = None
+    if accept:
+        t.plan = want
+        if want == "premium":
+            t.premium_start = today_kst()
+            t.premium_end = _premium_year(t.premium_start)
+            t.premium_paid = False
+    _log(db, t.id, "update", f"{PLAN_REQ} {'수락' if accept else '거절'}: {PLAN_KO[before]} → {PLAN_KO[want]}")
+    db.commit()
+    return t
+
+
+def last_plan_decision(db: Session, tenant_id: uuid.UUID) -> str | None:
+    """병원 화면용: 가장 최근 변경 요청이 어떻게 끝났는지 — approved · rejected. 대기 중·취소·요청한 적 없으면 None."""
+    detail = db.scalar(
+        select(AdminLog.detail).where(AdminLog.tenant_id == tenant_id, AdminLog.action == "update",
+                                      AdminLog.detail.like(f"{PLAN_REQ}%"))
+        .order_by(AdminLog.created_at.desc(), AdminLog.id.desc()).limit(1)
+    )
+    if not detail:
+        return None
+    return "approved" if detail.startswith(f"{PLAN_REQ} 수락") else "rejected" if detail.startswith(f"{PLAN_REQ} 거절") else None
 
 
 def add_memo(db: Session, tenant_id: uuid.UUID, text: str) -> None:

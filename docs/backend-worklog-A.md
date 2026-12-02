@@ -6,6 +6,13 @@
 ## 형식 (복사해서 아래에 추가)
 
 ```
+### 2026-12-01 · backend-A-chat-stream · Claude (챗봇 진행 상태 스트리밍)
+- 한 일: 새 `POST /chatbot/ask/stream` — `/ask`와 같은 처리 + 도구를 부를 때마다 진행 상태 한 줄(NDJSON). 오케스트레이터 `handle(on_progress=)` · `ChatService.ask(on_progress=)` 추가(넘기지 않으면 예전과 같음). 처리는 작업 스레드 1개가 하고 응답은 큐를 읽어 흘려 보냄. **답 글 조각**: `LLMClient.chat(on_text=)`이면 제공자에 `stream: true`(SSE 조각 → 같은 LLMResponse, 도구 호출은 index로 합침, 재시도·전환 전 None=지우기) → `delta`·`reset` 줄. 도구 호출 전·번역 전 글은 reset. 끄기: `LLM_STREAM_TEXT=false`. 2026-12-01 실제 Nemotron 스트림 형식 확인(reasoning_content 먼저, content 조각, 도구 호출 한 조각, 끝에 usage). Gemini는 이 시각 응답 없음(무료 한도로 추정, 미확인) 배경: 배포본 챗봇 한 턴 8~23초 동안 화면이 "답을 준비하고 있어요"만 보임 (`docs/로딩-속도-측정-2026-12-01.md`)
+- 바뀐 계약: contracts 7절 (엔드포인트 추가만)
+- 테스트: backend+ai 793 passed (LLM 클라이언트 스트림 5개 · `test_chatbot_stream.py` 10개: 도구별 상태 → done·저장, 이어 묻기, error 줄 404·503, 예상 못 한 오류는 `internal`만, 알림 실패해도 답)
+- 다음 할 일: 화면 `ChatDock`이 stream 사용(`frontend-chat-progress`) · 배포 뒤 Vercel에서 줄이 하나씩 오는지 `curl -N`으로 확인 (문서상 Python 스트리밍 지원)
+- B에게 요청: 없음
+
 ### YYYY-MM-DD · 브랜치 · 도구(Claude/Codex/직접)
 - 한 일:
 - 바뀐 계약: 없음 / contracts n절
@@ -17,6 +24,56 @@
 
 ## 기록
 
+### 2026-12-02 · integration-1201 · Claude (병원 응대·통역 언어 서버 저장 · 마이페이지 일정에 예약 자동 표시)
+- 한 일: ① 서버 — `tenants`에 `direct_languages`·`interpret_languages` (리비전 `0022`), `PATCH /tenant/me`로 저장, 로그인 없는 `GET /tenant/language-support` ② 대시보드 마이 병원 — '직접 응대'·'통역 지원' 두 줄로 고르고 저장하면 서버로 (전에는 그 브라우저 localStorage에만) ③ 환자 화면 — 병원 상세 '진료·상담 언어' 카드와 언어 필터가 서버 값을 씀(입력 전 가상 병원은 예시값 그대로) ④ 챗봇 — 병원 입력값이 있으면 `staff_languages`가 그 값, 카드에 '통역 지원' 표시 ⑤ 마이페이지 '나의 대구 일정' — 살아 있는 내 예약(확인 대기·시간 제안·확정, 오늘 이후)이 자동으로 뜸. 상태 표시 + [예약 관리] 링크, 취소·거절·방문 완료되면 빠짐 (화면만, 서버 변경 없음)
+- 바뀐 계약: contracts 8절 변경 이력 (칸 2개 + 엔드포인트 1개 추가, 기존 응답에 칸 추가만)
+- 테스트: backend+ai 806 passed (`test_admin.py` 1개 추가: 저장·정렬·중복 제거·승인 전 비공개·챗봇 값·422·401)
+- **배포 전에 할 일: 공용 DB에 `alembic upgrade head` (0022)**. 안 하면 `/tenant/me`·병원 로그인 관련 조회가 없는 칸 때문에 실패함
+- 남은 것: 마이 병원의 그 밖의 칸(주소·진료시간·주차 등)은 여전히 브라우저에만 저장 · 환자 화면은 언어 값을 페이지를 열 때 한 번 받음(병원이 바꾼 뒤엔 새로고침해야 보임)
+- B에게 요청: `tenant` 모듈(B 담당)에 칸·엔드포인트를 더했으니 확인 부탁
+
+### 2026-12-02 · integration-1201 · Claude (챗봇 예약: 채팅 안 선택지 · 신청 완료 안내 저장)
+- 한 일: ① 화면 — 예약 폼 카드에 빈칸 선택지(날짜·시간·진료과·상담 언어·국적·비자, 상담 내용은 글). 다 고르면 예약 화면에 채움(AI 다시 안 부름), 동의·보내기는 그대로 환자가. 환자가 고른 칸은 예약 화면에서 'AI' 표시 없음. 빈칸 있는 폼은 자동으로 예약 화면에 넘기지 않음 ② 프롬프트 — "아래 카드에서 고르세요"로 안내 ③ 서버 — 새 `POST /chatbot/sessions/{id}/booking-sent`: 신청을 보낸 뒤 그 대화에 완료 안내 고정 문구를 저장(6개 언어, `chatbot/service.py` `SENT_NOTE`). 환자가 보낸 글을 assistant 글로 저장하지 않으려고 글은 서버가 만듦. `refused=True`로 저장해 'AI 생성' 표시가 안 붙음 → 다음 턴 LLM 기록에도 들어가 "신청이 보내졌다"를 앎
+- 바뀐 계약: contracts 8절 변경 이력 (엔드포인트 추가만)
+- 테스트: backend+ai 805 passed (`test_chatbot_bookings.py` 2개 추가: 한 번만 저장·다시 불러와도 보임·언어, 남의 대화·남의 요청·비로그인 404/401)
+- 다음 할 일: 새로고침 뒤에는 [예약 관리로] 버튼 없이 글만 보임(서버는 글만 저장) · 6개 언어 화면 확인은 한국어만 함
+- B에게 요청: 없음 (`booking.service.list_for_patient`만 호출)
+
+### 2026-12-02 · integration-1201 · Claude (회원 등급 변경 요청 → 관리자 수락)
+- 한 일: 병원이 대시보드에서 등급 변경을 **요청**하고 관리자가 **수락해야 바뀌게**. `admin/service.py`에 `pending_plan`·`request_plan`·`cancel_plan_request`·`decide_plan_request`·`last_plan_decision`, `admin/router.py`에 `POST /admin/tenants/{id}/plan-request/{approve|reject}`, `tenant/router.py`에 `POST`·`DELETE /tenant/me/plan-request` + `/tenant/me` 응답 2칸. 새 칸 없이 `tenants.requested_plan`을 씀: 입점한 병원의 값이 지금 등급과 다르면 '요청 대기'. 그래서 **입점 승인 때·관리자가 직접 등급을 바꿀 때 `requested_plan`을 비움**. 기록은 admin_logs `update`에 "등급 변경 요청…" 한 줄씩(새 종류 없음). 화면: 대시보드 회원제 카드(요청·취소·결과), 관리자 표 등급 칸(수락·거절), 대시보드 수수료는 서버 등급으로 계산. 배경: 대시보드가 브라우저 저장값(없으면 프리미엄)으로 8%를 보여 주고 관리자·정산은 13% (`docs/전체-점검-2026-12-02.md` 5번)
+- 바뀐 계약: contracts 8절 변경 이력 (엔드포인트 추가 · `/tenant/me` 응답 칸 추가만)
+- 테스트: backend+ai 803 passed (`test_admin.py` 3개 추가: 요청→수락, 거절·취소·관리자 직접 변경, 권한)
+- 다음 할 일: 운영 DB에 이미 입점한 병원 중 `requested_plan`이 지금 등급과 다른 행이 있으면 '요청 대기'로 보임 → 배포 전에 한 번 확인(있으면 관리자 화면에서 거절하거나 값 비우기)
+- B에게 요청: `modules/tenant/router.py`(B 파일)에 등급 변경 요청 API 2개와 `/tenant/me` 응답 2칸을 넣었음 — 확인 부탁
+
+### 2026-12-02 · backend-A-visited-after-slot · Claude (방문 완료는 예약한 날부터)
+- 한 일: 병원 `visited`·`no_show`를 확정 시간의 **한국 날짜부터**만 허용 (`booking/service.py` `staff_act`, 오늘 날짜는 `_today_kst()`). 그 전이면 409 `booking.invalid_transition` + `detail.reason "too_early"`·`date` — 상태·이벤트 그대로. 같은 날은 예약 시각 전이어도 됨(일찍 온 환자). `paid`는 `visited` 뒤라 따로 안 봄. 대시보드 처리 창(`bookingShared.tsx`): 예약한 날 전이면 [방문 완료]·[미방문] 비활성 + 안내, 서버 too_early는 "예약한 날부터…" 문구(전에는 "이미 다른 상태로 바뀐 예약"으로 잘못 보임). 배경: 12/2 후기 흐름 점검에서 12/9 예약을 12/2에 방문 완료 → 결제 확인 → 별점까지 됨 (`docs/후기-흐름-점검-2026-12-02.md`)
+- 바뀐 계약: contracts 8절 변경 이력 1줄 (새 코드 없음, detail.reason만)
+- 테스트: backend+ai 798 passed (새 `test_booking_visit_date.py` 5개). `conftest.py`는 기본으로 `_today_kst`를 2099-01-01로 — 미래 예약을 바로 방문 완료하는 기존 테스트 23개용
+- 다음 할 일: **시연 확인** — `seed_demo_shared.py`의 시연 확정 예약은 오늘+4일이라 발표 중 [방문 완료]를 누를 수 없음 (방문 완료 장면이 있으면 시드 조정 필요)
+- B에게 요청: **B 파일(`booking/service.py`) 수정 — 사용자 지시, 확인 부탁**
+
+### 2026-12-01 · backend-A-ai-booking-form · Claude (챗봇 예약 폼 — human in the loop)
+- 한 일: 요청서에 빈칸이 있으면 AI가 글로 하나씩 묻지 않고 **예약 폼 카드(booking_form)**를 보냄 → 프론트(`frontend-chat-dock`)가 예약 화면에 아는 값만 채우고 빈칸은 환자가 직접
+  - `ai/agent/tools/chat_tools.py`: `prepare_booking_request`의 needs_info에 `hospital_id`·`hospital_name_en`·`known`(사용자가 말한 값 중 형식이 맞는 것만: 진료과 코드·희망 일시·상담 언어·국적·문의. **비자는 넣지 않음** — 폼에서 환자가 고름)
+  - `ai/agent/core/orchestrator.py`: 병원이 정해진 needs_info → `booking_form` 카드. `ai/agent/schemas.py`: `BookingFormCard`
+  - `ai/agent/prompts/orchestrator.py`: 빈칸을 글로 나열하지 말고 "폼이 열렸고 표시된 칸을 채워 보내 달라"고 짧게. 보내기는 폼(예약 화면)에서
+  - 이유: 비자 답을 이미 말해도 다시 묻던 문제(visa_statement 확인), AI가 알아들은 값을 환자가 확인할 곳이 없던 문제
+- 바뀐 계약: 없음 (챗봇 응답 카드 종류 추가만 — `docs/backend-contracts.md`에 카드 목록이 있으면 다음에 반영)
+- 테스트: AI 276 통과 (새: `test_needs_info_carries_hospital_and_known_values_for_the_form`, 고침: 비자 지어 넣기 테스트는 폼 카드만 나오는지)
+- 다음 할 일: 상담 언어를 대화 언어로 짐작해 넣는 경우가 있음(로컬 시도 1회) — 폼에서 환자가 고칠 수 있지만 도구에서 막을지 검토
+- B에게 요청: 없음
+- 막힌 것·질문: 프론트 `frontend-chat-dock`과 같이 합쳐야 동작 (카드만 있고 화면이 없으면 카드 글만 보임)
+### 2026-12-01 · backend-A-ai-keywords-ko · Claude (사후관리 AI 키워드 한국어만)
+- 한 일: `ai/agent/tools/summarize_aftercare.py` — 키워드에 한글이 하나도 없으면 뺌 (redness·紅腫·sưng 등). `ai/agent/prompts/hospital.py` — 환자가 외국어로 써도 키워드는 한국어로 쓰라는 줄 추가
+  - 이유: 대시보드 반복 키워드·지난달 한마디에서 같은 증상이 언어별로 따로 세짐. 같이 `backend-A-seed-aftercare-tags`에서 시드의 영어 태그(redness·scab)를 붉은기·딱지로 바꿈
+  - main에서 브랜치를 땀: 사후관리 요약 코드(결정 45)가 `backend` 브랜치에는 아직 없음
+- 바뀐 계약: 없음
+- 테스트: AI + 백엔드 771 통과 (새: `test_summary_keeps_only_korean_keywords`)
+- 다음 할 일: 공용 DB에 이미 저장된 영어 태그는 시드를 다시 넣을 때 바뀜
+- B에게 요청: 없음
+- 막힌 것·질문: 없음
+
 ### 2026-12-01 · backend-A-ai-assist · Claude (병원 쪽 AI: 답장 초안·사후관리 요약)
 - 한 일: 사용자 결정 B — 빈 파일로 남아 있던 병원 쪽 AI를 채움 (결정 45)
   - AI: 프롬프트 `ai/agent/prompts/hospital.py`, `ai/agent/tools/draft_reply.py`(초안 + 금액 문장 제거 + 의료 질문·응급·비자 주의 문장), 새 `ai/agent/tools/summarize_aftercare.py`(JSON 요약·키워드 1~3개)
@@ -26,6 +83,23 @@
 - 테스트: 백엔드·AI 770개 통과 (새: `ai/tests/test_hospital_assist.py` 8 · `backend/tests/test_ai_assist.py` 10)
 - 다음 할 일: 대시보드 버튼(`frontend` 브랜치)과 같이 main으로, 실제 LLM으로 한 번 확인
 - B 확인 필요: `booking/router_tenant.py`·`booking/schemas.py`·`booking/service.py`(`ai_draft`), `aftercare/router_tenant.py`(summary 경로), `audit/service.py`(행동 2개)
+### 2026-12-01 · backend-A-seed-aftercare-tags · Claude (이번 달 사후관리 첫 답변)
+- 한 일: `seed_dashboard_demo.py` `top_up_aftercare` — 이번 달에 시작해 병원이 답한 사후관리 대화가 4건 안 되면, 최근 45일 안 방문 중 대화가 없는 환자의 이번 달 문의를 채움 (첫 글은 이번 달 진료시간 중, 답은 실행일 17시 전). 따로 둔 난수(SEED+3)
+  - 이유: 12/1 공용 DB에 다시 넣었더니 사후관리 처리 현황 '평균 첫 답변'이 "집계 전"(이번 달 답한 대화 1건, 서버는 3건부터). 최근 방문 대부분은 11월에 대화가 이미 있어서 3주 창으로는 후보가 1명뿐이었음
+- 바뀐 계약: 없음
+- 테스트: 백엔드 전체 474 통과 (새: `test_this_month_aftercare_first_reply_is_shown_early_in_the_month` 12/1·12/2·12/4)
+- 다음 할 일: 공용 DB에 이 버전으로 다시 넣음 (12/1)
+- B에게 요청: 없음
+- 막힌 것·질문: 없음
+
+### 2026-12-01 · backend-A-seed-aftercare-tags · Claude (지난달 한마디용 시연 태그)
+- 한 일: `seed_dashboard_demo.py` — 실행일의 **전달**에 시작하는 사후관리 대화를 더 만들고(방문 중 대화 없던 것의 70%), 그 대화에 유행 태그(피부·성형 `붓기`, 안과 `안구 건조`)를 85% 붙임. 따로 둔 난수(SEED+2)라 요청·결제·질문·만족도 등 다른 숫자는 그대로 (고치기 전/후 비교: threads 36 → 48만 바뀜, 12/3 실행 기준 9001 11월 붓기 16건 · 10월 2건)
+  - 이유: 프론트 대시보드 "지난달 한마디"(`frontend-dashboard-insight`)의 사후관리 카드는 태그 5건 이상일 때만 뜨는데, 기존 시드는 한 달 최대 3건이라 4곳 모두 숨겨졌음
+- 바뀐 계약: 없음
+- 테스트: 백엔드 전체 471 통과 (새: `test_last_month_aftercare_tag_reaches_insight_threshold` 12/1·12/3·12/4 실행일 3개)
+- 다음 할 일: 12/3~4 시연 데이터 다시 넣을 때 이 버전으로 (`uv run --no-sync python backend/scripts/seed_dashboard_demo.py`)
+- B에게 요청: 없음
+- 막힌 것·질문: 공용 DB에는 아직 안 넣음 (다시 넣는 시점은 팀 일정대로)
 
 ### 2026-11-30 · backend-A-dashboard-bc · Claude (대시보드 B·C 묶음)
 - 한 일: 설계 `docs/대시보드-BC-설계-2026-11-30.md`(사용자 승인 — 홍보 링크는 저장만)·계획 `docs/superpowers/plans/2026-11-30-dashboard-bc.md`대로

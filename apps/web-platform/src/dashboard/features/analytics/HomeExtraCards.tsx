@@ -43,7 +43,7 @@ export function VisitorsCard() {
   const py = (v: number) => T + (H - T - B) * (1 - v / max);
   const path = (vals: number[]) => vals.map((v, i) => `${i ? 'L' : 'M'}${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' ');
   const ticks = [0, max / 2, max];
-  const days = [0, Math.floor((n - 1) / 2), n - 1];
+  const days = [...new Set([0, Math.floor((n - 1) / 2), n - 1])]; // 월초(1~2일)에는 같은 날이 겹침 → 한 번만 (12/2 점검: key 중복 경고)
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
   return (
     <Card title="방문자 수 — 이번 달 vs 직전 같은 기간 (일별)" kind="live">

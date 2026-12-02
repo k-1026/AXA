@@ -64,7 +64,8 @@
     "searchLabel": "Search by hospital name",
     "searchClear": "Clear search",
     "searchEmpty": "No matching hospitals",
-    "searchMore": "Showing 8 of {{count}}. Press Enter to show all on the map"
+    "searchMore": "Showing 8 of {{count}}. Press Enter to show all on the map",
+    "recenter": "Back to Daegu"
   },
   "dept": {
     "label": "Department filter",
@@ -214,6 +215,17 @@
       "edit": "Edit",
       "add": "Add plan",
       "directions": "Directions",
+      "toBookings": "My bookings",
+      "filter": {
+        "label": "Show",
+        "upcoming": "Upcoming",
+        "past": "Past",
+        "all": "All"
+      },
+      "empty": {
+        "upcoming": "No upcoming plans.",
+        "past": "No past plans."
+      },
       "tag": {
         "userAdded": "Added by you",
         "experience": "Experience",
@@ -296,7 +308,7 @@
       "treatment": "Treatment",
       "rate": "Rate your visit",
       "rateTitle": "How was your visit?",
-      "rateStar": "{{n}} stars",
+      "rateStar": "{{n}} out of 5 stars",
       "rateGood": "What did you like?",
       "rateBad": "What could be better?",
       "rateOptional": "(optional)",
@@ -350,7 +362,8 @@
       "validation": "Please check what you entered.",
       "network": "Cannot reach the server. Please try again shortly.",
       "unknown": "Something went wrong. Please try again shortly."
-    }
+    },
+    "checking": "Checking your sign-in…"
   },
   "chat": {
     "title": "Medi Chatbot",
@@ -442,6 +455,7 @@
       "submitLater": "Demo stage: sending opens once the booking request API is connected.",
       "registered": "Registered for foreign patients",
       "staffLangs": "Staff speak: {{langs}}",
+      "interpLangs": "Interpreter: {{langs}}",
       "aiTranslation": "AI translation chat",
       "listNote": "Listed in name order. This is not a recommendation or ranking.",
       "suggestBasis": "Suggested only by how well each clinic matches the conditions you gave (language support, opening day, available time). This is not a judgment of medical quality, skill or results. All are registered foreign-patient facilities. MediDaegu is a registered patient facilitator and may receive a referral fee from hospitals; the fee does not affect the order.",
@@ -475,7 +489,22 @@
     "loadFailed": "Couldn't load this conversation.",
     "retry": "Try again",
     "deleteFailed": "Couldn't delete the conversation. Please try again shortly.",
-    "dismiss": "Close"
+    "dismiss": "Close",
+    "progress": {
+      "suggest_department": "Finding the right department…",
+      "search_hospitals": "Searching for hospitals…",
+      "recommend_hospitals": "Matching hospitals to your needs…",
+      "get_hospital": "Checking hospital details…",
+      "get_prices": "Checking prices…",
+      "retrieve_docs": "Looking up guides…",
+      "check_availability": "Checking available times…",
+      "prepare_booking_request": "Preparing your consultation request…",
+      "record_residency": "Noting your stay details…",
+      "get_my_bookings": "Checking your bookings…",
+      "open_aftercare_thread": "Opening an aftercare chat…",
+      "draft_hospital_question": "Drafting your question for the hospital…",
+      "translate": "Translating the answer…"
+    }
   },
   "consult": {
     "threads": "Hospital chats",
@@ -645,7 +674,10 @@
     "toConsult": "Consult this hospital",
     "dept": "Department",
     "language": "Consultation language",
-    "needAll": "Choose the department, consultation language and nationality, and tick both boxes above to send the request."
+    "needAll": "Choose the department, consultation language and nationality, and tick both boxes above to send the request.",
+    "visa": "Visa paperwork help",
+    "visaNo": "Not needed",
+    "visaYes": "Needed"
   },
   "booking": {
     "nationality": "Nationality",
@@ -906,5 +938,57 @@
     "price": "Cost information",
     "facility": "Facilities",
     "aftercare": "Aftercare"
+  },
+  "home": {
+    "intro": "Find Daegu hospitals in 6 languages — from AI chat to booking and aftercare, all in one place."
+  },
+  "dock": {
+    "open": "AI chat",
+    "title": "AI chat",
+    "close": "Close",
+    "expand": "Full screen",
+    "login": "Log in to ask the AI chatbot about hospitals and bookings.",
+    "shrink": "Back to panel"
+  },
+  "replay": {
+    "watch": "Watch on screen",
+    "playing": "Filling in the screen…",
+    "agent": "AI agent",
+    "playingNow": "Filling in the booking screen from our chat",
+    "waiting": "All filled in. Check the booking screen, tick the consents and send it",
+    "stop": "Stop",
+    "manual": "Choose myself",
+    "moreSlots": "Your other preferred times ({{slots}}) are included in the request",
+    "reservePlaying": "The AI is filling in this request from your chat. The values are the saved draft",
+    "reserveWaiting": "The AI filled this in from your chat. Check it, change anything you need, tick the consents and send it",
+    "step": {
+      "hospital": "Hospital",
+      "date": "Date",
+      "time": "Time",
+      "dept": "Department",
+      "language": "Language",
+      "nationality": "Nationality",
+      "visa": "Visa help",
+      "note": "Details",
+      "you": "Rest: you"
+    },
+    "openForm": "Fill in on the booking screen",
+    "sendOnPage": "Check the details on the booking screen, tick the consents and send it there (the AI never sends it)",
+    "formTitle": "Booking form",
+    "formMissing": "To fill in yourself:",
+    "formNoPage": "This hospital does not take bookings on screen. Please contact the hospital directly",
+    "waitingMissing": "What you told me is filled in. Please pick the purple empty fields on the booking screen yourself",
+    "reserveMissing": "The AI only filled in what you said. Please pick the purple fields yourself:",
+    "clearAi": "Clear AI marks",
+    "consentHere": "When everything is filled in, tick the consents here and send it yourself (the AI never sends it)",
+    "pick": {
+      "title": "Pick the remaining items",
+      "go": "Review and send on the booking page",
+      "need": "Pick every item to continue",
+      "note": "What to ask (optional)",
+      "noTimes": "No times left on this day. Please pick another day"
+    },
+    "reservePicked": "Filled in with what you picked. Check it, change anything you need, then agree and send",
+    "sentNote": "Your booking request was sent: {{hospital}} · {{when}}\nWe'll notify you when the hospital confirms or proposes another time. You can follow it in My bookings."
   }
 }

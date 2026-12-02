@@ -64,6 +64,24 @@ DISTRICT_HELP = ("대구의 구·군. 한국어 이름으로 넣는다: " + ", "
                  for ko, names in DISTRICT_ALIASES.items()) + ". 사용자가 다른 언어로 말해도 위 표로 바꾼다")
 
 
+# 진료과 이름 별칭 (영어·코드·한자 간체·번체·일본어). 도구 설명은 "한국어 진료과명"이지만 모델이 중국어 대화에서 皮膚科를 그대로
+# 넘겨 가상 병원 요청서가 "온라인 요청 불가"로 나간 사례 (12/2 네모트론 점검) → 코드에서 한국어 이름으로 바꾼다
+DEPT_ALIASES = {
+    "피부과": ["dermatology", "derm", "skin", "皮膚科", "皮肤科"],
+    "성형외과": ["plastic", "plastic surgery", "cosmetic surgery", "整形外科", "整型外科", "整容外科", "美容外科", "形成外科"],
+    "내과": ["internal", "internal medicine", "內科", "内科"],
+    "안과": ["ophthalmology", "eye", "eye clinic", "眼科"],
+}
+_DEPT_LOOKUP = {a.lower(): ko for ko, names in DEPT_ALIASES.items() for a in [ko, *names]}
+
+
+def _dept_name(value):
+    """진료과 별칭 → 한국어 이름. 모르는 값(치과·한방 등)은 받은 그대로."""
+    if not isinstance(value, str):
+        return value
+    return _DEPT_LOOKUP.get(" ".join(value.split()).lower(), value.strip())
+
+
 def _district(args: JSON) -> JSON:
     """district 별칭(영어·한자)을 한국어 이름으로. 모르는 값이면 다시 고르게 오류."""
     d = args.get("district")
@@ -105,6 +123,7 @@ def _hospital_card(h: dict) -> JSON:
         "tel": h["tel"],
         # 번역 가능 병원 표시 (plan 12-1 #5): 직원 직접 응대 언어와 AI 번역 채팅을 구분
         "staff_languages": h["staff_languages"],
+        "interpreter_languages": h.get("interpreter_languages", []),  # 통역으로 지원 (병원 입력)
         "ai_translation_chat": h["ai_translation_chat"],
     }
 
@@ -194,7 +213,7 @@ def search_hospitals(args: JSON, ctx: ToolContext) -> JSON:
 
 
 def _search_hospitals(args: JSON, ctx: ToolContext) -> JSON:
-    dept = args["department"]
+    dept = _dept_name(args["department"])
     if ctx.hospitals is not None:  # 실제 병원 DB
         code = DEPT_CODES.get(dept)
         note = NEUTRAL_NOTE + (" " + LANGUAGE_UNKNOWN_NOTE if args.get("language") else "")
@@ -230,7 +249,7 @@ def recommend_hospitals(args: JSON, ctx: ToolContext) -> JSON:
     if ctx.residency == "resident":
         return {"status": "not_available",
                 "reason": "Hospital suggestions are for short-term visitors. Use search_hospitals to show the neutral list instead."}
-    dept = args["department"]
+    dept = _dept_name(args["department"])
     if _uses_db(ctx):  # 실제 서버: 메디대구 입점 가상 병원만 (결정 31)
         code = DEPT_CODES.get(dept)
         rows = ctx.hospitals.demo_candidates(code, args.get("district")) if code else []
@@ -344,6 +363,64 @@ def check_availability(args: JSON, ctx: ToolContext) -> JSON:
             "note": "Times are candidates only. The hospital confirms the booking."}
 
 
+def _slot_problem(s: str, h: dict, ctx: ToolContext) -> str | None:
+    """희망 일시 하나가 요청서에 못 들어가는 이유 (없으면 None). 초안 검사와 예약 폼 미리 채우기가 같이 씀 (12/2 —
+    전에는 폼에 채울 때 형식만 봐서 휴진일·지난 날짜가 폼에 들어가고 보내기에서 422가 났음)"""
+    try:
+        slot = parse_local_slot(s)
+    except ValueError:
+        return f"희망 일시는 'YYYY-MM-DD HH:MM' 형식이어야 합니다: {s}"
+    # 제출 때 백엔드와 같은 기준(오늘 0시 UTC)으로 지난 일시를 미리 거른다 → 제출 단계 422를 줄임
+    now = datetime.combine(ctx.today, time(), tzinfo=timezone.utc) if ctx.today else None
+    if now and slot <= now:
+        return f"이미 지난 일시입니다: {s} (오늘 {ctx.today.isoformat()})"
+    if not _uses_db(ctx):
+        return None
+    # 진료시간 밖이면 서버가 422로 막으므로 초안 단계에서 미리 알림 (11/24 — 21시 요청)
+    # hours: 값 = "HH:MM-HH:MM", None = 휴진, 키 없음 = 모름(막지 않음 — 서버 _check_open과 같은 기준)
+    hours = h.get("hours") if isinstance(h.get("hours"), dict) else {}
+    day_key = WEEKDAYS[slot.weekday()]
+    span = hours.get(day_key)
+    hhmm = s.strip()[-5:]
+    if day_key in hours and span is None:
+        return (f"The hospital is closed on that day: {s}. Ask the user for another day "
+                f"(hours: {h['hours']}). Use check_availability for candidate times.")
+    if span and not (span.split("-")[0] <= hhmm < span.split("-")[1]):
+        return (f"{hhmm} is outside the hospital's hours that day ({span}): {s}. Ask the user for a time "
+                "within the hours. Use check_availability for candidate times.")
+    # 점심시간 (서버 _check_open과 같은 기준). lunch: 요일 → "HH:MM-HH:MM", 없으면 점심 정보 없음 (11/26)
+    lunch = (h.get("lunch") or {}).get(day_key) if isinstance(h.get("lunch"), dict) else None
+    if lunch and lunch.split("-")[0] <= hhmm < lunch.split("-")[1]:
+        return (f"{hhmm} is during the hospital's lunch break that day ({lunch}): {s}. Ask the user for "
+                "another time. Use check_availability for candidate times.")
+    return None
+
+
+def _known_booking_values(args: JSON, department: str | None, h: dict, ctx: ToolContext) -> tuple[JSON, list[str]]:
+    """예약 폼에 미리 채울 값 (12/1) + 뺀 희망 일시의 이유. 형식이 맞는 것만 — 국적이 이상하면 빈칸으로 두고 환자가 폼에서 고름.
+    희망 일시는 초안과 같은 검사(_slot_problem)를 통과한 것만: 지난 날짜·휴진일·진료시간 밖·점심시간은 뺌 (12/2).
+    비자 도움은 넣지 않음: 폼에서 환자가 직접 고름 (모델이 지어 넣던 칸, 2026-11-24)"""
+    known: JSON = {}
+    if department in DEPT_CODES:
+        known["department_code"] = DEPT_CODES[department]
+    slots, dropped = [], []
+    for s in [x.strip() for x in (args.get("preferred_slots") or []) if isinstance(x, str)][:3]:
+        if problem := _slot_problem(s, h, ctx):
+            dropped.append(problem)
+        else:
+            slots.append(s)
+    if slots:
+        known["preferred_slots"] = slots
+    if isinstance(args.get("language"), str) and args["language"].strip():
+        known["language"] = args["language"].strip()
+    nat = str(args.get("nationality") or "").strip().upper()
+    if re.fullmatch(r"[A-Z]{2}", nat) and nat != "KR":
+        known["nationality"] = nat
+    if isinstance(args.get("inquiry"), str) and args["inquiry"].strip():
+        known["inquiry"] = args["inquiry"].strip()[:500]
+    return known, dropped
+
+
 def prepare_booking_request(args: JSON, ctx: ToolContext) -> JSON:
     if ctx.residency is None:
         return {"status": "needs_info", "ask": "residency",
@@ -364,7 +441,7 @@ def prepare_booking_request(args: JSON, ctx: ToolContext) -> JSON:
                           "Use recommend_hospitals to suggest MediDaegu partner hospitals (demo), or share the hospital's phone.",
                 "hospital_tel": daegu_tel(h["tel"])}
     # 백엔드 BookingCreate(docs/backend-contracts.md 6절)가 요구하는 칸. 연락 방법은 계정 이메일로 고정
-    department = args.get("department") or (h["departments"][0] if len(h["departments"]) == 1 else None)
+    department = _dept_name(args.get("department")) or (h["departments"][0] if len(h["departments"]) == 1 else None)
     if department and department not in DEPT_CODES:
         return {"status": "not_available",
                 "reason": f"Online consultation requests are currently available for {', '.join(DEPT_CODES)} only. "
@@ -377,7 +454,15 @@ def prepare_booking_request(args: JSON, ctx: ToolContext) -> JSON:
     missing = [k for k in ("department", "preferred_slots", "language", "nationality", "visa_needed", "inquiry")
                if (department if k == "department" else args.get(k)) in (None, "", [])]
     if missing:
-        out = {"status": "needs_info", "missing": missing, "hospital_departments": h["departments"]}
+        known, dropped = _known_booking_values(args, department, h, ctx)
+        if dropped and "preferred_slots" not in known and "preferred_slots" not in missing:
+            missing.insert(1 if "department" in missing else 0, "preferred_slots")  # 쓸 수 있는 일시가 없으면 빈칸으로
+        out = {"status": "needs_info", "missing": missing, "hospital_departments": h["departments"],
+               # 화면 예약 폼(booking_form 카드, 12/1)에 미리 채울 값: 사용자가 말한 것만, 형식이 맞는 것만. 빈칸은 환자가 폼에서
+               "hospital_id": h["id"], "hospital_name_en": h["name_en"], "known": known}
+        if dropped:
+            # 폼에 넣지 않은 일시: 사용자에게 이유를 말하고 폼에서 다른 날짜·시간을 고르게 안내
+            out["slots_not_filled"] = dropped
         if "visa_needed" in missing:
             out["note"] = ("Ask the user whether they want the hospital's help with visa paperwork and wait for their answer. "
                            "Then pass visa_needed with visa_statement copied from their own words. Never assume it.")
@@ -387,32 +472,9 @@ def prepare_booking_request(args: JSON, ctx: ToolContext) -> JSON:
     slots = args["preferred_slots"]
     if not 1 <= len(slots) <= 3:
         raise ToolError("preferred_slots는 1~3개여야 합니다")
-    # 제출 때 백엔드와 같은 기준(오늘 0시 UTC)으로 지난 일시를 미리 거른다 → 제출 단계 422를 줄임
-    now = datetime.combine(ctx.today, time(), tzinfo=timezone.utc) if ctx.today else None
     for s in slots:
-        try:
-            slot = parse_local_slot(s)
-        except ValueError as e:
-            raise ToolError(f"희망 일시는 'YYYY-MM-DD HH:MM' 형식이어야 합니다: {s}") from e
-        if now and slot <= now:
-            raise ToolError(f"이미 지난 일시입니다: {s} (오늘 {ctx.today.isoformat()})")
-        if _uses_db(ctx):  # 진료시간 밖이면 서버가 422로 막으므로 초안 단계에서 미리 알림 (11/24 — 21시 요청)
-            # hours: 값 = "HH:MM-HH:MM", None = 휴진, 키 없음 = 모름(막지 않음 — 서버 _check_open과 같은 기준)
-            hours = h.get("hours") if isinstance(h.get("hours"), dict) else {}
-            day_key = WEEKDAYS[slot.weekday()]
-            span = hours.get(day_key)
-            hhmm = s.strip()[-5:]
-            if day_key in hours and span is None:
-                raise ToolError(f"The hospital is closed on that day: {s}. Ask the user for another day "
-                                f"(hours: {h['hours']}). Use check_availability for candidate times.")
-            if span and not (span.split("-")[0] <= hhmm < span.split("-")[1]):
-                raise ToolError(f"{hhmm} is outside the hospital's hours that day ({span}): {s}. Ask the user for a time "
-                                "within the hours. Use check_availability for candidate times.")
-            # 점심시간 (서버 _check_open과 같은 기준). lunch: 요일 → "HH:MM-HH:MM", 없으면 점심 정보 없음 (11/26)
-            lunch = (h.get("lunch") or {}).get(day_key) if isinstance(h.get("lunch"), dict) else None
-            if lunch and lunch.split("-")[0] <= hhmm < lunch.split("-")[1]:
-                raise ToolError(f"{hhmm} is during the hospital's lunch break that day ({lunch}): {s}. Ask the user for "
-                                "another time. Use check_availability for candidate times.")
+        if problem := _slot_problem(s, h, ctx):
+            raise ToolError(problem)
     # 국적은 초안에 저장돼 매 턴 "신뢰" 맥락에 들어가므로 자유 문장을 받지 않는다 (프롬프트 주입 경로 차단)
     nationality = str(args["nationality"]).strip().upper()
     if not re.fullmatch(r"[A-Z]{2}", nationality):
