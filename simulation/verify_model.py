@@ -96,7 +96,6 @@ ws = wb["가정"]
 for j, v in enumerate(b.P2X):
     ws[f"{b.QC[j]}{b.REF['path_prem']}"] = v
 ws[f"D{b.ROW['deals_basic']}"] = 1.05
-ws[f"D{b.ROW['mkt']}"] = 300_000
 ws[f"D{b.ROW['amt_mult']}"] = 1_000_000 / 730_000
 wb.save(tmp)
 LK2, NAME2 = solve(tmp)
@@ -111,7 +110,7 @@ tmp.unlink()
 
 ok = sum(c[4] for c in checks)
 fmt = lambda v: f"{v:,.2f}" if isinstance(v, (int, float)) else str(v)
-lines = ["# 엑셀 수식 검증 결과 (v5 · 3년·연 단위·인건비 주 4일·기본 0.7→0.9건·65곳)", "",
+lines = ["# 엑셀 수식 검증 결과 (v5.1 · 3년·연 단위·인건비 주 4일·기본 0.7→0.9건·65곳·마케팅 매출의 17→12→8%)", "",
          f"- 대조 항목: {len(checks)}개 중 **{ok}개 일치** (허용 오차 0.5원, 손익분기 0.01건)",
          f"- 수식 오류 칸(#VALUE! 등): **{len(errors)}개**",
          "- 방법: `formulas` 계산 엔진으로 profit_model.xlsx 수식을 계산 → build_profit_model.py의 Python 계산과 비교", "",
