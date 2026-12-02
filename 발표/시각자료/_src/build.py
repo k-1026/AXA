@@ -358,10 +358,10 @@ def v15():
 <div class="card"><div class="big" style="font-size:32px">Q8</div><div class="lbl">첫 흑자 분기 (2년차 4분기)</div></div>
 <div class="card"><div class="big" style="font-size:32px">월 41건</div><div class="lbl">손익분기 진료 완료</div><div class="sub">기본 회원만 기준 · 고정비 366만 ÷ 1건 8.99만</div></div>
 <div class="card"><div class="big" style="font-size:32px">{fmt(summ['need_capital']/10000)}만 원</div><div class="lbl">필요 초기자금</div><div class="sub">3년 합계 {"+" if summ['op_total']>=0 else "−"}{fmt(abs(summ['op_total'])/10000)}만 원</div></div></div>'''
-    inner = f'''<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700;color:var(--ink)">연간 손익 (기준 시나리오, 원)</div><span class="tag t-as">모두 추정 · 인건비 4명×주 4일×4시간 포함</span></div>
+    inner = f'''<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700;color:var(--ink)">연간 손익 (기준 시나리오, 원)</div><span class="tag t-as">모두 추정 · 인건비 4명×주 4일×4시간 · 마케팅 매출의 17→12→8% 포함</span></div>
 <div style="display:flex;gap:16px;flex:1;align-items:stretch">{''.join(s)}{side}</div>'''
     page('15_V15_3년-손익-막대그래프', 'V15', '3년 연간 손익', 1168, 440, inner,
-         f'simulation/output/results.json ({ver.split(" · ")[0]}, 기준 시나리오 — 그래프는 JSON에서 바로 그림) · simulation/pnl_sim.md v5 · bm/손익분기-기준-정리-2026-11-30.md')
+         f'simulation/output/results.json ({ver.split(" · ")[0]}, 기준 시나리오 — 그래프는 JSON에서 바로 그림) · simulation/pnl_sim.md v5.1 · bm/손익분기-기준-정리-2026-11-30.md')
 
 # ---------------------------------------------------------------- 16 V16 시장·손익분기 미니 숫자
 def v16():
