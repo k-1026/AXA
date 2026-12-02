@@ -2,7 +2,7 @@
 
 흐름 (subject/plan.md 12-3)
     사용자 메시지 → (앞단 안전 검사 safety.check) → LLM이 도구 선택 → 도구 실행 → 결과를 LLM에 돌려줌 → … → 최종 답
-- 도구 호출은 한 턴에 max_steps번까지. 넘으면 도구 없이 답만 받는다
+- 도구 호출은 한 턴에 max_steps번까지, 시간은 turn_budget초까지 (12/2). 넘으면 도구 없이 답만 받는다
 - 화면 카드는 **도구 결과에서 코드가 만든다** (LLM이 숫자·병원 정보를 다시 쓰지 않음)
 - 대화 상태(ConversationState)는 호출하는 쪽(백엔드)이 저장·복원한다. 여기서는 메모리 객체만 다룸
 - 챗봇(handle)은 요청서 **초안**(state.booking_draft)까지만 만든다. 제출은 환자가 화면의 [제출] 버튼을 눌렀을 때
@@ -16,12 +16,14 @@ import re
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timezone
+from time import monotonic
 from typing import Any, Callable, Protocol
 
 from ai.agent.prompts.orchestrator import LANGUAGE_NAMES, build_system_prompt
 from ai.agent.tools.booking_store import BookingError, BookingGateway, BookingStore
 from ai.agent.tools.registry import JSON, ToolContext, ToolRegistry
 from ai.llm import safety
+from ai.llm.config import get_settings
 from ai.llm.client import LLMResponse, Message, TextFn, tool_result_message
 
 log = logging.getLogger(__name__)
@@ -181,12 +183,16 @@ class Orchestrator:
         today: Callable[[], date] = date.today,
         store: BookingGateway | None = None,
         hospitals: Any = None,  # 실제 병원 DB 게이트웨이 (ToolContext.hospitals). 없으면 가상 병원
+        turn_budget: float | None = None,  # 한 턴에서 도구를 더 부를 수 있는 시간(초). None이면 설정값, 0이면 제한 없음
+        clock: Callable[[], float] = monotonic,
     ):
         self.store = store or BookingStore()
         self.hospitals = hospitals  # 백엔드 booking.service가 생기면 교체
         self.llm = llm
         self.registry = registry
         self.max_steps = max_steps
+        self.turn_budget = get_settings().chat_turn_budget_seconds if turn_budget is None else turn_budget
+        self._clock = clock
         self.max_history = max_history
         self.safety_check = safety_check  # ai/llm/safety.py — None이면 검사 없이 통과 (테스트용)
         self._today = today
@@ -309,10 +315,12 @@ class Orchestrator:
                 clear_text()  # 도구를 부르기 전 "찾아볼게요" 같은 글은 최종 답이 아님
             return res
 
+        started = self._clock()
         res = ask(True)
         steps = 0
         while res.tool_calls:
-            if steps >= self.max_steps:
+            # 횟수 한도 또는 시간 한도 (12/2): 모델이 느린 날 도구를 계속 부르며 한 턴이 1분을 넘기지 않게
+            if steps >= self.max_steps or (self.turn_budget and self._clock() - started > self.turn_budget):
                 truncated = True
                 break
             steps += 1
@@ -330,7 +338,7 @@ class Orchestrator:
 
         if truncated:
             # 도구를 더 부르려 했지만 한도 → 호출 요청은 버리고, 지금까지 결과로만 답하게 한다
-            turn.append({"role": "user", "content": "(system) Tool limit reached. Answer now with what you have, and say what is still missing."})
+            turn.append({"role": "user", "content": "(system) Tool or time limit reached. Answer now with what you have, and say what is still missing."})
             res = ask(False)
             turn.pop()
 

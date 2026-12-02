@@ -226,8 +226,10 @@ class LLMClient:
         sleep=None,
         rate_limit_cooldown: float = 600.0,
         clock=time.monotonic,
+        max_tokens: int = 0,
     ):
         self.providers = providers
+        self.max_tokens = max_tokens  # 답 1번의 출력 토큰 상한. 0이면 요청에 넣지 않음 (제공자 기본값)
         # 429를 받은 (제공자, 모델) → 다시 앞에 세울 시각. 그 전까지는 다른 모델을 먼저 시도하고, 모두 막혔을 때만 시도한다.
         # 인스턴스(프로세스) 메모리라 서버리스에서는 인스턴스마다 따로 — 그래도 같은 인스턴스의 다음 호출들은 빨라진다
         self.rate_limit_cooldown = rate_limit_cooldown
@@ -248,6 +250,7 @@ class LLMClient:
             timeout=s.llm_timeout_seconds,
             max_retries=s.llm_max_retries,
             rate_limit_cooldown=s.llm_rate_limit_cooldown_seconds,
+            max_tokens=kwargs.pop("max_tokens", s.llm_max_tokens),
             tracker=kwargs.pop("tracker", None) or UsageTracker(s.llm_usage_log_path),
             **kwargs,
         )
@@ -329,6 +332,8 @@ class LLMClient:
             "messages": messages,
             "temperature": self.temperature if temperature is None else temperature,
         }
+        if self.max_tokens:
+            body["max_tokens"] = self.max_tokens
         body.update(provider.extra_body)
         if tools:
             body["tools"] = tools
@@ -412,6 +417,8 @@ class LLMClient:
                 "llm ok %s model=%s ms=%d tokens=%d/%d tools=%d finish=%s fallback_from=%s",
                 base, res.model, ms, res.prompt_tokens, res.completion_tokens, tools, res.finish_reason, fallback_from or "-",
             )
+            if res.finish_reason == "length":  # 출력 상한에 걸려 답이 잘림 (12/2) — 로그에서 바로 보이게
+                log.warning("llm truncated %s model=%s completion_tokens=%d (LLM_MAX_TOKENS)", base, res.model, res.completion_tokens)
         else:
             log.warning(
                 "llm fail %s model=%s ms=%d error=%s fallback_from=%s",

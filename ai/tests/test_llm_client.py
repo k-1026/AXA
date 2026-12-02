@@ -440,3 +440,13 @@ def test_stream_with_no_answer_is_transient_then_all_fail():
     client = make_client(lambda req: sse(delta(role="assistant")))
     with pytest.raises(AllProvidersFailed):
         client.chat([{"role": "user", "content": "hi"}], on_text=lambda p: None)
+
+
+def test_max_tokens_is_sent_only_when_set():
+    # 출력 길이 상한 (12/2): 설정 기본값은 보냄, 0이면 안 보냄
+    from ai.llm.config import LLMSettings
+
+    p = ProviderConfig("gemini", "https://x", "k", "m")
+    assert "max_tokens" not in LLMClient([p])._body(p, [], None, None, None)
+    assert LLMClient([p], max_tokens=500)._body(p, [], None, None, None)["max_tokens"] == 500
+    assert LLMSettings(_env_file=None).llm_max_tokens == 4096
