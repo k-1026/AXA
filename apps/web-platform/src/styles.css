@@ -7222,6 +7222,14 @@ body.chat-open {
   cursor: pointer;
 }
 .chat-dock-fab .chat-bot-icon { width: 36px; height: 36px; object-fit: cover; background: #fff; }
+/* 스크롤하면 아이콘만 (12/2): 글자를 접어 52px 동그라미로. 맨 위 근처에서 다시 글자 */
+.chat-dock-fab { transition: padding 200ms ease, gap 200ms ease; }
+.chat-dock-fab-label { display: inline-block; max-width: 12em; overflow: hidden; white-space: nowrap; transition: max-width 200ms ease, opacity 150ms ease; }
+.chat-dock-fab.is-compact { padding: 0 8px; gap: 0; }
+.chat-dock-fab.is-compact .chat-dock-fab-label { max-width: 0; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .chat-dock-fab, .chat-dock-fab-label { transition: none; } }
+/* 버튼이 떠 있는 화면: 맨 아래 여백 (버튼 높이 52 + 아래 20) → 끝까지 내리면 푸터 글이 버튼에 안 가림 */
+html.has-fab .site-footer { padding-bottom: calc(12px + 72px + env(safe-area-inset-bottom)); }
 .chat-dock-fab:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 
 .chat-dock {

@@ -56,21 +56,41 @@ export function ChatDock() {
     return () => document.documentElement.classList.remove('dock-open');
   }, [shown]);
 
+  // 닫힌 버튼이 보이는 동안: 페이지 맨 아래(푸터)에 버튼만큼 여백 → 끝까지 내리면 마지막 내용이 버튼 위로 (12/2)
+  const fabShown = !hidden && !open;
+  useEffect(() => {
+    document.documentElement.classList.toggle('has-fab', fabShown);
+    return () => document.documentElement.classList.remove('has-fab');
+  }, [fabShown]);
+
   if (hidden) return null;
-  if (!open) {
-    return (
-      <button type="button" className="chat-dock-fab" onClick={() => setOpen(true)}>
-        <BotIcon />
-        <FabLabel />
-      </button>
-    );
-  }
+  if (!open) return <DockFab onOpen={() => setOpen(true)} />;
   return user ? <DockPanel onClose={() => setOpen(false)} /> : <DockLogin onClose={() => setOpen(false)} />;
 }
 
-function FabLabel() {
+// 떠 있는 버튼 (12/2): 페이지를 내리면 글자를 접고 동그란 아이콘만 → 본문 버튼을 덜 가림. 맨 위 근처로 오면 다시 글자
+// 멈췄을 때 다시 펴지 않음 — 펴지는 순간 누르려던 버튼을 다시 가려서
+const COMPACT_AFTER = 80; // px
+function DockFab({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
-  return <span>{t('dock.open')}</span>;
+  const [compact, setCompact] = useState(() => window.scrollY > COMPACT_AFTER);
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setCompact(window.scrollY > COMPACT_AFTER));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+  }, []);
+  const label = t('dock.open');
+  return (
+    <button type="button" className={compact ? 'chat-dock-fab is-compact' : 'chat-dock-fab'} onClick={onOpen}
+      aria-label={label} title={compact ? label : undefined}>
+      <BotIcon />
+      <span className="chat-dock-fab-label" aria-hidden="true">{label}</span>
+    </button>
+  );
 }
 
 function DockLogin({ onClose }: { onClose: () => void }) {
