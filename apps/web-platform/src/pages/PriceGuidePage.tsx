@@ -11,13 +11,16 @@ import { useExchangeRates, useFallbackRate } from '../components/exchangeRates';
 import { useLoadMore } from '../components/useLoadMore';
 
 const PAGE_SIZE = 12;
+// 가격 가이드의 진료과 선택: 시술이 1개라도 있는 진료과만 (기타는 시술이 없어 빈 화면이었음, 12/2 사용자 테스트)
+const PRICE_DEPTS = DEPARTMENTS.filter((d) => PROCEDURE_CATEGORIES.some((c) => c.dept === d && c.items.length > 0));
 // 시술 이름 찾기: 띄어쓰기·대소문자 무시 (챗봇 가격 버튼이 ?q=필러 처럼 연다, 2026-11-26)
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
 
 export function PriceGuidePage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const dept = params.get('dept');
+  // 시술이 없는 진료과(?dept=etc 등)로 들어오면 전체로
+  const dept = PRICE_DEPTS.find((d) => d === params.get('dept')) ?? null;
   // 누른 시술 → 이 시술을 하는 병원 창
   const [opened, setOpened] = useState<Procedure | null>(null);
   const closeOpened = useCallback(() => setOpened(null), []);
@@ -44,7 +47,7 @@ export function PriceGuidePage() {
   const clearSearch = () => setParams(dept ? { dept } : {}, { replace: true });
 
   // 진료과 순서대로 카드를 한 줄로 세운 뒤 보여 줄 개수만큼 자르고, 다시 진료과별로 묶음
-  const sections = DEPARTMENTS.filter((d) => !dept || d === dept);
+  const sections = PRICE_DEPTS.filter((d) => !dept || d === dept);
   const all = sections.flatMap((d) =>
     PROCEDURE_CATEGORIES.filter((c) => c.dept === d).flatMap((c) => c.items.map((p) => ({ d, c, p }))),
   );
@@ -61,7 +64,7 @@ export function PriceGuidePage() {
       <FilterGrid
         label={t('dept.label')}
         allLabel={t('dept.all')}
-        options={DEPARTMENTS.map((d) => ({ value: d, label: t(`dept.${d}`) }))}
+        options={PRICE_DEPTS.map((d) => ({ value: d, label: t(`dept.${d}`) }))}
         selected={dept}
         onSelect={selectDept}
       />

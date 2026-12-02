@@ -5,7 +5,7 @@ import { GuideDemo, type GuideKey } from '../features/guide/GuideDemo';
 
 // 가이드북: 외국인 환자를 위한 메디대구 이용 방법 (로그인 없이 누구나, 2026-11-26)
 // 구성 (2026-11-30 개편): 큰 제목 + 시작 버튼 → 01~08 단계 버튼 → 고른 단계 하나를 크게 (움짤 + 짧은 설명 + 이전/다음)
-//   → 마지막 시작 버튼. 주소 끝 #guide-<단계>로 바로 열 수 있음 (예: /guide#guide-booking)
+//   (맨 아래 시작 버튼은 위와 똑같은 버튼의 반복이라 12/2 삭제). 주소 끝 #guide-<단계>로 바로 열 수 있음 (예: /guide#guide-booking)
 // 내용은 실제 기능·규칙 기준 — 예약 규칙은 docs/booking-rules.md, 체류 형태는 결정 28. 기능이 바뀌면 문구(guide.s.*)도 같이 고치기
 const SECTIONS: { key: GuideKey; to: string }[] = [
   { key: 'about', to: '/hospitals' },
@@ -48,17 +48,6 @@ export function GuidePage() {
   const s = SECTIONS[active];
   const items = t(`guide.s.${s.key}.items`, { returnObjects: true }) as string[];
 
-  const ctas = (
-    <div className="guide-ctas">
-      <Link to="/hospitals" className="guide-cta">
-        {t('guide.cta')} →
-      </Link>
-      <Link to="/chatbot" className="guide-cta is-secondary">
-        {t('guide.cta2')} →
-      </Link>
-    </div>
-  );
-
   return (
     <div className="mypage guide-page">
       <nav className="mp-breadcrumb" aria-label="breadcrumb">
@@ -73,7 +62,14 @@ export function GuidePage() {
         <p className="guide-eyebrow">{t('guide.eyebrow')}</p>
         <h1>{t('guide.title')}</h1>
         <p className="guide-hero-sub">{t('guide.subtitle')}</p>
-        {ctas}
+        <div className="guide-ctas">
+          <Link to="/hospitals" className="guide-cta">
+            {t('guide.cta')} →
+          </Link>
+          <Link to="/chatbot" className="guide-cta is-secondary">
+            {t('guide.cta2')} →
+          </Link>
+        </div>
       </header>
 
       {/* 단계 버튼: 누르면 아래에 그 단계가 크게 */}
@@ -129,12 +125,6 @@ export function GuidePage() {
             </button>
           </div>
         </div>
-      </section>
-
-      {/* 마지막에 다시 시작 버튼 */}
-      <section className="guide-close">
-        <h2>{t('guide.closeTitle')}</h2>
-        {ctas}
       </section>
 
       <p className="guide-footnote">{t('guide.footnote')}</p>

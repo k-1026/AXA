@@ -14,7 +14,12 @@ const NAV_ITEMS = [
   { to: '/guide', key: 'guide' }, // 가이드북: 이용 방법 (로그인 없이)
 ] as const;
 
-export function Sidebar() {
+interface Props {
+  open: boolean; // 좁은 화면: 햄버거 버튼으로 연 상태
+  onClose: () => void;
+}
+
+export function Sidebar({ open, onClose }: Props) {
   const { t } = useTranslation();
   const { countFor } = useNotifications();
   // 메뉴 옆 새 알림 수: 상담·예약 = 상태 바뀜 + 병원 답장, 사후 관리 = 병원 메시지
@@ -50,11 +55,14 @@ export function Sidebar() {
     nav.scrollTo({ left: offset - (nav.clientWidth - active.offsetWidth) / 2 });
   }, [pathname]);
 
-  const cls = ['sidebar', more.left && 'more-left', more.right && 'more-right'].filter(Boolean).join(' ');
+  const cls = ['sidebar', open && 'is-open', more.left && 'more-left', more.right && 'more-right'].filter(Boolean).join(' ');
 
   return (
-    <nav ref={navRef} className={cls} aria-label={t('nav.title')}>
+    <nav ref={navRef} id="site-nav" className={cls} aria-label={t('nav.title')}>
       <p className="sidebar-title">{t('nav.title')}</p>
+      <button type="button" className="sidebar-close" onClick={onClose} aria-label={t('dock.close')}>
+        ×
+      </button>
       <ul>
         {NAV_ITEMS.map((item) => (
           <li key={item.to}>

@@ -19,7 +19,8 @@ def test_tools_have_valid_specs():
 
 
 def test_validation_errors_are_returned_not_raised():
-    assert "problems" in R.run("search_hospitals", {}, SHORT)
+    # 12/2: 진료과 없이 병원 이름만으로도 찾게 되어 필수 칸 검사(problems) 대신 도구가 오류로 알림
+    assert "name" in R.run("search_hospitals", {}, SHORT)["error"]
     # 대구에 없는 지역: 별칭 표(DISTRICT_ALIASES)에 없으면 대구 구·군 목록과 함께 오류 (2026-11-26, 전에는 enum 검사 problems)
     assert "수성구" in R.run("search_hospitals", {"department": "피부과", "district": "강남구"}, SHORT)["error"]
     assert "problems" in R.run("get_hospital", {"hospital_id": "9001"}, SHORT)
@@ -387,3 +388,32 @@ def test_department_aliases_are_turned_into_korean_names():
     assert R.run("prepare_booking_request", {"hospital_id": 9001, "department": "Dermatology"}, SHORT)["known"]["department_code"] == "dermatology"
     assert R.run("search_hospitals", {"department": "皮肤科"}, SHORT)["count"] == R.run("search_hospitals", {"department": "피부과"}, SHORT)["count"] > 0
     assert R.run("prepare_booking_request", {"hospital_id": 9001, "department": "치과"}, SHORT)["status"] == "not_available"  # 모르는 과는 그대로
+
+
+def test_search_hospitals_by_name_without_department():
+    # 12/2: 병원 이름으로 물으면 찾을 길이 없어 "데이터에 없다"고 답했음 → name만으로도 찾게
+    seen = {}
+
+    class Db:
+        def search(self, **kw):
+            seen.update(kw)
+            rows = [{"hospital_id": 7, "name_ko": "365경대연합내과의원", "name_en": "", "district": "수성구", "departments": ["내과"],
+                     "is_registered_facility": True, "tel": "053-741-7575", "staff_languages": [], "ai_translation_chat": False}]
+            return {"count": 1, "hospitals": rows if kw.get("name") == "경대연합내과" else []}
+    ctx = ToolContext(residency="short_term", hospitals=Db())
+    res = R.run("search_hospitals", {"name": " 경대연합내과 "}, ctx)
+    assert seen["dept_code"] is None and seen["name"] == "경대연합내과" and seen["registered_only"] is False
+    assert res["hospitals"][0]["tel"] == "053-741-7575" and "Matched by hospital name" in res["note"]
+    none = R.run("search_hospitals", {"name": "없는병원"}, ctx)
+    assert none["hospitals"] == [] and "don't guess" in none["note"]
+    assert "error" in R.run("search_hospitals", {}, ctx)  # 진료과도 이름도 없으면 오류
+
+
+def test_name_matches_ignores_spaces_and_allows_partial_both_ways():
+    from ai.agent.tools.chat_tools import name_matches
+
+    assert name_matches("경대연합 내과", "365경대연합내과의원", None)
+    assert name_matches("365경대연합내과의원 진료시간", "365경대연합내과의원")  # 병원 이름이 사용자 말 안에
+    assert name_matches("daegu skin", "대구피부과", "Daegu Skin Clinic")
+    assert not name_matches("과", "대구피부과") and not name_matches("서울병원", "대구피부과", "Daegu Skin")
+
