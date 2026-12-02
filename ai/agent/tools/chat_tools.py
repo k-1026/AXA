@@ -212,7 +212,35 @@ def search_hospitals(args: JSON, ctx: ToolContext) -> JSON:
     return res
 
 
+def _name_key(s: str) -> str:
+    """병원 이름 비교용: 띄어쓰기·대소문자 무시."""
+    return "".join(str(s or "").lower().split())
+
+
+def name_matches(query: str, *names: str | None) -> bool:
+    """사용자가 말한 이름이 병원 이름에 들어 있거나, 병원 이름이 사용자 말에 들어 있으면 같은 병원으로 본다.
+    ("경대연합내과" ↔ "365경대연합내과의원"). 2글자 미만은 너무 많이 걸려서 안 봄."""
+    q = _name_key(query)
+    if len(q) < 2:
+        return False
+    return any(q in n or (len(n) >= 4 and n in q) for n in map(_name_key, names) if n)
+
+
+NAME_SEARCH_NOTE = ("Matched by hospital name. Give the user what they asked about this hospital (phone is in tel; call "
+                    "get_hospital with hospital_id for hours and address). If get_hospital says "
+                    "can_request_consultation is false, the hospital has not joined MediDaegu: still give the "
+                    "information, and say bookings go directly to the hospital by phone. Do not offer to book it.")
+NAME_NOT_FOUND_NOTE = ("No hospital with that name in the MediDaegu hospital data (it lists Daegu hospitals registered "
+                       "to treat foreign patients). Say so, don't guess its phone or hours, and offer to search by "
+                       "department or area instead.")
+
+
 def _search_hospitals(args: JSON, ctx: ToolContext) -> JSON:
+    name = " ".join(str(args.get("name") or "").split())[:60] or None
+    if not args.get("department"):
+        if not name:
+            raise ToolError("department(진료과)나 name(병원 이름) 중 하나는 있어야 합니다")
+        return _search_by_name(name, args, ctx)
     dept = _dept_name(args["department"])
     if ctx.hospitals is not None:  # 실제 병원 DB
         code = DEPT_CODES.get(dept)
@@ -222,10 +250,14 @@ def _search_hospitals(args: JSON, ctx: ToolContext) -> JSON:
                                                          f"{', '.join(DEPT_CODES)}."}
         found = ctx.hospitals.search(
             dept_code=code, district=args.get("district"), registered_only=args.get("registered_only", True),
-            open_on=args.get("open_on"), limit=args.get("limit", 10),
+            open_on=args.get("open_on"), limit=args.get("limit", 10), name=name,
         )
+        if name:
+            note = f"{note} {NAME_SEARCH_NOTE if found['hospitals'] else NAME_NOT_FOUND_NOTE}"
         return {**found, "note": note}
     rows = [h for h in fd.HOSPITALS if dept in h["departments"]]
+    if name:
+        rows = [h for h in rows if name_matches(name, h["name_ko"], h["name_en"])]
     if args.get("district"):
         rows = [h for h in rows if h["district"] == args["district"]]
     if args.get("registered_only", True):
@@ -238,6 +270,19 @@ def _search_hospitals(args: JSON, ctx: ToolContext) -> JSON:
     rows.sort(key=lambda h: h["name_en"])  # 중립 정렬
     limit = args.get("limit", 10)
     return {"count": len(rows), "hospitals": [_hospital_card(h) for h in rows[:limit]], "note": NEUTRAL_NOTE}
+
+
+def _search_by_name(name: str, args: JSON, ctx: ToolContext) -> JSON:
+    """병원 이름만으로 찾기 (12/2): 전에는 진료과가 있어야만 찾을 수 있어, 이름을 말하면 "데이터에 없다"고 답했음.
+    이름으로 물은 병원은 등록 여부로 거르지 않음 — 공개 범위(등록 병원만, 결정 21)는 병원 서비스가 지킴."""
+    limit = args.get("limit", 10)
+    if ctx.hospitals is not None:
+        found = ctx.hospitals.search(dept_code=None, district=args.get("district"), registered_only=False,
+                                     open_on=args.get("open_on"), limit=limit, name=name)
+    else:
+        rows = [h for h in fd.HOSPITALS if name_matches(name, h["name_ko"], h["name_en"])]
+        found = {"count": len(rows), "hospitals": [_hospital_card(h) for h in rows[:limit]]}
+    return {**found, "note": NAME_SEARCH_NOTE if found["hospitals"] else NAME_NOT_FOUND_NOTE}
 
 
 def recommend_hospitals(args: JSON, ctx: ToolContext) -> JSON:
@@ -622,15 +667,18 @@ def build_registry() -> ToolRegistry:
     r.register(Tool(
         "search_hospitals",
         "대구 병원을 조건으로 검색해 **여러 곳을 이름순**으로 돌려준다 (추천·순위 아님 — 추천 요청은 recommend_hospitals). "
-        "기본은 외국인환자 유치의료기관 등록 병원만. language를 주면 그 언어로 응대하는 직원이 있는 병원만 (AI 번역 채팅은 기준 아님).",
+        "기본은 외국인환자 유치의료기관 등록 병원만. language를 주면 그 언어로 응대하는 직원이 있는 병원만 (AI 번역 채팅은 기준 아님). "
+        "사용자가 **특정 병원을 이름으로** 물으면 name에 그 이름을 넣는다 (department 없이 name만 줘도 됨). "
+        "department와 name 중 하나는 꼭 준다.",
         {"type": "object", "properties": {
             "department": {"type": "string", "description": "한국어 진료과명. 예: 피부과, 성형외과, 치과, 내과, 가정의학과, 정형외과, 한방"},
+            "name": {"type": "string", "description": "병원 이름(일부만도 됨, 한국어·영어). 사용자가 말한 그대로. 예: 경대연합내과"},
             "district": {"type": "string", "description": DISTRICT_HELP},
             "language": {"type": "string", "enum": LANGS, "description": "사용자 언어 코드"},
             "open_on": {"type": "string", "enum": WEEKDAYS, "description": "그 요일에 진료하는 곳만"},
             "registered_only": {"type": "boolean", "description": "기본 true"},
             "limit": {"type": "integer", "minimum": 1, "maximum": 10}},
-         "required": ["department"]},
+         "required": []},
         search_hospitals, "병원찾기"))
     r.register(Tool(
         "recommend_hospitals",

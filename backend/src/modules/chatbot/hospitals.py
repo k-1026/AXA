@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ai.agent.session_store import JSON
-from ai.agent.tools.chat_tools import DEPT_CODES
+from ai.agent.tools.chat_tools import DEPT_CODES, name_matches
 from core.errors import AppError
 from modules.hospital import service as hospital_service
 from modules.hospital.models import Hospital
@@ -105,12 +105,15 @@ class HospitalGateway:
             self._lang_map = {x.hospital_id: (_family(x.direct), _family(x.interpret)) for x in tenant_api.language_support(self.db)}
         return self._lang_map
 
-    def search(self, *, dept_code: str, district: str | None, registered_only: bool, open_on: str | None,
-               limit: int) -> JSON:
+    def search(self, *, dept_code: str | None, district: str | None, registered_only: bool, open_on: str | None,
+               limit: int, name: str | None = None) -> JSON:
+        """`name`이 있으면 이름(한·영)에 그 말이 들어간 병원만 (12/2 — 이름으로 물으면 찾지 못했음). 진료과 없이 이름만도 됨."""
         rows = hospital_service.list_hospitals(
             self.db, dept=dept_code, sggu=f"대구{district}" if district else None,
             registered=True if registered_only else None, open_on=open_on,
         )
+        if name:
+            rows = [h for h in rows if name_matches(name, h.name_ko, h.name_en)]
         return {"count": len(rows), "hospitals": [_brief(h, self._langs()) for h in rows[:limit]]}
 
     def _detail(self, hospital_id: int):
