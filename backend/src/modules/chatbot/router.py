@@ -19,7 +19,7 @@ from core.db import get_db
 from core.errors import AppError
 from core.security import PatientPrincipal, current_patient, patient_uuid
 from modules.chatbot import service
-from modules.chatbot.schemas import AskRequest, SessionDetail, SessionOut
+from modules.chatbot.schemas import AskRequest, MessageOut, SessionDetail, SessionOut
 
 log = logging.getLogger(__name__)
 
@@ -91,6 +91,14 @@ def list_sessions(db: Db, me: Me, limit: Annotated[int, Query(ge=1, le=service.L
 def get_session(session_id: str, db: Db, me: Me):
     """한 대화의 메시지(개인정보를 가린 글만, 오래된 순). 카드는 저장하지 않아 없음. 남의 대화면 404."""
     return service.get_session(db, patient_uuid(me), session_id)
+
+
+@router.post("/sessions/{session_id}/booking-sent", response_model=MessageOut)
+def note_booking_sent(session_id: str, db: Db, me: Me, language: Annotated[str | None, Query(max_length=16)] = None):
+    """챗봇에서 넘어가 예약 화면에서 신청을 보낸 뒤 부름 (12/2): 그 대화에 \"예약 신청을 보냈어요 … 확정되면 알림\" 고정 문구를 저장하고 돌려줌.
+    글은 서버가 만든다 (방금 10분 안에 보낸 내 확인 대기 요청 기준, AI 생성 아님 → refused=true). 같은 안내가 있으면 다시 넣지 않음.
+    남의 대화·방금 보낸 요청이 없으면 404 not_found. language = 화면 언어(없으면 대화 언어)."""
+    return service.note_booking_sent(db, patient_uuid(me), session_id, language)
 
 
 @router.delete("/sessions/{session_id}", status_code=204)

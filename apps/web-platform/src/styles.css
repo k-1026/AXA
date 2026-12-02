@@ -7481,3 +7481,17 @@ html.dock-big .chat-dock-fab { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .chat-streaming .chat-answer p:last-child::after { animation: none; }
 }
+
+/* 챗봇 예약 폼 카드 안의 선택지 (12/2, features/chatbot/BookingChoices.tsx): 빈칸을 채팅 안에서 버튼으로 고름 */
+.chat-choices { margin: 6px 0 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.chat-choices-title { margin: 0 0 6px; font-weight: 700; font-size: 0.9rem; }
+.chat-choice-label { display: block; margin: 8px 0 4px; font-size: 0.8rem; font-weight: 700; color: var(--text-muted, #5b6472); }
+.chat-choice-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-card button.chat-choice { min-height: 36px; padding: 6px 12px; border: 1px solid #b6c2d6; border-radius: 999px; background: #fff; color: var(--text); font-size: 0.85rem; cursor: pointer; }
+.chat-card button.chat-choice:hover { border-color: var(--accent); }
+/* 고른 버튼: 진한 바탕 + 체크 표시 + 바깥 테두리 — 색만으로 구분하지 않게 (12/2, "표시가 약하다") */
+.chat-card button.chat-choice.is-on { border-color: #1746a2; background: #1746a2; color: #fff; font-weight: 800; box-shadow: 0 0 0 3px rgb(31 111 235 / 0.28); }
+.chat-card button.chat-choice.is-on::before { content: "✓"; margin-right: 5px; font-weight: 900; }
+.chat-choice-note textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: 0.85rem; resize: vertical; }
+.chat-card button.chat-choices-go { display: block; width: 100%; margin: 12px 0 6px; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+.chat-card button.chat-choices-go:disabled { opacity: .45; cursor: default; }

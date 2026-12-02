@@ -18,6 +18,7 @@ import { recordEvent } from '../features/hospital/pageView';
 import { treatmentsFor } from '../features/hospital/treatments';
 import type { DepartmentKey } from '../features/hospital/types';
 import { appliedPatches, currentStep, markReady, stopReplay, unmarkReady, useReplay, type Target } from '../features/chatbot/replay';
+import { noteBookingSent } from '../features/chatbot/useConversations';
 
 // 공개 URL로 배포된 화면인지 (localhost·127.0.0.1이 아니면 공개 배포로 봄) — "예시 일정 · 실제 예약 아님" 문구용
 const IS_PUBLIC_DEPLOY = typeof window !== 'undefined'
@@ -58,7 +59,7 @@ function ReserveForm() {
   const consult = useConsultThreads();
   const today = todayKst();
   const nowTime = nowKstTime();
-  const { account } = useAuth();
+  const { account, token } = useAuth();
   const [draft] = useState(() => readDraft(id, today, account));
   const [month, setMonth] = useState(draft.month ?? today.slice(0, 7)); // YYYY-MM
   const [date, setDate] = useState(draft.date ?? '');
@@ -120,7 +121,9 @@ function ReserveForm() {
       document.querySelector('.reserve-page .is-ai-now, .reserve-page .is-ai-missing')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     return () => cancelAnimationFrame(raf);
   }, [aiStep]);
-  const aiCls = (t: Target, base?: string) => [base, ai && aiPatch[t] && !aiSkipped.includes(t) && 'ai-filled', aiStep === t && 'is-ai-now',
+  // 채운 칸이 모두 환자가 채팅에서 고른 값이면 "AI가 채웠어요" 대신 "고르신 내용으로 채웠어요"
+  const aiAllPicked = ai && Object.keys(aiPatch).length > 0 && (Object.keys(aiPatch) as Target[]).every((x) => replay.picked.includes(x));
+  const aiCls = (t: Target, base?: string) => [base, ai && aiPatch[t] && !aiSkipped.includes(t) && !replay.picked.includes(t) && 'ai-filled', aiStep === t && 'is-ai-now',
     aiMissing.includes(t) && 'is-ai-missing'].filter(Boolean).join(' ') || undefined;
 
   // 다시 채운 날짜·시간이 지금은 예약 안 되면 비움 (병원 정보를 받은 뒤 한 번)
@@ -212,7 +215,11 @@ function ReserveForm() {
       );
       writeSessionSetting(draftKey(id), null);
       setDone(true);
-      if (ai) stopReplay();
+      if (ai) {
+        // 챗봇에서 넘어와 보낸 예약: 챗봇 대화에도 "신청 완료 · 확정되면 알림" 한 줄 (AI를 부르지 않는 고정 문구, 12/2)
+        void noteBookingSent(account, token, i18n.language, t('replay.sentNote', { hospital: nameOf(h), when: `${dateLabel(date)} ${time}` }), t('reserve.toBookings'));
+        stopReplay();
+      }
     } catch (err) {
       setError(t(bookingErrorKey(err)));
     } finally {
@@ -262,7 +269,7 @@ function ReserveForm() {
         <div className="reserve-ai-note" role="status">
           <span className="ai-badge">{t('replay.agent')}</span>
           <p>
-            {t(aiPlaying ? 'replay.reservePlaying' : aiMissing.length ? 'replay.reserveMissing' : 'replay.reserveWaiting')}
+            {t(aiPlaying ? 'replay.reservePlaying' : aiMissing.length ? 'replay.reserveMissing' : aiAllPicked ? 'replay.reservePicked' : 'replay.reserveWaiting')}
             {aiMissing.length > 0 && <strong> {aiMissing.map((m) => t(`replay.step.${m}`)).join(' · ')}</strong>}
           </p>
           <button type="button" onClick={stopReplay}>{t(aiPlaying ? 'replay.manual' : 'replay.clearAi')}</button>
@@ -283,7 +290,7 @@ function ReserveForm() {
               if (!d) return <span key={`e${i}`} />;
               const ok = isBookable(h, d, today, nowTime);
               const cls = ['reserve-day', ok && 'is-open', d === date && 'is-selected', d === today && 'is-today',
-                d === date && ai && aiPatch.date && 'ai-filled'].filter(Boolean).join(' ');
+                d === date && ai && aiPatch.date && !replay.picked.includes('date') && 'ai-filled'].filter(Boolean).join(' ');
               return (
                 <button key={d} type="button" className={cls} disabled={!ok} aria-pressed={d === date} onClick={() => pickDate(d)}>
                   {Number(d.slice(8))}

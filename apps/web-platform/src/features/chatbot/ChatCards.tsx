@@ -8,6 +8,7 @@ import type { ChatCard, HospitalBrief } from './chatApi';
 import { localHospitalName } from '../hospital/localize';
 import { useHospitals } from '../hospital/useHospitals';
 import { BookingDraftActions, QuestionCard } from './ActionCards';
+import { BookingChoices } from './BookingChoices';
 import { replayKey, startReplay, useReplay, webHospitalId, type ReplayCard } from './replay';
 import { withFade } from '../../components/fade';
 
@@ -78,6 +79,8 @@ function FormCard({ card }: { card: Extract<ChatCard, { type: 'booking_form' }> 
       {card.data.missing.length > 0 && (
         <p className="chat-card-missing">{t('replay.formMissing')} <strong>{card.data.missing.map((m) => t(`replay.step.${field[m] ?? m}`)).join(' · ')}</strong></p>
       )}
+      {/* 빈칸은 채팅 안에서 고르고(12/2) → 예약 화면에서 확인·동의·보내기. 예약 화면에서 직접 채우는 길도 그대로 */}
+      {webId && card.data.missing.length > 0 && <BookingChoices data={card.data} webId={webId} />}
       {webId ? <WatchButton card={card} webId={webId} /> : <p className="chat-card-note">{t('replay.formNoPage')}</p>}
     </section>
   );

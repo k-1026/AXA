@@ -968,6 +968,15 @@
     "waitingMissing": "Những gì bạn nói đã được điền. Vui lòng tự chọn các ô trống màu tím trên màn hình đặt lịch",
     "reserveMissing": "AI chỉ điền những gì bạn nói. Vui lòng tự chọn các ô màu tím:",
     "clearAi": "Xóa dấu AI",
-    "consentHere": "Khi điền xong, đánh dấu đồng ý ở đây và tự gửi (AI không tự gửi)"
+    "consentHere": "Khi điền xong, đánh dấu đồng ý ở đây và tự gửi (AI không tự gửi)",
+    "pick": {
+      "title": "Hãy chọn các mục còn lại",
+      "go": "Xem lại và gửi ở trang đặt lịch",
+      "need": "Chọn đủ các mục để tiếp tục",
+      "note": "Nội dung tư vấn (không bắt buộc)",
+      "noTimes": "Ngày này không còn giờ trống. Vui lòng chọn ngày khác"
+    },
+    "reservePicked": "Đã điền theo lựa chọn của bạn. Hãy kiểm tra, sửa nếu cần, rồi đồng ý và gửi",
+    "sentNote": "Đã gửi yêu cầu đặt lịch: {{hospital}} · {{when}}\nKhi bệnh viện xác nhận hoặc đề xuất giờ khác, chúng tôi sẽ thông báo cho bạn. Bạn có thể theo dõi trong Quản lý đặt lịch."
   }
 }

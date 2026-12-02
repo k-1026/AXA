@@ -31,7 +31,8 @@ export type ChatCard =
       data: {
         hospital_id: number;
         hospital_name_en?: string | null;
-        known: { department_code?: string; preferred_slots?: string[]; language?: string; nationality?: string; inquiry?: string };
+        known: { department_code?: string; preferred_slots?: string[]; language?: string; nationality?: string; inquiry?: string;
+          visa_needed?: boolean }; // visa_needed: 서버는 안 넣음 — 채팅 안 선택지(BookingChoices)에서 환자가 고른 값 (12/2)
         missing: string[];
       };
     }
@@ -112,6 +113,12 @@ type StreamEvent =
   | { type: 'reset' }
   | { type: 'done'; response: ChatResponse }
   | { type: 'error'; status: number; code: string; detail?: Record<string, unknown> };
+
+// 챗봇에서 넘어가 예약 화면에서 신청을 보낸 뒤: 그 대화에 "신청 완료 · 확정되면 알림" 고정 문구를 서버에 저장 (12/2).
+// 글은 서버가 만들어 돌려줌 → 새로고침해도 대화에 남음. 방금 보낸 요청이 없거나 남의 대화면 404
+export const noteBookingSentOnServer = (token: string, sessionId: string, language: ChatLang) =>
+  api<{ role: 'assistant'; content: string; refused: boolean; created_at: string }>(
+    `/chatbot/sessions/${encodeURIComponent(sessionId)}/booking-sent?language=${encodeURIComponent(language)}`, { method: 'POST', token });
 
 export const deleteChatSession =(token: string, sessionId: string) =>
   api<void>(`/chatbot/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE', token });

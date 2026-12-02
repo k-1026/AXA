@@ -108,3 +108,47 @@ def test_aftercare_tool_uses_gateway(db):
     off = _req(db, p, _tenant(db, 9002, aftercare_on=False))
     out = build_registry().run("open_aftercare_thread", {"booking_id": str(off.id), "topic": "documents", "message": "x"}, ctx)
     assert out["status"] == "not_available" and "directly" in out["reason"]
+
+
+# ── 예약 신청 완료 안내를 대화에 저장 (12/2): POST /chatbot/sessions/{id}/booking-sent ──
+def _session(db, patient_id: str, lang="ko"):
+    from modules.chatbot.models import ChatSession
+    s = ChatSession(patient_id=uuid.UUID(patient_id), lang=lang, title="예약")
+    db.add(s)
+    db.commit()
+    return str(s.id)
+
+
+def test_booking_sent_note_is_saved_once_and_shown_after_reload(client, db):
+    h = make_hospital(db)
+    h.name_en = "Example Dermatology Clinic"
+    db.commit()
+    p = patient(client)
+    sid = _session(db, me(client, p))
+    url = f"/api/v1/chatbot/sessions/{sid}/booking-sent"
+    assert client.post(url, headers=p).status_code == 404  # 방금 보낸 요청이 없음
+
+    assert post(client, h, p, preferred_slots=[slot(3)]).status_code == 201
+    r = client.post(url, headers=p)
+    assert r.status_code == 200, r.json()
+    note = r.json()
+    assert note["role"] == "assistant" and note["refused"] is True  # 고정 문구 — 'AI 생성' 아님
+    assert note["content"].startswith("예약 신청을 보냈어요: ") and h.name_ko in note["content"] and "알림" in note["content"]
+    assert client.post(url, headers=p).json()["content"] == note["content"]  # 두 번 불러도 한 줄만
+    msgs = client.get(f"/api/v1/chatbot/sessions/{sid}", headers=p).json()["messages"]  # 새로고침 = 다시 불러오기
+    assert [m["content"] for m in msgs] == [note["content"]]
+    en = client.post(url + "?language=en", headers=p).json()["content"]  # 화면 언어로
+    assert en.startswith("Your booking request was sent: Example Dermatology Clinic")
+
+
+def test_booking_sent_note_only_for_my_session_and_my_booking(client, db):
+    h = make_hospital(db)
+    a = patient(client)
+    b = patient(client, email="other-note@example.com")
+    sid_a = _session(db, me(client, a))
+    assert post(client, h, a, preferred_slots=[slot(3)]).status_code == 201
+    assert client.post(f"/api/v1/chatbot/sessions/{sid_a}/booking-sent", headers=b).status_code == 404  # 남의 대화
+    sid_b = _session(db, me(client, b))
+    assert client.post(f"/api/v1/chatbot/sessions/{sid_b}/booking-sent", headers=b).status_code == 404  # 내가 보낸 요청은 없음
+    assert client.post(f"/api/v1/chatbot/sessions/{sid_a}/booking-sent").status_code == 401
+    assert client.post("/api/v1/chatbot/sessions/not-a-uuid/booking-sent", headers=a).status_code == 404

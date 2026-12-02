@@ -6,7 +6,7 @@ import { ApiError } from '../../components/api';
 import { useAuth } from '../../components/auth';
 import { readSessionSetting, writeSessionSetting } from '../../components/storage';
 import { searchText, uid, useLocalized } from '../../lib/common';
-import { askChatbotStream, chatLang, deleteChatSession, getChatSession, listChatSessions } from './chatApi';
+import { askChatbotStream, chatLang, deleteChatSession, getChatSession, listChatSessions, noteBookingSentOnServer } from './chatApi';
 import { GREETING, SAMPLE_CONVERSATIONS } from './sampleConversations';
 import { replyToChip, replyToText, type BotReply } from './replies';
 import { dotDate } from './time';
@@ -70,6 +70,27 @@ function save(key: AccountKey, list: Conversation[]) {
 }
 
 const now = () => new Date().toISOString();
+
+// 챗봇에서 넘어가 예약 화면에서 신청을 보냈을 때: 마지막으로 보던 대화에 완료 안내 한 줄 (12/2).
+// AI 답이 아니라 고정 문구 → 'AI 생성' 표시 없음. 서버 대화면 서버에 저장하고(POST …/booking-sent) 서버가 만든 글을 씀
+// → 새로고침해도 남음. 서버 대화가 아니거나 저장에 실패하면 화면에만 넣음(fallback). 보던 대화가 없으면 아무것도 하지 않음
+export async function noteBookingSent(account: AccountKey, token: string | null, language: string, fallback: string, linkLabel: string) {
+  if (account !== currentAccount()) return;
+  const last = readSessionSetting(`chat.last@${account}`);
+  const conv = memory.get(account)?.find((c) => c.id === last || c.serverId === last);
+  if (!last || !conv) return;
+  let text = fallback;
+  if (token && conv.serverId) {
+    try {
+      text = (await noteBookingSentOnServer(token, conv.serverId, chatLang(language))).content;
+    } catch {
+      /* 화면에만 */
+    }
+  }
+  if (account !== currentAccount()) return; // 기다리는 사이 계정이 바뀜
+  const msg: ChatMessage = { id: uid(), role: 'bot', text, at: now(), chips: [{ label: linkLabel, action: { kind: 'link', to: '/mypage/bookings' } }] };
+  save(account, (memory.get(account) ?? []).map((c) => (c.id === conv.id ? { ...c, messages: [...c.messages, msg] } : c)));
+}
 
 function newConversation(): Conversation {
   const at = now();

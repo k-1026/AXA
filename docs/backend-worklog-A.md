@@ -24,6 +24,13 @@
 
 ## 기록
 
+### 2026-12-02 · integration-1201 · Claude (챗봇 예약: 채팅 안 선택지 · 신청 완료 안내 저장)
+- 한 일: ① 화면 — 예약 폼 카드에 빈칸 선택지(날짜·시간·진료과·상담 언어·국적·비자, 상담 내용은 글). 다 고르면 예약 화면에 채움(AI 다시 안 부름), 동의·보내기는 그대로 환자가. 환자가 고른 칸은 예약 화면에서 'AI' 표시 없음. 빈칸 있는 폼은 자동으로 예약 화면에 넘기지 않음 ② 프롬프트 — "아래 카드에서 고르세요"로 안내 ③ 서버 — 새 `POST /chatbot/sessions/{id}/booking-sent`: 신청을 보낸 뒤 그 대화에 완료 안내 고정 문구를 저장(6개 언어, `chatbot/service.py` `SENT_NOTE`). 환자가 보낸 글을 assistant 글로 저장하지 않으려고 글은 서버가 만듦. `refused=True`로 저장해 'AI 생성' 표시가 안 붙음 → 다음 턴 LLM 기록에도 들어가 "신청이 보내졌다"를 앎
+- 바뀐 계약: contracts 8절 변경 이력 (엔드포인트 추가만)
+- 테스트: backend+ai 805 passed (`test_chatbot_bookings.py` 2개 추가: 한 번만 저장·다시 불러와도 보임·언어, 남의 대화·남의 요청·비로그인 404/401)
+- 다음 할 일: 새로고침 뒤에는 [예약 관리로] 버튼 없이 글만 보임(서버는 글만 저장) · 6개 언어 화면 확인은 한국어만 함
+- B에게 요청: 없음 (`booking.service.list_for_patient`만 호출)
+
 ### 2026-12-02 · integration-1201 · Claude (회원 등급 변경 요청 → 관리자 수락)
 - 한 일: 병원이 대시보드에서 등급 변경을 **요청**하고 관리자가 **수락해야 바뀌게**. `admin/service.py`에 `pending_plan`·`request_plan`·`cancel_plan_request`·`decide_plan_request`·`last_plan_decision`, `admin/router.py`에 `POST /admin/tenants/{id}/plan-request/{approve|reject}`, `tenant/router.py`에 `POST`·`DELETE /tenant/me/plan-request` + `/tenant/me` 응답 2칸. 새 칸 없이 `tenants.requested_plan`을 씀: 입점한 병원의 값이 지금 등급과 다르면 '요청 대기'. 그래서 **입점 승인 때·관리자가 직접 등급을 바꿀 때 `requested_plan`을 비움**. 기록은 admin_logs `update`에 "등급 변경 요청…" 한 줄씩(새 종류 없음). 화면: 대시보드 회원제 카드(요청·취소·결과), 관리자 표 등급 칸(수락·거절), 대시보드 수수료는 서버 등급으로 계산. 배경: 대시보드가 브라우저 저장값(없으면 프리미엄)으로 8%를 보여 주고 관리자·정산은 13% (`docs/전체-점검-2026-12-02.md` 5번)
 - 바뀐 계약: contracts 8절 변경 이력 (엔드포인트 추가 · `/tenant/me` 응답 칸 추가만)

@@ -144,6 +144,8 @@ function DockPanel({ onClose }: { onClose: () => void }) {
       const card = m.cards?.find((c): c is ReplayCard => c.type === 'booking_draft' || c.type === 'booking_form');
       if (!card) continue;
       const webId = webHospitalId(items, card.data.hospital_id);
+      // 빈칸이 있는 예약 폼은 자동으로 넘기지 않음 — 채팅 안 선택지에서 고른 뒤 환자가 버튼으로 넘어감 (12/2)
+      if (card.type === 'booking_form' && card.data.missing.length > 0) continue;
       if (webId) void startReplay(card, webId);
     }
   }, [active, items]);

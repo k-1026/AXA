@@ -27,6 +27,7 @@ export type Replay = {
   status: 'playing' | 'waiting' | 'sent'; // waiting = 환자가 빈칸·동의·보내기를 할 차례
   slots: string[]; // 희망 일시 전부 (화면에는 첫 번째)
   missing: Target[]; // 환자가 직접 채울 칸 (예약 폼 카드)
+  picked: Target[]; // 환자가 채팅 안 선택지에서 직접 고른 칸 — 예약 화면에서 'AI' 표시를 붙이지 않음 (12/2)
 };
 
 // 챗봇 병원 id(숫자) → 웹 병원 id. 시연 병원은 DEMO-9001 모양 (ChatCards 병원 링크와 같은 규칙)
@@ -40,7 +41,9 @@ type Values = { slots: string[]; dept?: string; language?: string; nationality?:
 function valuesOf(card: ReplayCard): Values {
   if (card.type === 'booking_form') {
     const k = card.data.known;
-    return { slots: k.preferred_slots ?? [], dept: k.department_code, language: k.language, nationality: k.nationality, note: k.inquiry };
+    // visa: 서버는 넣지 않음 (모델이 지어 넣던 칸) — 채팅 안 선택지에서 환자가 직접 고른 경우만 (BookingChoices, 12/2)
+    const visa = k.visa_needed === true ? 'yes' : k.visa_needed === false ? 'no' : undefined;
+    return { slots: k.preferred_slots ?? [], dept: k.department_code, language: k.language, nationality: k.nationality, visa, note: k.inquiry };
   }
   const d = card.data.draft as Record<string, unknown>;
   const visa = d.visa_needed === true ? 'yes' : d.visa_needed === false ? 'no' : undefined;
@@ -106,12 +109,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, reduced() ? Math.
 const PACE = { navigate: 1100, patch: 750 }; // 화면 이동 뒤 · 칸 하나 채운 뒤 기다리는 시간
 
 let run = 0; // 새 재생이 시작되면 이전 재생은 멈춤
-export async function startReplay(card: ReplayCard, webId: string) {
+export async function startReplay(card: ReplayCard, webId: string, picked: Target[] = []) {
   const my = ++run;
   const events = eventsFrom(card, webId);
   const v = valuesOf(card);
   const missing = card.type === 'booking_form' ? [...new Set(card.data.missing.flatMap((m) => MISSING[m] ?? []))] : [];
-  set({ key: replayKey(card), hospital: webId, events, index: -1, status: 'playing', slots: v.slots, missing });
+  set({ key: replayKey(card), hospital: webId, events, index: -1, status: 'playing', slots: v.slots, missing, picked });
   for (let i = 0; i < events.length; i++) {
     if (my !== run) return;
     const e = events[i];

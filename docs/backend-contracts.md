@@ -260,6 +260,7 @@
 
 | 날짜 | 절 | 바뀐 것 | 누가 (A/B) | PR |
 |---|---|---|---|---|
+| 2026-12-02 | 7 | 새 `POST /chatbot/sessions/{id}/booking-sent?language=` (환자 토큰): 챗봇에서 넘어가 예약 화면에서 신청을 보낸 뒤, 그 대화에 "예약 신청을 보냈어요 … 확정되면 알림" 고정 문구를 저장하고 `MessageOut`으로 돌려줌. 글은 서버가 만듦(방금 10분 안에 보낸 내 pending 요청 기준, `refused=true` = AI 생성 아님), 같은 글이 있으면 다시 넣지 않음. 남의 대화·방금 보낸 요청 없음 = 404 `not_found`. 기존 엔드포인트 변경 없음. `booking.service.list_for_patient`만 부름(`chatbot/bookings.py` `latest_sent`) | A | (integration-1201) |
 | 2026-12-02 | 3·6-2 | **회원 등급 변경 요청**: 새 `POST /tenant/me/plan-request` `{plan}`(직원 토큰, 등급은 안 바뀜 · 지금 등급과 같거나 승인 전 병원이면 422) · `DELETE /tenant/me/plan-request`(요청 취소) · `POST /admin/tenants/{id}/plan-request/approve`·`/reject`(관리자 토큰, 요청 없으면 422). `/tenant/me` 응답에 `plan_request`(대기 중인 희망 등급)·`plan_request_result`(approved·rejected). 관리자 목록 `plan_request` + flags `plan_request`. 새 칸·마이그레이션 없음 — `tenants.requested_plan`을 씀(입점 승인 때 비움) | A | (integration-1201, 커밋 전) |
 | 2026-12-02 | 4·6 | 병원 `visited`·`no-show`는 **확정 시간의 한국 날짜부터** (그 전이면 409 `booking.invalid_transition` + `detail.reason: "too_early"`·`detail.date`). 새 에러 코드 없음. 같은 날은 예약 시각 전이어도 됨 | A가 B 파일 수정 (**사용자 지시**, B 확인 필요) | `backend-A-visited-after-slot` → `backend` |
 | 2026-12-01 | 7 | 새 `POST /chatbot/ask/stream` (진행 상태 + 답 글 조각 스트리밍, NDJSON). `/ask`는 그대로 | A | `backend-A-chat-stream` → `backend` |

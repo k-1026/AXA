@@ -968,6 +968,15 @@
     "waitingMissing": "What you told me is filled in. Please pick the purple empty fields on the booking screen yourself",
     "reserveMissing": "The AI only filled in what you said. Please pick the purple fields yourself:",
     "clearAi": "Clear AI marks",
-    "consentHere": "When everything is filled in, tick the consents here and send it yourself (the AI never sends it)"
+    "consentHere": "When everything is filled in, tick the consents here and send it yourself (the AI never sends it)",
+    "pick": {
+      "title": "Pick the remaining items",
+      "go": "Review and send on the booking page",
+      "need": "Pick every item to continue",
+      "note": "What to ask (optional)",
+      "noTimes": "No times left on this day. Please pick another day"
+    },
+    "reservePicked": "Filled in with what you picked. Check it, change anything you need, then agree and send",
+    "sentNote": "Your booking request was sent: {{hospital}} · {{when}}\nWe'll notify you when the hospital confirms or proposes another time. You can follow it in My bookings."
   }
 }

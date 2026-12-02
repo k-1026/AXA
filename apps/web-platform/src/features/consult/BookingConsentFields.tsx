@@ -9,7 +9,7 @@ import { OVERSEAS_VERSION, type BookingExtra } from './bookingApi';
 // - 체류 형태: 판단은 가입 때 3문항(계정 값, 결정 28). 답이 없는 계정이면 여기서 3문항, 국내 거주면 요청 불가 안내
 // - 국적 · 단기 방문 재확인(제출 때 한 번 더, 국내 거주 외국인은 유치 대상 아님, 의료법 제27조 제3항 제2호)
 // - 동의: 병원에 요청 내용 전달(privacy) 항상 · 요청 사항을 적으면 번역(해외 AI)용 국외 이전(overseas_transfer)
-const COUNTRIES = ['TW', 'CN', 'HK', 'VN', 'JP', 'MN', 'TH', 'PH', 'SG', 'MY', 'KZ', 'RU', 'US', 'GB', 'AU'];
+export const COUNTRIES = ['TW', 'CN', 'HK', 'VN', 'JP', 'MN', 'TH', 'PH', 'SG', 'MY', 'KZ', 'RU', 'US', 'GB', 'AU'];
 
 export interface ConsentState {
   nationality: string;
