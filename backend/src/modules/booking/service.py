@@ -108,6 +108,11 @@ ACTIVE = ("pending", "proposed", "confirmed")
 KST = ZoneInfo("Asia/Seoul")
 
 
+def _today_kst():
+    """오늘 한국 날짜 (방문 완료·노쇼 날짜 확인용, 테스트에서 바꿔 끼움)"""
+    return utcnow().astimezone(KST).date()
+
+
 def _utc(d: datetime) -> datetime:
     return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
 
@@ -293,6 +298,13 @@ def staff_act(
     elif amount is not None or method is not None:
         raise AppError(422, "validation", "결제 금액은 결제 확인에만 넣을 수 있습니다", {"errors": [{"loc": ["amount"], "type": "extra"}]})
     req = staff_get(db, tenant_id, request_id)
+    if action in ("visited", "no_show") and req.status == "confirmed" and req.confirmed_slot is not None:
+        # 방문 완료·노쇼는 예약한 날(한국 날짜)부터 (12/2 점검: 12/9 예약을 12/2에 방문 완료 → 결제·별점까지 됐음)
+        # 같은 날이면 예약 시각 전이어도 됨 (일찍 온 환자)
+        day = _utc(req.confirmed_slot).astimezone(KST).date()
+        if _today_kst() < day:
+            raise AppError(409, "booking.invalid_transition", "예약한 날부터 처리할 수 있어요",
+                           {"from": req.status, "action": action, "reason": "too_early", "date": day.isoformat()})
     if action == "paid" and req.status == "visited":
         req.paid_amount, req.paid_method = amount, method
     if action == "propose" and slot is not None:
