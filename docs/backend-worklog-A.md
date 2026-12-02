@@ -24,6 +24,13 @@
 
 ## 기록
 
+### 2026-12-02 · backend-A-visited-after-slot · Claude (방문 완료는 예약한 날부터)
+- 한 일: 병원 `visited`·`no_show`를 확정 시간의 **한국 날짜부터**만 허용 (`booking/service.py` `staff_act`, 오늘 날짜는 `_today_kst()`). 그 전이면 409 `booking.invalid_transition` + `detail.reason "too_early"`·`date` — 상태·이벤트 그대로. 같은 날은 예약 시각 전이어도 됨(일찍 온 환자). `paid`는 `visited` 뒤라 따로 안 봄. 대시보드 처리 창(`bookingShared.tsx`): 예약한 날 전이면 [방문 완료]·[미방문] 비활성 + 안내, 서버 too_early는 "예약한 날부터…" 문구(전에는 "이미 다른 상태로 바뀐 예약"으로 잘못 보임). 배경: 12/2 후기 흐름 점검에서 12/9 예약을 12/2에 방문 완료 → 결제 확인 → 별점까지 됨 (`docs/후기-흐름-점검-2026-12-02.md`)
+- 바뀐 계약: contracts 8절 변경 이력 1줄 (새 코드 없음, detail.reason만)
+- 테스트: backend+ai 798 passed (새 `test_booking_visit_date.py` 5개). `conftest.py`는 기본으로 `_today_kst`를 2099-01-01로 — 미래 예약을 바로 방문 완료하는 기존 테스트 23개용
+- 다음 할 일: **시연 확인** — `seed_demo_shared.py`의 시연 확정 예약은 오늘+4일이라 발표 중 [방문 완료]를 누를 수 없음 (방문 완료 장면이 있으면 시드 조정 필요)
+- B에게 요청: **B 파일(`booking/service.py`) 수정 — 사용자 지시, 확인 부탁**
+
 ### 2026-12-01 · backend-A-ai-booking-form · Claude (챗봇 예약 폼 — human in the loop)
 - 한 일: 요청서에 빈칸이 있으면 AI가 글로 하나씩 묻지 않고 **예약 폼 카드(booking_form)**를 보냄 → 프론트(`frontend-chat-dock`)가 예약 화면에 아는 값만 채우고 빈칸은 환자가 직접
   - `ai/agent/tools/chat_tools.py`: `prepare_booking_request`의 needs_info에 `hospital_id`·`hospital_name_en`·`known`(사용자가 말한 값 중 형식이 맞는 것만: 진료과 코드·희망 일시·상담 언어·국적·문의. **비자는 넣지 않음** — 폼에서 환자가 고름)
