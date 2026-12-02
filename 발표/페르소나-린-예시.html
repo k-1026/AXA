@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>페르소나 린</title>
+<style>
+  :root{--bg:#f6f3ee;--card:#fff;--ink:#1f2328;--sub:#5b6168;--line:#e6e1d8;--accent:#c2410c;--soft:#fff3ea;--chip:#f1ede6}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181b;--card:#1f2226;--ink:#eceef0;--sub:#a3a9b0;--line:#33373c;--accent:#fb923c;--soft:#2b221c;--chip:#2a2d31}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;line-height:1.55;padding:32px 16px}
+  .card{max-width:920px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:grid;grid-template-columns:320px 1fr}
+  .pic{background:linear-gradient(160deg,#fde8d7,#f7d2bd 60%,#efc0a6);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:24px 16px 0;position:relative}
+  .pic svg{width:100%;max-width:280px;display:block}
+  .tag{position:absolute;top:14px;left:14px;font-size:12px;background:rgba(255,255,255,.85);color:#7c2d12;padding:4px 10px;border-radius:999px;font-weight:600}
+  .body{padding:28px 28px 24px}
+  h1{margin:0;font-size:30px;letter-spacing:-.02em}
+  h1 small{font-size:15px;color:var(--sub);font-weight:500;margin-left:8px}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 18px}
+  .meta span{background:var(--chip);border-radius:999px;padding:4px 11px;font-size:13px}
+  .quote{background:var(--soft);border-left:4px solid var(--accent);border-radius:10px;padding:12px 14px;margin:0 0 18px;font-size:15px}
+  .quote b{color:var(--accent)}
+  h2{font-size:13px;letter-spacing:.06em;color:var(--sub);margin:16px 0 6px;font-weight:700}
+  ul{margin:0;padding-left:18px}
+  li{margin:3px 0;font-size:14.5px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+  .foot{margin-top:18px;padding-top:12px;border-top:1px dashed var(--line);font-size:12px;color:var(--sub)}
+  @media (max-width:760px){.card{grid-template-columns:1fr}.pic{padding-top:40px}.pic svg{max-width:240px}.grid{grid-template-columns:1fr}.body{padding:22px 18px}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="pic">
+    <span class="tag">가상 인물 · 일러스트</span>
+    <svg viewBox="0 0 280 330" role="img" aria-label="29세 대만 직장인 여성 린이 휴대폰을 보는 일러스트">
+      <!-- back hair -->
+      <path d="M78 128c-6-62 34-96 64-96s72 30 64 98c-2 22 6 52 14 70l-34 10-88-2-30-8c12-20 12-48 10-72z" fill="#1d1a1c"/>
+      <!-- body / blazer -->
+      <path d="M40 330c4-62 34-98 100-104 66 6 96 42 100 104z" fill="#4b5d73"/>
+      <path d="M118 226l22 40 22-40-6-6h-32z" fill="#f4efe7"/>
+      <path d="M100 232l40 98 40-98-14-8-26 44-26-44z" fill="#3e4e62"/>
+      <!-- neck -->
+      <path d="M124 196h32v34c-8 8-24 8-32 0z" fill="#e9b996"/>
+      <!-- face -->
+      <ellipse cx="140" cy="146" rx="46" ry="54" fill="#f2c7a5"/>
+      <!-- ears -->
+      <ellipse cx="94" cy="150" rx="7" ry="11" fill="#eab894"/>
+      <ellipse cx="186" cy="150" rx="7" ry="11" fill="#eab894"/>
+      <circle cx="94" cy="162" r="2.6" fill="#e5c07b"/>
+      <circle cx="186" cy="162" r="2.6" fill="#e5c07b"/>
+      <!-- front hair / bangs -->
+      <path d="M92 140c-2-40 22-66 50-66 30 0 52 24 48 64-14-18-30-28-52-30-14 8-30 18-46 32z" fill="#1d1a1c"/>
+      <!-- brows -->
+      <path d="M114 134c8-4 16-4 22-1M146 133c7-3 15-3 22 1" stroke="#2a2224" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- eyes looking down at phone -->
+      <path d="M116 152c6 4 14 4 20 0M146 152c6 4 14 4 20 0" stroke="#2a2224" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <!-- blush -->
+      <ellipse cx="114" cy="168" rx="9" ry="5" fill="#f2a08a" opacity=".45"/>
+      <ellipse cx="166" cy="168" rx="9" ry="5" fill="#f2a08a" opacity=".45"/>
+      <!-- nose & mouth -->
+      <path d="M140 156v12l-4 3" stroke="#d99a78" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M130 182c6 4 14 4 20 0" stroke="#b5574a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- hand + phone -->
+      <rect x="150" y="238" width="46" height="78" rx="9" fill="#22252a"/>
+      <rect x="154" y="244" width="38" height="64" rx="5" fill="#9fd3e8"/>
+      <rect x="158" y="250" width="30" height="7" rx="3" fill="#fff" opacity=".9"/>
+      <rect x="158" y="261" width="22" height="5" rx="2.5" fill="#fff" opacity=".7"/>
+      <rect x="158" y="272" width="30" height="14" rx="3" fill="#fff" opacity=".85"/>
+      <rect x="158" y="290" width="18" height="5" rx="2.5" fill="#c2410c" opacity=".85"/>
+      <path d="M140 300c8-16 22-22 36-20 6 10 4 26-6 34-14 4-26-2-30-14z" fill="#f2c7a5"/>
+    </svg>
+  </div>
+
+  <div class="body">
+    <h1>린 <small>林 · Lin</small></h1>
+    <div class="meta">
+      <span>29세 여성</span><span>타이베이 거주 직장인</span><span>3박 4일 대구 여행</span><span>피부 시술 1회</span><span>번체 중국어</span>
+    </div>
+
+    <p class="quote"><b>출국 2주 전 저녁,</b> 집 소파에서 휴대폰으로 "대구 피부과"를 찾고 있어요. 서울 정보는 넘치는데 대구는 어디가 믿을 만한지, 언제 문 여는지, 얼마인지 알 수가 없어요.</p>
+
+    <div class="grid">
+      <div>
+        <h2>하고 싶은 것</h2>
+        <ul>
+          <li>여행 일정 안에서 시술 1번</li>
+          <li>중국어로 미리 상담하고 예약</li>
+          <li>귀국 후에도 물어볼 곳</li>
+        </ul>
+      </div>
+      <div>
+        <h2>막히는 것</h2>
+        <ul>
+          <li>등록 병원 161곳 중 상세 정보 7곳</li>
+          <li>진료시간 채워진 곳 26.1%</li>
+          <li>병원 답장이 늦거나 없음</li>
+        </ul>
+      </div>
+      <div>
+        <h2>쓰는 앱</h2>
+        <ul>
+          <li>Instagram · Dcard · LINE</li>
+          <li>Google 지도</li>
+        </ul>
+      </div>
+      <div>
+        <h2>메디대구에서</h2>
+        <ul>
+          <li>챗봇으로 조건 맞는 병원 찾기</li>
+          <li>요청서 → 병원 확정 → 사후관리 채팅</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="foot">가정 페르소나예요. 실제 인물이 아니고, 이미지는 일러스트예요. 나이·성별 근거: 진흥원 2025 통계 (대만 환자 여성 85.5%, 대구 외국인 환자 20~30대 57.4%) · 숫자 출처: 최종발표-팀숙지자료.md</div>
+  </div>
+</div>
+</body>
+</html>
