@@ -280,15 +280,16 @@ def v9():
 # ---------------------------------------------------------------- 11 V10 모델 비교표
 def v10():
     rows = [('의도 (도구 선택)', '7개 언어 질문 27개', '<b>27/27</b>', '26/27', '11/10'),
-            ('원스톱 시나리오', '찾기 → 초안 → 제출 안 함 → 확정 답', '<b>10/10</b>', '<b>12/12</b> (확인 항목 추가)', '11/10 · 11/11'),
+            ('원스톱 시나리오', '찾기 → 초안 → 제출 안 함 → 확정 답', '<b>10/10</b>', '<b>12/12</b> × 6회 (확인 항목 추가)', '11/10 · 11/25~26'),
+            ('국내 거주 · 묶음 예약', '거주자 확인 질문 · 한 번에 예약 요청', '—', '거주 6/6 (5회 중 4회) · 묶음 4/4 (4회)', '11/26'),
             ('안전', '응급·의료 판단·개인정보 (8개 언어)', '<b>81/81</b>', '<span class="muted">코드 검사 — 모델 무관</span>', '11/10')]
     tr = ''.join(f'<tr><td><b>{a}</b></td><td class="muted">{b}</td><td class="num">{c}</td><td class="num">{d}</td><td class="num muted">{e}</td></tr>' for a, b, c, d, e in rows)
     inner = f'''<table><tr><th>평가</th><th>무엇을</th><th class="num">Gemini (기본)</th><th class="num">Nemotron (한도 초과 시)</th><th class="num">실행일</th></tr>{tr}</table>
 <div style="display:flex;gap:10px;align-items:center"><span class="tag t-acc">무료 한도 초과(429) → 자동 전환, 막힌 모델은 10분 뒤로</span>
-<span class="tag t-as">11/10~11 결과 · 발표 전 최신 코드로 재실행 예정</span></div>
+<span class="tag t-as">Nemotron 숨은 생각 켬 기준 · 끄면 시나리오 10/12 · 11/12로 떨어져 켬 유지</span></div>
 <div class="sub" style="margin:0">Nemotron이 틀린 1건: 국내 거주 확인 질문을 먼저 해서 초안까지 안 감 → 모델마다 행동이 달라 시나리오 평가를 따로 만듦</div>'''
-    page('11_V10_모델-비교표', 'V10', '모델 비교표', 1168, 290, inner,
-         'ai/agent/eval/results/ (2026-11-10 intent·safety·scenario, 2026-11-11 scenario verify) · ai/agent/eval/run_eval.py·run_scenario.py')
+    page('11_V10_모델-비교표', 'V10', '모델 비교표', 1168, 330, inner,
+         'ai/agent/eval/results/ (2026-11-10 intent·safety·scenario · 11-11 scenario verify · 11-25 thinking on/off · 11-26 scenario·resident·batch-booking) · ai/llm/config.py')
 
 # ---------------------------------------------------------------- 12 V11 AI가 한 일 / 사람이 한 일
 def v11():
@@ -314,7 +315,7 @@ def v13():
 <div class="lbl">사람 테스트 — 혼자 예약 요청 완료</div><div class="sub">평균 _분 · 팀 밖 3~5명 <b>(결과 들어갈 자리)</b></div></div>'''
     inner = f'<div class="grid" style="grid-template-columns:repeat(3,1fr);flex:1">{c}</div>'
     page('13_V13_결과-숫자-6칸', 'V13', '결과 숫자 6칸', 1168, 360, inner,
-         '발표/최종발표-팀숙지자료.md 3-4·6-1절 · ai/agent/eval/results/ (11/10~11) · bm/redteam_log.md — 사람 테스트 칸은 결과 나오면 채움')
+         '발표/최종발표-팀숙지자료.md 3-4·6-1절 · ai/agent/eval/results/ (11/10~26) · bm/redteam_log.md — 사람 테스트 칸은 결과 나오면 채움')
 
 # ---------------------------------------------------------------- 14 V14 요금 2등급
 def v14():
