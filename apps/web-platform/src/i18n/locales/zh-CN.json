@@ -216,6 +216,16 @@
       "add": "添加日程",
       "directions": "路线",
       "toBookings": "预约管理",
+      "filter": {
+        "label": "显示",
+        "upcoming": "即将到来",
+        "past": "已过去",
+        "all": "全部"
+      },
+      "empty": {
+        "upcoming": "没有即将到来的行程。",
+        "past": "没有已过去的行程。"
+      },
       "tag": {
         "userAdded": "自行登记",
         "experience": "体验",

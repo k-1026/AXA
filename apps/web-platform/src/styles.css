@@ -1695,6 +1695,36 @@ a {
   color: var(--accent);
 }
 
+.mp-sched-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+
+.mp-sched-filter button {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.mp-sched-filter button.is-on {
+  border-color: var(--accent);
+  background: #e3edfd;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.mp-sched-empty {
+  margin: 8px 0 12px;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
 .tag-wait {
   background: #fff3dc;
   color: #9a6400;

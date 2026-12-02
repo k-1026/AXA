@@ -216,6 +216,16 @@
       "add": "Add plan",
       "directions": "Directions",
       "toBookings": "My bookings",
+      "filter": {
+        "label": "Show",
+        "upcoming": "Upcoming",
+        "past": "Past",
+        "all": "All"
+      },
+      "empty": {
+        "upcoming": "No upcoming plans.",
+        "past": "No past plans."
+      },
       "tag": {
         "userAdded": "Added by you",
         "experience": "Experience",

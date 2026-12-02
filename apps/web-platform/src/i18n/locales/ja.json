@@ -180,6 +180,16 @@
       "add": "予定を追加",
       "directions": "ルート案内",
       "toBookings": "予約管理",
+      "filter": {
+        "label": "表示",
+        "upcoming": "予定",
+        "past": "過去の予定",
+        "all": "すべて"
+      },
+      "empty": {
+        "upcoming": "今後の予定はありません。",
+        "past": "過去の予定はありません。"
+      },
       "tag": {
         "userAdded": "自分で追加",
         "experience": "体験",

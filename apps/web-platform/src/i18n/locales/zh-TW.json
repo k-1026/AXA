@@ -216,6 +216,16 @@
       "add": "新增行程",
       "directions": "路線",
       "toBookings": "預約管理",
+      "filter": {
+        "label": "顯示",
+        "upcoming": "即將到來",
+        "past": "已過去",
+        "all": "全部"
+      },
+      "empty": {
+        "upcoming": "沒有即將到來的行程。",
+        "past": "沒有已過去的行程。"
+      },
       "tag": {
         "userAdded": "自行登錄",
         "experience": "體驗",

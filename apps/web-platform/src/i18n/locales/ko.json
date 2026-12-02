@@ -216,6 +216,16 @@
       "add": "일정 추가",
       "directions": "길찾기",
       "toBookings": "예약 관리",
+      "filter": {
+        "label": "일정 보기",
+        "upcoming": "예정",
+        "past": "지난 일정",
+        "all": "전체"
+      },
+      "empty": {
+        "upcoming": "예정된 일정이 없어요.",
+        "past": "지난 일정이 없어요."
+      },
       "tag": {
         "userAdded": "직접 등록",
         "experience": "체험",
