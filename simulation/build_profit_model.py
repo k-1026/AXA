@@ -65,6 +65,9 @@ PATH_TOTAL = [6, 12, 18, 25, 30, 35, 40, 46, 51, 55, 60, 65]
 PATH_PREM = [0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 # 기본 병원당 월 진료 완료 배수 (가정 '기본 병원당 월 진료 완료' 대비). 1~2년차 1 = 0.7건, 3년차 0.9 ÷ 0.7 = 0.9건
 BASIC_MULT = [1] * 8 + [0.9 / 0.7] * 4
+# 환자 마케팅비 월 금액 (분기별, 2026-12-01 팀 결정 → 12/2 기준값 반영): 연차별 매출의 17% → 12% → 8%
+# = 월 19만 → 45만 → 58만 원 (매출 1,337만 / 4,502만 / 8,718만 원 × 비율 ÷ 12, 이전 기준 월 50만 원 고정 때 매출)
+MKT_PATH = [190_000] * 4 + [450_000] * 4 + [580_000] * 4
 
 # key, 항목, 단위, (보수, 기준, 낙관) 또는 수식 표시, 구분, 근거, 서식
 SECTIONS = [
@@ -91,7 +94,6 @@ SECTIONS = [
     ]),
     ("고정비·확보비", [
         ("other_fixed", "기타 월 고정비 (인건비·마케팅 제외)", "원", (210000, 210000, 210000), "팀 가정", "기존 271만 원 = 운영 인력 250만 + 호스팅 6만(확인값) + 보증보험 10만(가정) + 수작업 5만(가정). 인력 250만은 아래 L로 대체", "#,##0"),
-        ("mkt", "월 환자 확보 마케팅비", "원", (500000, 500000, 500000), "새 가정", "예산은 팀 결정 사항이라 세 시나리오 동일. 결과(CAC)는 전환으로 달라짐", "#,##0"),
         ("onboard", "신규 병원 1곳 영업·온보딩 현금지출", "원", (150000, 100000, 80000), "새 가정", "방문·자료·교육 현금지출. 팀 인건비 제외 = 병원 CAC", "#,##0"),
     ]),
     ("현금흐름", [
@@ -129,6 +131,7 @@ def params(sc):
                 p[key] = vals[i]
     p["deal_value"] = 730000 * p["amt_mult"]
     p["inq_per_deal"] = 1 / (p["conv_book"] * p["conv_done"])
+    p["mkt_path"] = list(MKT_PATH)  # 세 시나리오 공통 (예산은 팀 결정)
     return p
 
 
@@ -154,7 +157,8 @@ def simulate(p, L):
         rev = fee_b + fee_p + sub + ad
         var_deal = inq * p["ai_cost"] + d * (p["support"] + p["payment"])
         contrib = rev - var_deal
-        fixed, mkt, onb = p["other_fixed"] * m, p["mkt"] * m, new * p["onboard"]
+        mkt_m = p["mkt_path"][i]  # 분기별 월 마케팅비 (연차마다 다른 금액)
+        fixed, mkt, onb = p["other_fixed"] * m, mkt_m * m, new * p["onboard"]
         pre = contrib - fixed - mkt - onb
         labor = L * m
         op = pre - labor
@@ -193,7 +197,8 @@ def summarize(qs, p, L):
     first_q = next((q["q"] for q in qs if q["op"] > 0), None)
     first_y = next((y["y"] for y in ys if y["op"] > 0), None)
     min_q = min(qs, key=lambda q: q["cash_cum"])
-    reserve = p["reserve_m"] * (L + p["other_fixed"] + p["mkt"])
+    mkt_r = p["mkt_path"][qs.index(min_q)]  # 예비자금: 최저 현금 시점의 월 마케팅비
+    reserve = p["reserve_m"] * (L + p["other_fixed"] + mkt_r)
     return dict(revenue_total=sum(q["revenue"] for q in qs), op_total=sum(q["op"] for q in qs),
                 first_profit_year=first_y, first_profit_q=first_q,
                 min_cash=min_q["cash_cum"], min_cash_q=f"{min_q['q']} 말({YN[min_q['year']]})",
@@ -206,7 +211,9 @@ def y3_op(p, L, mods=None):
     mods = mods or {}
     p = dict(p)
     for k, m in mods.items():
-        if k in p:
+        if k == "mkt":
+            p["mkt_path"] = [v * m for v in p["mkt_path"]]
+        elif k in p:
             p[k] = p[k] * m
     p["inq_per_deal"] = 1 / (p["conv_book"] * p["conv_done"])
     L = L * mods.get("L", 1)
@@ -224,6 +231,7 @@ def y3_op(p, L, mods=None):
 P2X = [v * 2 if i else 0 for i, v in enumerate([0, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])]  # 0,1,2,4,…,20
 P2X = [int(v) for v in P2X]
 FAST = PATH_TOTAL[1:] + [PATH_TOTAL[-1] + 5]   # 한 분기 앞당김: 12,18,…,65,70
+
 LEVERS = [
     dict(key="prem", name="활발한 병원(월 4건) 2배", change="월 4건 하는 병원 3년차 말 10곳 → 20곳 (전체 병원 수는 그대로)",
          how="입점 병원이 실제로 환자를 받게 만들기 (진료과 맞춤 유입·병원 페이지 정비). 거래가 많은 병원은 수수료가 싼 프리미엄을 고른다고 봄",
@@ -237,9 +245,6 @@ LEVERS = [
     dict(key="fast", name="병원 확보 한 분기 앞당기기", change="입점 경로를 3개월 빠르게 (Q1 12곳 출발, 3년차 말 70곳)",
          how="개시 전에 선계약 병원을 확보해 Q1부터 12곳으로 출발",
          mod={"path_total": FAST}, cells="가정 전체 병원(기말) 경로 B~M = " + ",".join(map(str, FAST)), group="영업·운영"),
-    dict(key="mkt", name="마케팅비 효율화", change="환자 마케팅비 월 50만 → 30만 원 (같은 거래량 유지 가정)",
-         how="유료 광고 대신 병원 공동 콘텐츠·SNS·대만 커뮤니티 등 저비용 채널. 거래가 줄면 효과도 줄어듦",
-         mod={"mkt": 300_000}, cells="가정 월 환자 확보 마케팅비 D열 = 300,000", group="비용"),
     dict(key="onb", name="온보딩 온라인화", change="신규 병원 1곳 온보딩 현금지출 10만 → 5만 원",
          how="방문 대신 화상 교육·온보딩 자료로 병원 가입 처리",
          mod={"onboard": 50_000}, cells="가정 신규 병원 1곳 영업·온보딩 D열 = 50,000", group="비용"),
@@ -252,14 +257,17 @@ REF_LEVERS = [  # 요금안은 팀 확정이라 참고만
          mod={"sub_fee": 200_000}, cells="가정 프리미엄 월 이용료 D열 = 200,000", group="요금 (참고)"),
     dict(key="fee15", name="(참고) 기본 수수료 15%", change="13% → 15%", how="요금안 v4 변경이 필요하다. 이번 분석에서는 참고로만 본다",
          mod={"fee_basic": 0.15}, cells="가정 기본 수수료율 D열 = 15%", group="요금 (참고)"),
+    dict(key="mkt50", name="(참고) 마케팅비 월 50만 원 고정 (12/1 이전 기준)", change="연차별 매출의 17→12→8% (월 19만 → 45만 → 58만) → 3년 내내 월 50만 원",
+         how="이전 기준값과 비교용. 같은 거래량 가정", mod={"mkt_path": [500_000] * 12},
+         cells="가정 환자 마케팅비 경로 B~M = 500,000", group="비용 (참고)"),
 ]
 COMBOS = [
-    dict(key="comboA", name="묶음 A: 영업·운영으로 바꿀 수 있는 것", change="활발한 병원 2배 + 기본 1.05건 + 마케팅 30만",
-         how="요금은 그대로, 팀 실행으로 바꿀 수 있는 세 가지", mod={"path_prem": P2X, "deals_basic": 1.05, "mkt": 300_000},
-         cells="위 세 칸을 함께 변경", group="묶음"),
+    dict(key="comboA", name="묶음 A: 영업·운영으로 바꿀 수 있는 것", change="활발한 병원 2배 + 기본 1.05건 (마케팅 17→12→8%는 기준값에 이미 반영)",
+         how="요금은 그대로, 팀 실행으로 바꿀 수 있는 두 가지", mod={"path_prem": P2X, "deals_basic": 1.05},
+         cells="위 두 칸을 함께 변경", group="묶음"),
     dict(key="comboB", name="묶음 B: A + 고단가 진료과", change="묶음 A + 건당 진료비 100만 원",
-         how="묶음 A에 진료과 선택까지 더함", mod={"path_prem": P2X, "deals_basic": 1.05, "mkt": 300_000, "deal_value": 1_000_000},
-         cells="위 네 칸을 함께 변경", group="묶음"),
+         how="묶음 A에 진료과 선택까지 더함", mod={"path_prem": P2X, "deals_basic": 1.05, "deal_value": 1_000_000},
+         cells="위 세 칸을 함께 변경", group="묶음"),
 ]
 
 
@@ -393,9 +401,16 @@ def build_assumptions(wb):
     for j in range(NQ):
         c = ws[f"{QC[j]}{r}"]
         c.value, c.fill = 3, YELLOW
+    r += 1
+    REF["path_mkt"] = r
+    ws.cell(row=r, column=1, value="환자 마케팅비 (월, 원) — 매출의 17% → 12% → 8%")
+    for j in range(NQ):
+        c = ws[f"{QC[j]}{r}"]
+        c.value, c.fill, c.number_format = MKT_PATH[j], YELLOW, "#,##0"
     r += 2
     for t in ["1~2년차 경로는 v1과 같음. 3년차(Q9~Q12)는 51 → 55 → 60 → 65곳·프리미엄 10곳 (v5: 시장규모 문서 입점 65곳에 맞춤, 새 가정). 기본 거래 배수: 3년차 기본 병원당 월 0.9건.",
               "입점 병원을 모두 활동 병원으로 봄(해지·비활동 없음). 분기 평균 병원 = (기초 + 기말) ÷ 2.",
+              "환자 마케팅비 (12/1 팀 결정, 12/2 기준값 반영): 연차별 매출의 17% → 12% → 8% = 월 19만 → 45만 → 58만 원. 세 시나리오 공통. 이전 기준은 월 50만 원 고정.",
               "보고는 1년 단위(연간손익 시트). 병원이 분기마다 늘어나는 효과를 반영하려고 계산은 분기로 한 뒤 연도별로 합산.",
               "보수·낙관은 거래 빈도·금액 ±20%, 전환율·직접비·온보딩비도 함께 움직임. 팀 인건비·광고 수익은 세 시나리오 동일."]:
         ws.cell(row=r, column=1, value=t).font = NOTE
@@ -473,7 +488,7 @@ def build_quarterly(wb):
                     "var_deal": f"={c}{R('inq')}*{A('ai_cost', sc)}+{c}{R('d')}*({A('support', sc)}+{A('payment', sc)})",
                     "contrib": f"={c}{R('rev')}-{c}{R('var_deal')}",
                     "fixed": f"={A('other_fixed', sc)}*{c}{R('months')}",
-                    "mkt": f"={A('mkt', sc)}*{c}{R('months')}",
+                    "mkt": f"='가정'!{c}${REF['path_mkt']}*{c}{R('months')}",
                     "onb": f"={c}{R('new')}*{A('onboard', sc)}",
                     "pre": f"={c}{R('contrib')}-{c}{R('fixed')}-{c}{R('mkt')}-{c}{R('onb')}",
                     "labor": f"='가정'!$C${REF['L_sel']}*{c}{R('months')}",
@@ -567,7 +582,8 @@ def build_cashflow(wb):
         rng = f"B{cash}:{LAST}{cash}"
         for label, f in (("최저 누적 현금 (최대 부족액)", f"=MIN({rng})"),
                          ("최저 시점", f"=INDEX($B${hdr}:${LAST}${hdr},MATCH(MIN({rng}),{rng},0))"),
-                         ("예비자금", f"={A('reserve_m', sc)}*('가정'!$C${REF['L_sel']}+{A('other_fixed', sc)}+{A('mkt', sc)})"),
+                         ("예비자금", f"={A('reserve_m', sc)}*('가정'!$C${REF['L_sel']}+{A('other_fixed', sc)}"
+                                      f"+INDEX('가정'!$B${REF['path_mkt']}:${LAST}${REF['path_mkt']},MATCH(MIN({rng}),{rng},0)))"),
                          ("필요 초기자금", None)):
             r += 1
             ws.cell(row=r, column=1, value=label).font = BOLD
@@ -687,7 +703,9 @@ def build_labor_compare(wb):
             ws[f"{s1}{op_r}"] = f'=IFERROR(INDEX(${ycols[0]}$3:${ycols[-1]}$3,MATCH(1,{ycols[0]}{flag_r}:{ycols[-1]}{flag_r},0)),"없음")'
             ws[f"{s2}{op_r}"] = f"=SUM({qcols[0]}{op_r}:{qcols[-1]}{op_r})"
             ws[f"{s3}{op_r}"] = f"=MIN({qcols[0]}{cash_r}:{qcols[-1]}{cash_r})"
-            ws[f"{s4}{op_r}"] = f"=MAX(0,-{s3}{op_r})+{A('reserve_m', sc)}*($C{op_r}+{A('other_fixed', sc)}+{A('mkt', sc)})"
+            crng = f"{qcols[0]}{cash_r}:{qcols[-1]}{cash_r}"
+            mkt_at_min = f"INDEX('가정'!$B${REF['path_mkt']}:${LAST}${REF['path_mkt']},MATCH(MIN({crng}),{crng},0))"
+            ws[f"{s4}{op_r}"] = f"=MAX(0,-{s3}{op_r})+{A('reserve_m', sc)}*($C{op_r}+{A('other_fixed', sc)}+{mkt_at_min})"
             for col in (s2, s3, s4):
                 ws[f"{col}{op_r}"].number_format = "#,##0"
                 ws[f"{col}{op_r}"].font = BOLD
@@ -963,7 +981,7 @@ def build_gaps(wb):
         (1, "병원당 월 진료 완료", "기본 0.7(3년차 0.9) · 프리미엄 4건", "팀 가정", "입점 병원 파일럿 실적", f"행 {ROW['deals_basic']}~{ROW['deals_prem']}"),
         (1, "3년차 병원 경로", "46 → 65곳, 프리미엄 6 → 10곳", "새 가정", "2년차 영업 실적으로 다시 잡기", f"행 {REF['path_total']}~{REF['path_prem']} J~M열"),
         (2, "광고 배너 수익", "월 15만 원, 1개월차부터", "팀 제공값", "광고주·계약 단가 확인, 의료광고 규제 확인", f"행 {ROW['ad_rev']}"),
-        (2, "환자 마케팅비", "월 50만 원", "새 가정", "채널별 실험 예산과 신규 완료 고객 추적 → 실제 CAC", f"행 {ROW['mkt']}"),
+        (2, "환자 마케팅비", "매출의 17→12→8% (월 19만 → 45만 → 58만 원)", "팀 결정 (12/1)", "채널별 실험 예산과 신규 완료 고객 추적 → 실제 CAC", f"행 {REF['path_mkt']} B~M열"),
         (2, "병원 온보딩 현금지출", "곳당 10만 원", "새 가정", "실제 영업 지출 기록", f"행 {ROW['onboard']}"),
         (2, "문의당 AI·번역비", "100원", "새 가정", "사용 모델 공식 단가 × 테스트 대화 토큰", f"행 {ROW['ai_cost']}"),
         (2, "결제·정산·CS비", "건당 4,000원", "팀 가정", "결제 흐름 확정 후 PG·정산 견적", f"행 {ROW['payment']}"),
@@ -1025,7 +1043,7 @@ def build_guide(wb):
         ("단위경제", "거래 1건·병원 1곳·환자 1명: 공헌이익, CAC, LTV/CAC, 회수기간"),
         ("계단표", "3년차 마지막 분기 기준 거래량 배수별 월 손익, L 단계별 손익분기 거래 수"),
         ("민감도", "기준 3년차 연간 손익, 변수 하나씩 ±20%, 거래 50% 감소 스트레스"),
-        ("개선방안", "흑자로 바꾸려면: 팀이 바꿀 수 있는 7가지·요금 참고 2가지·묶음 2가지의 효과와 바꿀 칸"),
+        ("개선방안", "흑자로 바꾸려면: 팀이 바꿀 수 있는 6가지·참고 3가지(요금 2 · 이전 마케팅 기준 1)·묶음 2가지의 효과와 바꿀 칸"),
         ("시장규모", "기존 TAM·SAM과 이번 모델의 거래·매출 연결 (교차 확인용)"),
         ("자료 · 경쟁비교", "실습양식 엑셀에서 그대로 복사 (케어랩스·So-Young 원문 값)"),
         ("부족데이터", "가정으로 채운 값과 실측으로 바꿀 순서"),
@@ -1097,7 +1115,7 @@ def build_results():
     hb, hp = cb * pb["deals_basic"], cp * pb["deals_prem"] + pb["sub_fee"]
     rb = next(r for r in runs if r["scenario"] == "기준" and r["L_index"] == L_SELECTED - 1)
     qs, ys = rb["quarters"], rb["years"]
-    cacs = [pb["mkt"] * 12 / y["deals"] for y in ys]
+    cacs = [y["mkt"] / y["deals"] for y in ys]
     dl = sum(q["deals"] for q in qs)
     avg_c = sum(q["fee_basic"] + q["fee_prem"] - q["var_deal"] for q in qs) / dl
     ltv = avg_c * pb["repeat"]
@@ -1120,7 +1138,7 @@ def build_results():
     ]
     concl = json.loads(CONCLUSIONS.read_text(encoding="utf-8")) if CONCLUSIONS.exists() else {}
     res = dict(
-        version="v5 · 기본 13% · 프리미엄 연 180만 원 + 8% · 3년·연 단위 · 인건비 4명×주 4일×4시간 · 기본 병원당 월 0.7→0.9건 · 3년차 말 65곳 · 광고 배너 월 15만 원",
+        version="v5.1 · 기본 13% · 프리미엄 연 180만 원 + 8% · 3년·연 단위 · 인건비 4명×주 4일×4시간 · 기본 병원당 월 0.7→0.9건 · 3년차 말 65곳 · 광고 배너 월 15만 원 · 마케팅 매출의 17→12→8%(월 19만→45만→58만)",
         scenarios=SC, years=YN,
         sam=[round(9165 * 1.128 ** (y + 1)) for y in range(3)],  # SAM 환자 (2025 9,165명 × 연 12.8%, 시장규모 문서 v2.1과 같은 분모)
         L_levels=[dict(L=L, label=lab, desc=desc) for L, lab, desc in L_LEVELS],
