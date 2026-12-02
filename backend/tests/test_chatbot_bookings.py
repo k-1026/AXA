@@ -137,6 +137,7 @@ def test_booking_sent_note_is_saved_once_and_shown_after_reload(client, db):
     assert client.post(url, headers=p).json()["content"] == note["content"]  # 두 번 불러도 한 줄만
     msgs = client.get(f"/api/v1/chatbot/sessions/{sid}", headers=p).json()["messages"]  # 새로고침 = 다시 불러오기
     assert [m["content"] for m in msgs] == [note["content"]]
+    assert note["kind"] == "booking_sent" and msgs[0]["kind"] == "booking_sent"  # 다시 불러와도 종류가 옴 → 화면이 [예약 관리로] 버튼
     en = client.post(url + "?language=en", headers=p).json()["content"]  # 화면 언어로
     assert en.startswith("Your booking request was sent: Example Dermatology Clinic")
 

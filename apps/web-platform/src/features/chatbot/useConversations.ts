@@ -245,6 +245,8 @@ export function useConversations(routeId?: string, dock?: { setId: (id: string |
                         at: m.created_at,
                         // 응급 안내·거절 문구(refused)는 고정 문구라 "AI 생성" 표시를 하지 않는다
                         ...(m.role === 'assistant' ? { ai: !m.refused } : {}),
+                        // 예약 신청 완료 안내: 다시 불러와도 [예약 관리로] 버튼이 남게 (12/2 — 전에는 새로고침하면 글만 남음)
+                        ...(m.kind === 'booking_sent' ? { chips: [{ label: t('reserve.toBookings'), action: { kind: 'link' as const, to: '/mypage/bookings' } }] } : {}),
                       })),
                     ],
                   },

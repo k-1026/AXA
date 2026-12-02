@@ -133,7 +133,8 @@ export interface ChatSessionOut {
 }
 
 export interface ChatSessionDetail extends ChatSessionOut {
-  messages: { role: 'user' | 'assistant'; content: string; refused: boolean; created_at: string }[];
+  // kind: 'booking_sent' = 예약 신청 완료 안내 (서버 고정 문구) → [예약 관리로] 버튼을 붙임 (12/2)
+  messages: { role: 'user' | 'assistant'; content: string; refused: boolean; created_at: string; kind?: 'booking_sent' | null }[];
 }
 
 export const listChatSessions = (token: string) => api<ChatSessionOut[]>('/chatbot/sessions', { token });

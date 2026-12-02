@@ -85,6 +85,17 @@ SENT_NOTE = {
 }
 
 
+_SENT_NOTE_HEADS = tuple(t.split("{hospital}")[0] for t in SENT_NOTE.values())  # "예약 신청을 보냈어요: " 등 6개 언어
+
+
+def _message_out(m: ChatMessage) -> MessageOut:
+    """저장된 글 → 응답. 새 칸 없이 종류를 알아냄: 고정 문구(refused)이고 완료 안내 머리말로 시작하면 booking_sent."""
+    out = MessageOut.model_validate(m, from_attributes=True)
+    if m.role == "assistant" and m.refused and m.content.startswith(_SENT_NOTE_HEADS):
+        out.kind = "booking_sent"
+    return out
+
+
 def note_booking_sent(db: Session, patient_id: uuid.UUID, session_id: str, language: str | None = None) -> MessageOut:
     try:
         sid = uuid.UUID(session_id)
@@ -106,7 +117,7 @@ def note_booking_sent(db: Session, patient_id: uuid.UUID, session_id: str, langu
         db.add(old)
         s.last_message_at = utcnow()
         db.commit()
-    return MessageOut.model_validate(old, from_attributes=True)
+    return _message_out(old)
 
 
 # ---- 7e: 지난 대화 (내 것만, 최근 순). 카드는 저장하지 않아 글만 돌려준다 (결정 5)
@@ -132,5 +143,5 @@ def get_session(db: Session, patient_id: uuid.UUID, session_id: str) -> SessionD
     msgs = db.scalars(select(ChatMessage).where(ChatMessage.session_id == s.id).order_by(ChatMessage.id)).all()
     return SessionDetail(
         **SessionOut.model_validate(s, from_attributes=True).model_dump(),
-        messages=[MessageOut.model_validate(m, from_attributes=True) for m in msgs],
+        messages=[_message_out(m) for m in msgs],
     )
