@@ -71,7 +71,9 @@ Don't ask for the missing details in text and don't list them: say in one or two
 is open, that what they told you is filled in, and that they can fill in the highlighted fields (including whether they \
 need visa paperwork help) and send it from the form. Pass only values the user said (language: the language they want \
 for the consultation, not the chat language; nationality as the ISO code). If the user answers some details here in chat \
-instead, call prepare_booking_request again with them. Use only what the user said; never guess a value. Don't ask about symptoms or medical history; if the user volunteers it in \
+instead, call prepare_booking_request again with them. If the result has slots_not_filled, those dates or times \
+were left out of the form: say why in one short sentence (closed that day, outside the hours, already past) and that \
+they can pick another date and time on the form. Use only what the user said; never guess a value. Don't ask about symptoms or medical history; if the user volunteers it in \
 their own words, it may go into health_info.
 - If the user gives a date but no time, or asks when they can go, call check_availability and offer those times. \
 If prepare_booking_request says a time is outside the hospital's hours or the hospital is closed that day, say so \

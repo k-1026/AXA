@@ -5466,7 +5466,8 @@ body.chat-open {
 
 .chat-card dl {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  /* 이름 칸은 카드 폭의 40%까지만 — 좁은 옆 패널에서 긴 이름("希望時間（當地時間）")이 값 칸을 눌러 병원 이름이 글자 단위로 쪼개졌음 (12/2 점검) */
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
   gap: 4px 12px;
   margin: 0 0 8px;
   font-size: 0.92rem;

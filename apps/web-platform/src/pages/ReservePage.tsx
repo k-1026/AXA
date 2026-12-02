@@ -93,7 +93,11 @@ function ReserveForm() {
   // 환자가 채울 빈칸: 채우면 바로 표시가 사라짐
   const filledNow: Record<Target, boolean> = { date: !!date, time: !!time, dept: !!dept, language: !!language,
     nationality: !!consent.nationality, visa: !!visa, note: !!note.trim() };
-  const aiMissing = ai && replay.status === 'waiting' ? replay.missing.filter((m) => !filledNow[m]) : [];
+  // 챗봇이 준 날짜·시간이 이 화면에서 고를 수 없는 값이면(휴진일·지난 날·찬 시간) 채우지 않고 환자가 고를 빈칸으로 (12/2 코드 검증)
+  const aiDateOk = !!h && !!aiPatch.date && isBookable(h, aiPatch.date, today, nowTime);
+  const aiTimeOk = aiDateOk && !!aiPatch.time && slotsFor(h!, aiPatch.date!, today, nowTime).some((s) => s.time === aiPatch.time && s.free);
+  const aiSkipped: Target[] = [...(aiPatch.date && !aiDateOk ? ['date' as const] : []), ...(aiPatch.time && !aiTimeOk ? ['time' as const] : [])];
+  const aiMissing = ai && replay.status === 'waiting' ? [...new Set([...replay.missing, ...aiSkipped])].filter((m) => !filledNow[m]) : [];
   useEffect(() => {
     if (!h) return;
     markReady(screen);
@@ -101,8 +105,8 @@ function ReserveForm() {
   }, [h, screen]);
   useEffect(() => {
     if (!ai) return;
-    if (aiPatch.date) { setDate(aiPatch.date); setMonth(aiPatch.date.slice(0, 7)); }
-    if (aiPatch.time) setTime(aiPatch.time);
+    if (aiPatch.date && aiDateOk) { setDate(aiPatch.date); setMonth(aiPatch.date.slice(0, 7)); }
+    if (aiPatch.time && aiTimeOk) setTime(aiPatch.time);
     if (aiPatch.dept) setDept(aiPatch.dept as DepartmentKey);
     if (aiPatch.language) setLanguage(aiPatch.language);
     if (aiPatch.nationality) setConsent((c) => ({ ...c, nationality: aiPatch.nationality! }));
@@ -116,7 +120,7 @@ function ReserveForm() {
       document.querySelector('.reserve-page .is-ai-now, .reserve-page .is-ai-missing')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     return () => cancelAnimationFrame(raf);
   }, [aiStep]);
-  const aiCls = (t: Target, base?: string) => [base, ai && aiPatch[t] && 'ai-filled', aiStep === t && 'is-ai-now',
+  const aiCls = (t: Target, base?: string) => [base, ai && aiPatch[t] && !aiSkipped.includes(t) && 'ai-filled', aiStep === t && 'is-ai-now',
     aiMissing.includes(t) && 'is-ai-missing'].filter(Boolean).join(' ') || undefined;
 
   // 다시 채운 날짜·시간이 지금은 예약 안 되면 비움 (병원 정보를 받은 뒤 한 번)

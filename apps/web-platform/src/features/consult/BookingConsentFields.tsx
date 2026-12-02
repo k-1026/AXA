@@ -73,7 +73,8 @@ export function BookingConsentFields({ value, onChange, hasNote }: { value: Cons
         <span>{t('booking.nationality')}</span>
         <select value={value.nationality} onChange={(e) => set('nationality', e.target.value)}>
           <option value="" disabled>{t('booking.choose')}</option>
-          {COUNTRIES.map((c) => (
+          {/* 목록에 없는 국적이 들어와 있으면(챗봇이 채운 FR·CA 등) 그 나라도 보여 줌 — 전에는 칸이 비어 보이는데 값은 보내졌음 (12/2) */}
+          {(value.nationality && !COUNTRIES.includes(value.nationality) ? [...COUNTRIES, value.nationality] : COUNTRIES).map((c) => (
             <option key={c} value={c}>
               {names?.of(c) ?? c}
             </option>
