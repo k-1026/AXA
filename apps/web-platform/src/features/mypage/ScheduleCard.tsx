@@ -5,11 +5,13 @@ import { ScheduleEntry } from './ScheduleEntry';
 import { KST, todayKst } from '../../lib/common';
 import type { ScheduleItem } from './sampleData';
 import { byDateTime, planToItem, useTripSchedule } from './tripSchedule';
+import { useConsultThreads } from '../consult/useConsultThreads';
+import { displayStatus } from '../consult/types';
 
 interface Props {
   start: string;
   end: string;
-  items: ScheduleItem[]; // 예시 일정 (데모 계정). 내가 넣은 일정은 이 카드가 tripSchedule에서 읽어 합침
+  items: ScheduleItem[]; // 예시 일정 (데모 계정). 내가 넣은 일정·내 병원 예약은 이 카드가 읽어 합침
 }
 
 const MAX_TEXT = 60;
@@ -33,13 +35,22 @@ export function ScheduleCard({ start, end, items }: Props) {
   const [time, setTime] = useState('');
   const [text, setText] = useState('');
 
+  // 내 병원 예약 (12/2): 살아 있는 예약(확인 대기·시간 제안·확정) 중 아직 지나지 않은 것이 자동으로 일정에 뜸.
+  // 취소·거절·방문 완료되면 빠짐. 예약 관리와 같은 목록(useConsultThreads)이라 병원이 확정하면 여기 표시도 바뀜
+  const { bookings } = useConsultThreads();
+  const today = todayKst();
+  const booked: ScheduleItem[] = bookings.flatMap(({ thread, message, booking }) => {
+    const s = displayStatus(booking);
+    if ((s !== 'pending' && s !== 'proposed' && s !== 'confirmed') || booking.date < today) return [];
+    return [{ id: `booking-${message.id}`, date: booking.date, time: booking.time, kind: 'hospital' as const, title: typeof thread.name === 'string' ? { ko: thread.name, en: thread.name } : thread.name, place: [], addedBy: 'user' as const, bookingStatus: s }];
+  });
+
   const mine = new Set(plans.map((p) => p.id));
-  const all = [...items, ...plans.map(planToItem)].sort(byDateTime);
+  const all = [...items, ...booked, ...plans.map(planToItem)].sort(byDateTime);
   // 여행 기간: 데모 예시 기간이 없으면 내 일정의 첫날~마지막 날
   const from = start || all[0]?.date;
   const to = end || all[all.length - 1]?.date;
 
-  const today = todayKst();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!date || date < today || !text.trim()) return; // 지난 날짜는 등록 안 함

@@ -1695,6 +1695,11 @@ a {
   color: var(--accent);
 }
 
+.tag-wait {
+  background: #fff3dc;
+  color: #9a6400;
+}
+
 .tag-green {
   background: #e3f5ec;
   color: #2b8a5e;
