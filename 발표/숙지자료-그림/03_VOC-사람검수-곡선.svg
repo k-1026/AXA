@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<rect width="1200" height="440" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" fill="#1b2433" font-weight="800" text-anchor="start" >VOC 사람 검수 15차 — 일치율이 오르기까지</text>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#667085"/></marker></defs>
+<line x1="80" y1="148" x2="1090" y2="148" stroke="#1a7f37" stroke-dasharray="6 5"/>
+<text x="637.1428571428571" y="141.5" font-size="12" fill="#1a7f37" font-weight="700" text-anchor="start" >통과 기준 (불일치 5건 이하 ≈ 75%)</text>
+<line x1="80" y1="320" x2="1090" y2="320" stroke="#d0d5dd"/>
+<text x="70" y="324.0" font-size="11" fill="#667085" font-weight="400" text-anchor="end" >0%</text>
+<line x1="80" y1="205" x2="1090" y2="205" stroke="#d0d5dd"/>
+<text x="70" y="209.0" font-size="11" fill="#667085" font-weight="400" text-anchor="end" >50%</text>
+<line x1="80" y1="90" x2="1090" y2="90" stroke="#d0d5dd"/>
+<text x="70" y="94.0" font-size="11" fill="#667085" font-weight="400" text-anchor="end" >100%</text>
+<rect x="50" y="50" width="565" height="280" rx="8" fill="#e8f0fe" stroke="none" stroke-width="1" opacity="0.6"/>
+<text x="58" y="68" font-size="12" fill="#1b2433" font-weight="700" text-anchor="start" >① 유튜브·대만·인스타 (1~8차, 11/13~17)</text>
+<rect x="627" y="50" width="421" height="280" rx="8" fill="#fff4e5" stroke="none" stroke-width="1" opacity="0.6"/>
+<text x="635" y="68" font-size="12" fill="#1b2433" font-weight="700" text-anchor="start" >② 틱톡 (9~14차, 11/18~19)</text>
+<rect x="1060" y="50" width="110" height="280" rx="8" fill="#f1ebfb" stroke="none" stroke-width="1" opacity="0.6"/>
+<text x="1068" y="68" font-size="12" fill="#1b2433" font-weight="700" text-anchor="start" >③ Threads·FB (15차)</text>
+<path d="M80,251 L152,205 L224,251 L296,182 L369,182 L441,228 L513,198 L585,90" fill="none" stroke="#1f6feb" stroke-width="2.5"/>
+<path d="M657,274 L729,194 L801,170 L874,194 L946,216 L1018,182" fill="none" stroke="#1f6feb" stroke-width="2.5"/>
+<path d="M1090,286" fill="none" stroke="#1f6feb" stroke-width="2.5"/>
+<circle cx="80" cy="251" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="80.0" y="239.0" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >30%</text>
+<text x="80.0" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >1차</text>
+<circle cx="152" cy="205" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="152.14285714285714" y="193.0" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >50%</text>
+<text x="152.14285714285714" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >2차</text>
+<circle cx="224" cy="251" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="224.28571428571428" y="239.0" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >30%</text>
+<text x="224.28571428571428" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >3차</text>
+<circle cx="296" cy="182" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="296.42857142857144" y="170.0" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >60%</text>
+<text x="296.42857142857144" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >4차</text>
+<circle cx="369" cy="182" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="368.57142857142856" y="170.0" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >60%</text>
+<text x="368.57142857142856" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >5차</text>
+<circle cx="441" cy="228" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="440.7142857142857" y="216.0" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >40%</text>
+<text x="440.7142857142857" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >6차</text>
+<circle cx="513" cy="198" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="512.8571428571429" y="186.1" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >53%</text>
+<text x="512.8571428571429" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >7차</text>
+<circle cx="585" cy="90" r="6" fill="#fff" stroke="#1a7f37" stroke-width="3"/>
+<text x="585.0" y="78.0" font-size="11" fill="#1a7f37" font-weight="700" text-anchor="middle" >100%</text>
+<text x="585.0" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >8차</text>
+<circle cx="657" cy="274" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="657.1428571428571" y="262.0" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >20%</text>
+<text x="657.1428571428571" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >9차</text>
+<circle cx="729" cy="194" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="729.2857142857143" y="181.5" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >55%</text>
+<text x="729.2857142857143" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >10차</text>
+<circle cx="801" cy="170" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="801.4285714285714" y="158.5" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >65%</text>
+<text x="801.4285714285714" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >11차</text>
+<circle cx="874" cy="194" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="873.5714285714286" y="181.5" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >55%</text>
+<text x="873.5714285714286" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >12차</text>
+<circle cx="946" cy="216" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="945.7142857142857" y="204.5" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >45%</text>
+<text x="945.7142857142857" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >13차</text>
+<circle cx="1018" cy="182" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="1017.8571428571429" y="170.0" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >60%</text>
+<text x="1017.8571428571429" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >14차</text>
+<circle cx="1090" cy="286" r="6" fill="#fff" stroke="#1f6feb" stroke-width="3"/>
+<text x="1090.0" y="273.5" font-size="11" fill="#1f6feb" font-weight="700" text-anchor="middle" >15%</text>
+<text x="1090.0" y="340" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >15차</text>
+<text x="585.0" y="360" font-size="11" fill="#1b2433" font-weight="700" text-anchor="middle" >규칙 v6 · 처음 통과 (20/20)</text>
+<text x="1017.8571428571429" y="360" font-size="11" fill="#1b2433" font-weight="700" text-anchor="middle" >12/20 · 팀 결정으로 채택</text>
+<text x="1090.0" y="378" font-size="11" fill="#1b2433" font-weight="700" text-anchor="middle" >3/20 → 판정자 최종 판정</text>
+<text x="24" y="412" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >읽는 법: Claude가 분류한 댓글 10~30건을 사람이 따로 판정 → 네 칸(원인·단계·유형·강도)이 모두 같으면 '일치'. 틀린 이유를 규칙(v1 → v6)에 넣고 다시 분류</text>
+<text x="24" y="426" font-size="11" fill="#667085" font-weight="400" text-anchor="start" >출처: painpoint/voc_review.md (회차별 완전 일치) · painpoint/voc_rules.md v1~v6</text>
+</svg>

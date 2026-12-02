@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 510" width="1200" height="510" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<rect width="1200" height="510" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" fill="#1b2433" font-weight="800" text-anchor="start" >포지셔닝 맵 — 대안 5개와 메디대구의 빈자리</text>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#667085"/></marker></defs>
+<rect x="390" y="122" width="250" height="134" rx="12" fill="#e8f0fe" stroke="#1f6feb" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="632" y="142" font-size="13" fill="#1f6feb" font-weight="800" text-anchor="end" >빈자리 — 공공 근거 + 예약 연결</text>
+<line x1="120" y1="260" x2="640" y2="260" stroke="#d0d5dd"/>
+<line x1="380" y1="90" x2="380" y2="430" stroke="#d0d5dd"/>
+<line x1="120" y1="430" x2="646" y2="430" stroke="#667085" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="120" y1="430" x2="120" y2="80" stroke="#667085" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="122" y="450" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >병원·제휴처가 올린 정보 (광고·상품가)</text>
+<text x="640" y="450" font-size="12" fill="#667085" font-weight="400" text-anchor="end" >공공데이터·공식 목록</text>
+<text x="380" y="470" font-size="13" fill="#1b2433" font-weight="700" text-anchor="middle" >정보 근거 →</text>
+<text x="112" y="426" font-size="12" fill="#667085" font-weight="400" text-anchor="end" >정보만</text>
+<text x="112" y="100" font-size="12" fill="#667085" font-weight="400" text-anchor="end" >예약까지</text>
+<text x="80" y="260" font-size="13" fill="#1b2433" font-weight="700" text-anchor="middle" transform="rotate(-90 80 260)">연결 깊이 →</text>
+<circle cx="182" cy="138" r="9" fill="#667085"/>
+<text x="196" y="136" font-size="13" fill="#1b2433" font-weight="700" text-anchor="start" >② 강남언니 UNNI</text>
+<text x="196" y="152" font-size="11" fill="#667085" font-weight="400" text-anchor="start" >직접 · 광고·이벤트가</text>
+<circle cx="224" cy="192" r="9" fill="#667085"/>
+<text x="238" y="190" font-size="13" fill="#1b2433" font-weight="700" text-anchor="start" >③ 크리에이트립</text>
+<text x="238" y="206" font-size="11" fill="#667085" font-weight="400" text-anchor="start" >간접 · 여행 예약 상품</text>
+<circle cx="281" cy="110" r="9" fill="#667085"/>
+<text x="295" y="108" font-size="13" fill="#1b2433" font-weight="700" text-anchor="start" >① 트립닥</text>
+<text x="295" y="124" font-size="11" fill="#667085" font-weight="400" text-anchor="start" >직접 · 병원 무료</text>
+<circle cx="255" cy="342" r="9" fill="#667085"/>
+<text x="269" y="340" font-size="13" fill="#1b2433" font-weight="700" text-anchor="start" >⑤ 현상 유지</text>
+<text x="269" y="356" font-size="11" fill="#667085" font-weight="400" text-anchor="start" >지인·검색 → 직접 연락</text>
+<circle cx="578" cy="355" r="9" fill="#667085"/>
+<text x="564" y="353" font-size="13" fill="#1b2433" font-weight="700" text-anchor="end" >④ 메디컬코리아</text>
+<text x="564" y="369" font-size="11" fill="#667085" font-weight="400" text-anchor="end" >공식 목록 · 예약 없음</text>
+<circle cx="557" cy="206" r="13" fill="#1f6feb"/>
+<text x="537" y="204" font-size="15" fill="#1f6feb" font-weight="800" text-anchor="end" >메디대구</text>
+<text x="537" y="220" font-size="11" fill="#1f6feb" font-weight="600" text-anchor="end" >공공 출처 + 상담 예약</text>
+<text x="720" y="110" font-size="14" fill="#1b2433" font-weight="800" text-anchor="start" >축은 근거로 정함</text>
+<text x="720" y="134" font-size="13" fill="#667085" font-weight="400" text-anchor="start" >가로: 정보를 누가 만들었나 (병원·제휴처 ↔ 공공·공식)</text>
+<text x="720" y="158" font-size="13" fill="#667085" font-weight="400" text-anchor="start" >세로: 어디까지 이어 주나 (정보만 ↔ 상담·예약·결제)</text>
+<text x="720" y="206" font-size="14" fill="#b54708" font-weight="800" text-anchor="start" >점 위치는 팀 해석 [I]</text>
+<text x="720" y="230" font-size="13" fill="#667085" font-weight="400" text-anchor="start" >측정값이 아님 — 질문 나오면 이렇게 답하기</text>
+<text x="720" y="278" font-size="14" fill="#cf222e" font-weight="800" text-anchor="start" >위협</text>
+<text x="720" y="302" font-size="13" fill="#667085" font-weight="400" text-anchor="start" >트립닥이 진료시간 출처를 정리하면 빈자리가 좁아짐</text>
+<text x="720" y="326" font-size="13" fill="#667085" font-weight="400" text-anchor="start" >→ 차별점을 '출처'만으로 두지 않고</text>
+<text x="720" y="350" font-size="13" fill="#667085" font-weight="400" text-anchor="start" >   대구 등록 병원 관계 + 병원 대시보드로 보강</text>
+<text x="24" y="496" font-size="11" fill="#667085" font-weight="400" text-anchor="start" >출처: market/competitors.md 5절 · market/positioning_map.html (점 좌표 그대로)</text>
+</svg>

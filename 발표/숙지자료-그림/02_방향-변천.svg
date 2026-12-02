@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<rect width="1200" height="260" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" fill="#1b2433" font-weight="800" text-anchor="start" >서비스 방향이 바뀐 과정</text>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#667085"/></marker></defs>
+<rect x="24" y="60" width="214" height="110" rx="10" fill="#f6f7f9" stroke="#667085" stroke-width="1" />
+<text x="38" y="86" font-size="13" fill="#667085" font-weight="800" text-anchor="start" >10/28</text>
+<text x="38" y="116" font-size="15" fill="#1b2433" font-weight="800" text-anchor="start" >다국어 병원 안내</text>
+<text x="38" y="142" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >가격·진료시간 + 지도</text>
+<line x1="240" y1="115" x2="258" y2="115" stroke="#667085" stroke-width="2" marker-end="url(#a)"/>
+<rect x="260" y="60" width="214" height="110" rx="10" fill="#f6f7f9" stroke="#667085" stroke-width="1" />
+<text x="274" y="86" font-size="13" fill="#667085" font-weight="800" text-anchor="start" >10/29~30</text>
+<text x="274" y="116" font-size="15" fill="#1b2433" font-weight="800" text-anchor="start" >+ 병원 예약 요청 도구</text>
+<text x="274" y="142" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >구독료 + 광고 (수수료 X)</text>
+<line x1="476" y1="115" x2="494" y2="115" stroke="#667085" stroke-width="2" marker-end="url(#a)"/>
+<rect x="496" y="60" width="214" height="110" rx="10" fill="#fff4e5" stroke="#b54708" stroke-width="1" />
+<text x="510" y="86" font-size="13" fill="#b54708" font-weight="800" text-anchor="start" >11/5</text>
+<text x="510" y="116" font-size="15" fill="#1b2433" font-weight="800" text-anchor="start" >병원용 B2B 구독</text>
+<text x="510" y="142" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >강사 피드백: 차별점 없음</text>
+<line x1="712" y1="115" x2="730" y2="115" stroke="#667085" stroke-width="2" marker-end="url(#a)"/>
+<rect x="732" y="60" width="214" height="110" rx="10" fill="#fdecec" stroke="#cf222e" stroke-width="1" />
+<text x="746" y="86" font-size="13" fill="#cf222e" font-weight="800" text-anchor="start" >11/9</text>
+<text x="746" y="116" font-size="15" fill="#1b2433" font-weight="800" text-anchor="start" >전환안 검토</text>
+<text x="746" y="142" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >서문시장 패브릭 주문 에이전트</text>
+<line x1="948" y1="115" x2="966" y2="115" stroke="#667085" stroke-width="2" marker-end="url(#a)"/>
+<rect x="968" y="60" width="214" height="110" rx="10" fill="#e8f0fe" stroke="#1f6feb" stroke-width="2" />
+<text x="982" y="86" font-size="13" fill="#1f6feb" font-weight="800" text-anchor="start" >11/10</text>
+<text x="982" y="116" font-size="15" fill="#1b2433" font-weight="800" text-anchor="start" >AI 의료관광·유치 플랫폼</text>
+<text x="982" y="142" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >챗봇 → 예약 → 사후관리 + 수수료</text>
+<text x="24" y="205" font-size="13" fill="#1b2433" font-weight="600" text-anchor="start" >왜 바꿨나: 정보만으로는 환자도 병원도 끝까지 가지 않음 → 찾기·예약·사후관리를 한 흐름으로 잇고, 결제된 진료에서 수수료</text>
+<text x="24" y="228" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >전제: "등록 외국인환자 유치사업자"라고 가정하고 설계·시연 (진료정보 제공도 유치행위가 될 수 있어 등록이 전제 — 11/9 규제 검토)</text>
+<text x="24" y="246" font-size="11" fill="#667085" font-weight="400" text-anchor="start" >출처: subject/subject.md · 발표/발표자료-10.30·11.09 · research/의료관광/방향성-검토-플랫폼-샌드박스.md</text>
+</svg>

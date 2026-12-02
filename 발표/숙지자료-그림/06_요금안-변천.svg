@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<rect width="1200" height="280" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" fill="#1b2433" font-weight="800" text-anchor="start" >요금안이 바뀐 과정 (금액은 모두 가정값)</text>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#667085"/></marker></defs>
+<rect x="24" y="60" width="270" height="130" rx="10" fill="#f6f7f9" stroke="#667085" stroke-width="1" />
+<text x="38" y="86" font-size="13" fill="#667085" font-weight="800" text-anchor="start" >10/29</text>
+<text x="38" y="114" font-size="15" fill="#1b2433" font-weight="800" text-anchor="start" >구독료 + 광고</text>
+<text x="38" y="142" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >병원 월 고정 구독 · 정보 웹 애드센스</text>
+<text x="38" y="161" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >수수료 X (무등록 전제)</text>
+<line x1="297" y1="125" x2="321" y2="125" stroke="#667085" stroke-width="2" marker-end="url(#a)"/>
+<rect x="324" y="60" width="270" height="130" rx="10" fill="#fff4e5" stroke="#b54708" stroke-width="1" />
+<text x="338" y="86" font-size="13" fill="#b54708" font-weight="800" text-anchor="start" >11/13</text>
+<text x="338" y="114" font-size="15" fill="#1b2433" font-weight="800" text-anchor="start" >수수료 OR 구독 (병원이 고름)</text>
+<text x="338" y="142" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >레드팀: 구독이 싸서 모두 구독 고름</text>
+<text x="338" y="161" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >→ 수익이 입점 수 × 구독료에서 멈춤</text>
+<line x1="597" y1="125" x2="621" y2="125" stroke="#667085" stroke-width="2" marker-end="url(#a)"/>
+<rect x="624" y="60" width="270" height="130" rx="10" fill="#fff4e5" stroke="#b54708" stroke-width="1" />
+<text x="638" y="86" font-size="13" fill="#b54708" font-weight="800" text-anchor="start" >11/17</text>
+<text x="638" y="114" font-size="15" fill="#1b2433" font-weight="800" text-anchor="start" >v3.1 수수료 10% + 구독</text>
+<text x="638" y="142" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >월 ₩69,000 / ₩99,000 (첫 3개월 무료)</text>
+<text x="638" y="161" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >업계 공개 요율 15~25%와 비교 시작</text>
+<line x1="897" y1="125" x2="921" y2="125" stroke="#667085" stroke-width="2" marker-end="url(#a)"/>
+<rect x="924" y="60" width="270" height="130" rx="10" fill="#e8f0fe" stroke="#1f6feb" stroke-width="2" />
+<text x="938" y="86" font-size="13" fill="#1f6feb" font-weight="800" text-anchor="start" >11/18</text>
+<text x="938" y="114" font-size="15" fill="#1b2433" font-weight="800" text-anchor="start" >v4 등급형 회원 (최종)</text>
+<text x="938" y="142" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >기본 무료 + 13% / 프리미엄 연 180만 + 8%</text>
+<text x="938" y="161" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >결제 확인된 진료에만 · 11/24 기능 같음</text>
+<text x="24" y="222" font-size="13" fill="#1b2433" font-weight="700" text-anchor="start" >갈림점: 13% × 진료비 = 8% × 진료비 + 월 15만 → 진료비 월 300만 원 (1건 73만 원이면 약 월 4건) 넘으면 프리미엄이 이득</text>
+<text x="24" y="246" font-size="12" fill="#667085" font-weight="400" text-anchor="start" >상한 안전장치: 월 1건이어도 기본 13% / 프리미엄 28.5% → 의원 상한 30% 안 (병원 20%는 넘어서 회원비에서 차감)</text>
+<text x="24" y="266" font-size="11" fill="#667085" font-weight="400" text-anchor="start" >출처: subject/progress.md 5절 · bm/redteam_log.md · bm/요금안-or-검토.md 결정 v4 · docs/subscription-plans.md</text>
+</svg>

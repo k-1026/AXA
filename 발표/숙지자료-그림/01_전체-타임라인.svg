@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 738" width="1200" height="738" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<rect width="1200" height="738" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" fill="#1b2433" font-weight="800" text-anchor="start" >메디대구 프로젝트 타임라인 (10/28 → 12/4)</text>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#667085"/></marker></defs>
+<line x1="194" y1="70" x2="194" y2="626" stroke="#d0d5dd" stroke-dasharray="3 4"/>
+<text x="194.35897435897436" y="82" font-size="12" fill="#667085" font-weight="600" text-anchor="middle" >10/28</text>
+<line x1="316" y1="70" x2="316" y2="626" stroke="#d0d5dd" stroke-dasharray="3 4"/>
+<text x="316.1538461538462" y="82" font-size="12" fill="#667085" font-weight="600" text-anchor="middle" >11/2</text>
+<line x1="487" y1="70" x2="487" y2="626" stroke="#d0d5dd" stroke-dasharray="3 4"/>
+<text x="486.66666666666663" y="82" font-size="12" fill="#667085" font-weight="600" text-anchor="middle" >11/9</text>
+<line x1="657" y1="70" x2="657" y2="626" stroke="#d0d5dd" stroke-dasharray="3 4"/>
+<text x="657.1794871794871" y="82" font-size="12" fill="#667085" font-weight="600" text-anchor="middle" >11/16</text>
+<line x1="828" y1="70" x2="828" y2="626" stroke="#d0d5dd" stroke-dasharray="3 4"/>
+<text x="827.6923076923076" y="82" font-size="12" fill="#667085" font-weight="600" text-anchor="middle" >11/23</text>
+<line x1="998" y1="70" x2="998" y2="626" stroke="#d0d5dd" stroke-dasharray="3 4"/>
+<text x="998.2051282051282" y="82" font-size="12" fill="#667085" font-weight="600" text-anchor="middle" >11/30</text>
+<line x1="1096" y1="70" x2="1096" y2="626" stroke="#d0d5dd" stroke-dasharray="3 4"/>
+<text x="1095.6410256410256" y="82" font-size="12" fill="#667085" font-weight="600" text-anchor="middle" >12/4</text>
+<text x="24" y="126" font-size="14" fill="#1f6feb" font-weight="800" text-anchor="start" >기획·방향</text>
+<rect x="194" y="104" width="160" height="22" rx="6" fill="#e8f0fe" stroke="#1f6feb" stroke-width="1" />
+<text x="202" y="120" font-size="12" fill="#1f6feb" font-weight="700" text-anchor="start" >주제 고르기 (후보 3개)</text>
+<rect x="389" y="104" width="224" height="22" rx="6" fill="#e8f0fe" stroke="#1f6feb" stroke-width="1" />
+<text x="397" y="120" font-size="12" fill="#1f6feb" font-weight="700" text-anchor="start" >방향 다시 잡기 → AI 유치 플랫폼</text>
+<text x="24" y="188" font-size="14" fill="#6e40c9" font-weight="800" text-anchor="start" >데이터·규제</text>
+<rect x="194" y="166" width="522" height="22" rx="6" fill="#f1ebfb" stroke="#6e40c9" stroke-width="1" />
+<text x="202" y="182" font-size="12" fill="#6e40c9" font-weight="700" text-anchor="start" >병원·진료시간·가격 데이터 (159곳 채움 11/18)</text>
+<rect x="219" y="193" width="473" height="22" rx="6" fill="#f1ebfb" stroke="#6e40c9" stroke-width="1" />
+<text x="227" y="209" font-size="12" fill="#6e40c9" font-weight="700" text-anchor="start" >규제 질의 → 회신 11/17</text>
+<text x="24" y="252" font-size="14" fill="#b54708" font-weight="800" text-anchor="start" >고객·문제</text>
+<rect x="316" y="230" width="217" height="22" rx="6" fill="#fff4e5" stroke="#b54708" stroke-width="1" />
+<text x="324" y="246" font-size="12" fill="#b54708" font-weight="700" text-anchor="start" >지역 자산 · 페르소나 · 여정지도</text>
+<rect x="560" y="230" width="278" height="22" rx="6" fill="#fff4e5" stroke="#b54708" stroke-width="1" />
+<text x="568" y="246" font-size="12" fill="#b54708" font-weight="700" text-anchor="start" >페인포인트 · VOC 검수 15차</text>
+<text x="24" y="314" font-size="14" fill="#b54708" font-weight="800" text-anchor="start" >산업·경쟁</text>
+<rect x="511" y="292" width="83" height="22" rx="6" fill="#fff4e5" stroke="#b54708" stroke-width="1" />
+<text x="519" y="308" font-size="12" fill="#b54708" font-weight="700" text-anchor="start" >밸류체인</text>
+<rect x="584" y="319" width="181" height="22" rx="6" fill="#fff4e5" stroke="#b54708" stroke-width="1" />
+<text x="592" y="335" font-size="12" fill="#b54708" font-weight="700" text-anchor="start" >경쟁사 · 포지셔닝 맵</text>
+<text x="24" y="378" font-size="14" fill="#1a7f37" font-weight="800" text-anchor="start" >BM·돈</text>
+<rect x="560" y="356" width="202" height="22" rx="6" fill="#e6f4ea" stroke="#1a7f37" stroke-width="1" />
+<text x="568" y="372" font-size="12" fill="#1a7f37" font-weight="700" text-anchor="start" >BM 캔버스 · 레드팀 · 요금 v4</text>
+<rect x="706" y="383" width="302" height="22" rx="6" fill="#e6f4ea" stroke="#1a7f37" stroke-width="1" />
+<text x="714" y="399" font-size="12" fill="#1a7f37" font-weight="700" text-anchor="start" >시장 규모 v2 → v2.1</text>
+<rect x="755" y="410" width="302" height="22" rx="6" fill="#e6f4ea" stroke="#1a7f37" stroke-width="1" />
+<text x="763" y="426" font-size="12" fill="#1a7f37" font-weight="700" text-anchor="start" >수익 시뮬레이션 v1 → v5.1</text>
+<text x="24" y="469" font-size="14" fill="#1a7f37" font-weight="800" text-anchor="start" >병원 데려오기</text>
+<rect x="755" y="447" width="254" height="22" rx="6" fill="#e6f4ea" stroke="#1a7f37" stroke-width="1" />
+<text x="763" y="463" font-size="12" fill="#1a7f37" font-weight="700" text-anchor="start" >B2B 영업 · 마케팅 · MGM</text>
+<text x="24" y="531" font-size="14" fill="#1b2433" font-weight="800" text-anchor="start" >서비스 개발</text>
+<rect x="243" y="509" width="789" height="22" rx="6" fill="#eef0f3" stroke="#1b2433" stroke-width="1" />
+<text x="251" y="525" font-size="12" fill="#1b2433" font-weight="700" text-anchor="start" >환자 웹 (6개 언어)</text>
+<rect x="487" y="536" width="546" height="22" rx="6" fill="#eef0f3" stroke="#1b2433" stroke-width="1" />
+<text x="495" y="552" font-size="12" fill="#1b2433" font-weight="700" text-anchor="start" >AI 챗봇 · 평가</text>
+<rect x="560" y="563" width="375" height="22" rx="6" fill="#eef0f3" stroke="#1b2433" stroke-width="1" />
+<text x="568" y="579" font-size="12" fill="#1b2433" font-weight="700" text-anchor="start" >병원 대시보드</text>
+<text x="24" y="622" font-size="14" fill="#cf222e" font-weight="800" text-anchor="start" >마무리</text>
+<rect x="998" y="600" width="107" height="22" rx="6" fill="#fdecec" stroke="#cf222e" stroke-width="1" />
+<text x="1006" y="616" font-size="12" fill="#cf222e" font-weight="700" text-anchor="start" >대구-부산 격차</text>
+<rect x="1023" y="627" width="126" height="22" rx="6" fill="#fdecec" stroke="#cf222e" stroke-width="1" />
+<text x="1031" y="643" font-size="12" fill="#cf222e" font-weight="700" text-anchor="start" >시각자료 · 리허설</text>
+<text x="24" y="686" font-size="14" fill="#667085" font-weight="800" text-anchor="start" >발표</text>
+<path d="M194,670 l8,10 l-8,10 l-8,-10 z" fill="#667085"/>
+<text x="194.35897435897436" y="706" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >주제 후보</text>
+<path d="M243,670 l8,10 l-8,10 l-8,-10 z" fill="#667085"/>
+<text x="243.0769230769231" y="706" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >주제 확정</text>
+<path d="M365,670 l8,10 l-8,10 l-8,-10 z" fill="#667085"/>
+<text x="364.87179487179486" y="706" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >진행</text>
+<path d="M487,670 l8,10 l-8,10 l-8,-10 z" fill="#667085"/>
+<text x="486.66666666666663" y="706" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >진행</text>
+<path d="M584,670 l8,10 l-8,10 l-8,-10 z" fill="#667085"/>
+<text x="584.1025641025641" y="706" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >진행</text>
+<path d="M706,670 l8,10 l-8,10 l-8,-10 z" fill="#667085"/>
+<text x="705.8974358974359" y="706" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >중간 피치</text>
+<path d="M925,670 l8,10 l-8,10 l-8,-10 z" fill="#667085"/>
+<text x="925.1282051282051" y="706" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >진행</text>
+<path d="M1096,670 l8,10 l-8,10 l-8,-10 z" fill="#1b2433"/>
+<text x="1095.6410256410256" y="706" font-size="11" fill="#667085" font-weight="600" text-anchor="middle" >최종</text>
+<text x="24" y="724" font-size="11" fill="#667085" font-weight="400" text-anchor="start" >출처: git 기록 · docs/팀-활동-정리.md · subject/progress.md · 발표/발표자료-* (기간은 커밋 기준, 대략)</text>
+</svg>
