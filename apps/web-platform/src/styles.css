@@ -1695,11 +1695,21 @@ a {
   color: var(--accent);
 }
 
+/* 타워 그림(위 18px + 높이 100px) 아래에 놓음 — 그림에 가리지 않게. 목록의 위 여백은 이 줄이 대신함 */
 .mp-sched-filter {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 4px 0 12px;
+  margin: 22px 0 0;
+}
+
+.mp-sched-filter + .mp-timeline-scroll {
+  margin-top: 12px;
+}
+
+.mp-sched-filter + .mp-sched-empty {
+  margin-top: 14px;
 }
 
 .mp-sched-filter button {
