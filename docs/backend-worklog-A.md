@@ -24,6 +24,13 @@
 
 ## 기록
 
+### 2026-12-02 · integration-1201 · Claude (회원 등급 변경 요청 → 관리자 수락)
+- 한 일: 병원이 대시보드에서 등급 변경을 **요청**하고 관리자가 **수락해야 바뀌게**. `admin/service.py`에 `pending_plan`·`request_plan`·`cancel_plan_request`·`decide_plan_request`·`last_plan_decision`, `admin/router.py`에 `POST /admin/tenants/{id}/plan-request/{approve|reject}`, `tenant/router.py`에 `POST`·`DELETE /tenant/me/plan-request` + `/tenant/me` 응답 2칸. 새 칸 없이 `tenants.requested_plan`을 씀: 입점한 병원의 값이 지금 등급과 다르면 '요청 대기'. 그래서 **입점 승인 때·관리자가 직접 등급을 바꿀 때 `requested_plan`을 비움**. 기록은 admin_logs `update`에 "등급 변경 요청…" 한 줄씩(새 종류 없음). 화면: 대시보드 회원제 카드(요청·취소·결과), 관리자 표 등급 칸(수락·거절), 대시보드 수수료는 서버 등급으로 계산. 배경: 대시보드가 브라우저 저장값(없으면 프리미엄)으로 8%를 보여 주고 관리자·정산은 13% (`docs/전체-점검-2026-12-02.md` 5번)
+- 바뀐 계약: contracts 8절 변경 이력 (엔드포인트 추가 · `/tenant/me` 응답 칸 추가만)
+- 테스트: backend+ai 803 passed (`test_admin.py` 3개 추가: 요청→수락, 거절·취소·관리자 직접 변경, 권한)
+- 다음 할 일: 운영 DB에 이미 입점한 병원 중 `requested_plan`이 지금 등급과 다른 행이 있으면 '요청 대기'로 보임 → 배포 전에 한 번 확인(있으면 관리자 화면에서 거절하거나 값 비우기)
+- B에게 요청: `modules/tenant/router.py`(B 파일)에 등급 변경 요청 API 2개와 `/tenant/me` 응답 2칸을 넣었음 — 확인 부탁
+
 ### 2026-12-02 · backend-A-visited-after-slot · Claude (방문 완료는 예약한 날부터)
 - 한 일: 병원 `visited`·`no_show`를 확정 시간의 **한국 날짜부터**만 허용 (`booking/service.py` `staff_act`, 오늘 날짜는 `_today_kst()`). 그 전이면 409 `booking.invalid_transition` + `detail.reason "too_early"`·`date` — 상태·이벤트 그대로. 같은 날은 예약 시각 전이어도 됨(일찍 온 환자). `paid`는 `visited` 뒤라 따로 안 봄. 대시보드 처리 창(`bookingShared.tsx`): 예약한 날 전이면 [방문 완료]·[미방문] 비활성 + 안내, 서버 too_early는 "예약한 날부터…" 문구(전에는 "이미 다른 상태로 바뀐 예약"으로 잘못 보임). 배경: 12/2 후기 흐름 점검에서 12/9 예약을 12/2에 방문 완료 → 결제 확인 → 별점까지 됨 (`docs/후기-흐름-점검-2026-12-02.md`)
 - 바뀐 계약: contracts 8절 변경 이력 1줄 (새 코드 없음, detail.reason만)

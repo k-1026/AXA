@@ -260,6 +260,7 @@
 
 | 날짜 | 절 | 바뀐 것 | 누가 (A/B) | PR |
 |---|---|---|---|---|
+| 2026-12-02 | 3·6-2 | **회원 등급 변경 요청**: 새 `POST /tenant/me/plan-request` `{plan}`(직원 토큰, 등급은 안 바뀜 · 지금 등급과 같거나 승인 전 병원이면 422) · `DELETE /tenant/me/plan-request`(요청 취소) · `POST /admin/tenants/{id}/plan-request/approve`·`/reject`(관리자 토큰, 요청 없으면 422). `/tenant/me` 응답에 `plan_request`(대기 중인 희망 등급)·`plan_request_result`(approved·rejected). 관리자 목록 `plan_request` + flags `plan_request`. 새 칸·마이그레이션 없음 — `tenants.requested_plan`을 씀(입점 승인 때 비움) | A | (integration-1201, 커밋 전) |
 | 2026-12-02 | 4·6 | 병원 `visited`·`no-show`는 **확정 시간의 한국 날짜부터** (그 전이면 409 `booking.invalid_transition` + `detail.reason: "too_early"`·`detail.date`). 새 에러 코드 없음. 같은 날은 예약 시각 전이어도 됨 | A가 B 파일 수정 (**사용자 지시**, B 확인 필요) | `backend-A-visited-after-slot` → `backend` |
 | 2026-12-01 | 7 | 새 `POST /chatbot/ask/stream` (진행 상태 + 답 글 조각 스트리밍, NDJSON). `/ask`는 그대로 | A | `backend-A-chat-stream` → `backend` |
 | 2026-12-01 | 4·6-2·6-4 | **병원 쪽 AI** (결정 45): 새 `POST /tenant/booking-requests/{id}/reply-draft`(AI 답장 초안, 저장 안 함) · `POST /tenant/aftercare/{thread_id}/summary`(AI 요약 → `summary`, 키워드 → `tags`) · `replies` 입력에 `ai_draft`(기본 false)·`ReplyOut`에 `ai_draft` 칸 추가 · 새 에러 `agent.unavailable`(503) · 열람 기록 `booking.draft`·`aftercare.summary`. 둘 다 번역 동의가 있을 때만 (없으면 422 `consent.required`) | A가 B 파일 수정 (**사용자 지시**, B 확인 필요) | `backend-A-ai-assist` → `backend` |

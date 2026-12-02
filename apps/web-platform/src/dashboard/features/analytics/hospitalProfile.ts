@@ -14,6 +14,7 @@ export type HospitalProfile = {
   lunch: [string, string] | null;
   status: string; // 입점 승인 상태 (관리자 페이지, 11/30): pending · approved · rejected · suspended
   rejectReason: string | null;
+  plan: 'basic' | 'premium'; // 회원 등급 (서버 값 — 관리자 정산과 같은 값, 12/2)
 };
 
 let cached: { token: string; p: Promise<HospitalProfile | null> } | null = null;
@@ -23,7 +24,7 @@ export function loadHospitalProfile(token: string | null): Promise<HospitalProfi
   if (cached?.token === token) return cached.p;
   const p = (async (): Promise<HospitalProfile | null> => {
     try {
-      const me = await call<{ hospital_id: number; display_name: string; status?: string; reject_reason?: string | null }>('/tenant/me');
+      const me = await call<{ hospital_id: number; display_name: string; status?: string; reject_reason?: string | null; plan?: string }>('/tenant/me');
       const d = await fetch('/data/hospitals.json').then((r) => r.json()).catch(() => ({}));
       const raw = (d.items ?? []).find((x: { id: string | number }) => x.id === `DEMO-${me.hospital_id}` || String(x.id) === String(me.hospital_id));
       const h: Hospital | undefined = raw ? applyOverride(raw) : undefined; // 마이 병원에서 고친 진료시간 등 반영
@@ -38,6 +39,7 @@ export function loadHospitalProfile(token: string | null): Promise<HospitalProfi
         lunch: m ? [m[1], m[2]] as [string, string] : null,
         status: me.status ?? 'approved',
         rejectReason: me.reject_reason ?? null,
+        plan: me.plan === 'premium' ? 'premium' : 'basic',
       };
     } catch {
       cached = null; // 실패하면 다음에 다시 시도

@@ -9,7 +9,8 @@ import { readStaffToken } from '../../../../features/staff/staffSession';
 import { clearOverride, saveOverride, type HospitalEdit } from '../../../../features/hospital/overrides';
 import type { Hospital } from '../../../../features/hospital/types';
 import { loadHospitalProfile, refreshHospitalProfile, type HospitalProfile } from '../hospitalProfile';
-import { TIERS, saveTier, useTier, type Tier } from '../membership';
+import { TIERS, saveTier, tierFromServer, useTier, type Tier } from '../membership';
+import { call } from '../bookingShared';
 import { FIELD_EVENT, SAVED_EVENT, takePendingField } from '../insight';
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
@@ -208,39 +209,81 @@ export default function MyHospitalTab(_: TabProps) {
   );
 }
 
+// 회원제 (요금안 v4)
+// - 로그인한 병원: 등급은 서버 값. 다른 등급을 고르고 [변경 요청 보내기] → 메디대구 관리자가 수락하면 바뀜 (12/2, POST /tenant/me/plan-request)
+//   요청 중에는 "요청 중" 표시 + [요청 취소], 끝나면 결과(수락·거절)를 한 줄로
+// - 로그인 없는 미리보기: 이 브라우저에서만 바꿔 봄 (예전 그대로)
+type PlanMe = { plan: Tier; plan_request: Tier | null; plan_request_result: 'approved' | 'rejected' | null };
+
 function MembershipCard() {
   const tier = useTier();
+  const fixed = tierFromServer();
+  const [me, setMe] = useState<PlanMe | null>(null);
   const [pick, setPick] = useState<Tier>(tier);
   const [done, setDone] = useState('');
-  useEffect(() => setPick(tier), [tier]);
+  const [busy, setBusy] = useState(false);
+  const now: Tier = fixed && me ? me.plan : tier; // 지금 등급
+  const asked = fixed ? me?.plan_request ?? null : null; // 대기 중인 요청
+  useEffect(() => setPick(asked ?? now), [now, asked]);
+  useEffect(() => {
+    if (!fixed) return;
+    let alive = true;
+    call<PlanMe>('/tenant/me').then((r) => { if (alive) setMe(r); }).catch(() => {});
+    return () => { alive = false; };
+  }, [fixed]);
+
+  const rateLine = (a: Tier, b: Tier) => `수수료율 ${Math.round(TIERS[a].rate * 100)}% → ${Math.round(TIERS[b].rate * 100)}%`;
   const change = () => {
-    if (pick === tier) return;
-    if (!window.confirm(`${TIERS[pick].name}(으)로 바꿀까요?\n수수료율이 ${Math.round(TIERS[tier].rate * 100)}% → ${Math.round(TIERS[pick].rate * 100)}%로 바뀌어요 (진료·결제 확인 탭에 바로 반영)`)) return;
+    if (pick === now) return;
+    if (!window.confirm(`${TIERS[pick].name}(으)로 바꿀까요?
+${rateLine(now, pick)}로 바뀌어요 (진료·결제 확인 탭에 바로 반영)`)) return;
     saveTier(pick);
-    setDone(`${TIERS[pick].name}(으)로 바꿨어요 (이 브라우저에 저장 · 백엔드 연결 전)`);
+    setDone(`${TIERS[pick].name}(으)로 바꿨어요 (이 브라우저에 저장 · 미리보기)`);
+  };
+  const send = async (method: 'POST' | 'DELETE') => {
+    if (method === 'POST' && (pick === now
+      || !window.confirm(`${TIERS[pick].name}(으)로 변경을 요청할까요?
+메디대구 운영팀이 수락하면 ${rateLine(now, pick)}로 바뀌어요. 그때까지는 지금 등급 그대로예요.`))) return;
+    setBusy(true);
+    setDone('');
+    try {
+      const r = await call<PlanMe>('/tenant/me/plan-request', method === 'POST' ? { method, body: JSON.stringify({ plan: pick }) } : { method });
+      setMe(r);
+      setDone(method === 'POST' ? `${TIERS[pick].name}(으)로 변경을 요청했어요. 수락되면 바뀌어요` : '요청을 취소했어요');
+    } catch {
+      setDone('요청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요');
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <section className="card card-wide">
       <header className="card-head">
         <span className="badge badge-setup">설정</span>
         <h3>회원제</h3>
-        <span className="mini">지금: <b>{TIERS[tier].name}</b></span>
+        <span className="mini">지금: <b>{TIERS[now].name}</b>{asked && <> · <b>{TIERS[asked].name}</b>(으)로 변경 요청 중</>}</span>
       </header>
       <div className="mh-plans" role="radiogroup" aria-label="회원 등급">
         {(Object.keys(TIERS) as Tier[]).map((t) => (
           <label key={t} className={`mh-plan${pick === t ? ' is-on' : ''}`}>
-            <input type="radio" name="tier" checked={pick === t} onChange={() => setPick(t)} />
-            <span className="mh-plan-top"><b>{TIERS[t].name}</b>{tier === t && <span className="badge badge-live">사용 중</span>}</span>
+            <input type="radio" name="tier" checked={pick === t} disabled={busy || !!asked} onChange={() => setPick(t)} />
+            <span className="mh-plan-top"><b>{TIERS[t].name}</b>{now === t && <span className="badge badge-live">사용 중</span>}{asked === t && <span className="badge badge-setup">요청 중</span>}</span>
             <span className="mh-plan-rate">수수료 {Math.round(TIERS[t].rate * 100)}%</span>
             <span className="mini">{TIERS[t].desc}</span>
           </label>
         ))}
       </div>
       <p className="mini">기능은 두 등급이 같아요 (상담·예약·사후관리·통계 모두). 방문이 많은 병원(월 4건 이상)은 프리미엄이 유리해요 · 수수료는 고시 상한(의원 30%) 안 · 금액은 가정값</p>
+      {fixed && !asked && !done && me?.plan_request_result && (
+        <p className="mini">{me.plan_request_result === 'approved' ? '지난 등급 변경 요청이 수락됐어요.' : '지난 등급 변경 요청은 수락되지 않았어요. 궁금한 점은 메디대구 운영팀에 문의해 주세요.'}</p>
+      )}
       {done && <p className="dlg-toast" role="status">{done}</p>}
       <div className="day-acts">
-        <button type="button" className="btn mh-save" onClick={change} disabled={pick === tier}>이 등급으로 바꾸기</button>
+        {!fixed ? <button type="button" className="btn mh-save" onClick={change} disabled={pick === now}>이 등급으로 바꾸기</button>
+          : asked ? <button type="button" className="btn-ghost" onClick={() => send('DELETE')} disabled={busy}>요청 취소</button>
+          : <button type="button" className="btn mh-save" onClick={() => send('POST')} disabled={busy || !me || pick === now}>변경 요청 보내기</button>}
       </div>
+      {fixed && <p className="mini">등급은 메디대구에 등록된 값이에요 (정산에 쓰는 값과 같음). 변경은 요청을 보내면 운영팀이 확인한 뒤 바뀌어요.</p>}
     </section>
   );
 }

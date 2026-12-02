@@ -226,3 +226,65 @@ def test_직원_로그인하면_마지막_로그인_시각이_남음(client, db)
     db.expire_all()
     s = db.query(StaffUser).one()
     assert s.last_login_at is not None
+
+
+# ── 등급 변경 요청 (12/2): 병원이 요청 → 관리자가 수락·거절 ──
+def _staff_token(client, email="owner@example.com"):
+    r = client.post("/api/v1/auth/staff/login", json={"email": email, "password": STAFF_PW})
+    assert r.status_code == 200, r.json()
+    return r.json()["access_token"]
+
+
+def test_병원이_등급_변경을_요청하면_관리자가_수락해야_바뀜(client, db):
+    tid = staff_signup(client, hospital(db), plan="premium")
+    adm = admin_token(client)
+    client.post(f"/api/v1/admin/tenants/{tid}/approve", json={"plan": "basic"}, headers=H(adm))  # 희망은 프리미엄, 승인은 기본
+    st = _staff_token(client)
+    me = client.get("/api/v1/tenant/me", headers=H(st)).json()
+    assert (me["plan"], me["plan_request"], me["plan_request_result"]) == ("basic", None, None)  # 가입 때 희망 등급은 요청으로 안 남음
+
+    assert client.post("/api/v1/tenant/me/plan-request", json={"plan": "basic"}, headers=H(st)).status_code == 422  # 지금과 같음
+    r = client.post("/api/v1/tenant/me/plan-request", json={"plan": "premium"}, headers=H(st))
+    assert r.status_code == 200 and (r.json()["plan"], r.json()["plan_request"]) == ("basic", "premium")  # 아직 안 바뀜
+    row = client.get("/api/v1/admin/tenants", headers=H(adm)).json()["items"][0]
+    assert row["plan_request"] == "premium" and "plan_request" in row["flags"] and row["settlement"]["rate"] == 0.13
+
+    r = client.post(f"/api/v1/admin/tenants/{tid}/plan-request/approve", headers=H(adm))
+    assert r.status_code == 200 and r.json()["plan"] == "premium" and r.json()["plan_request"] is None
+    assert r.json()["premium_start"] == str(service.today_kst()) and r.json()["premium_paid"] is False
+    me = client.get("/api/v1/tenant/me", headers=H(st)).json()
+    assert (me["plan"], me["plan_request"], me["plan_request_result"]) == ("premium", None, "approved")
+    assert client.post(f"/api/v1/admin/tenants/{tid}/plan-request/approve", headers=H(adm)).status_code == 422  # 요청 없음
+    logs = [x["detail"] for x in client.get(f"/api/v1/admin/tenants/{tid}/logs", headers=H(adm)).json()]
+    assert logs[0] == "등급 변경 요청 수락: 기본 → 프리미엄" and "등급 변경 요청: 기본 → 프리미엄 (병원)" in logs
+
+
+def test_등급_변경_요청_거절과_취소는_등급을_그대로_둠(client, db):
+    tid = staff_signup(client, hospital(db))
+    adm = admin_token(client)
+    client.post(f"/api/v1/admin/tenants/{tid}/approve", json={}, headers=H(adm))
+    st = _staff_token(client)
+    client.post("/api/v1/tenant/me/plan-request", json={"plan": "premium"}, headers=H(st))
+    r = client.post(f"/api/v1/admin/tenants/{tid}/plan-request/reject", headers=H(adm))
+    assert r.status_code == 200 and r.json()["plan"] == "basic"
+    me = client.get("/api/v1/tenant/me", headers=H(st)).json()
+    assert (me["plan"], me["plan_request"], me["plan_request_result"]) == ("basic", None, "rejected")
+
+    client.post("/api/v1/tenant/me/plan-request", json={"plan": "premium"}, headers=H(st))
+    me = client.delete("/api/v1/tenant/me/plan-request", headers=H(st)).json()
+    assert (me["plan"], me["plan_request"], me["plan_request_result"]) == ("basic", None, None)  # 취소는 결과로 안 남음
+    assert client.post(f"/api/v1/admin/tenants/{tid}/plan-request/approve", headers=H(adm)).status_code == 422
+
+    # 관리자가 직접 등급을 바꾸면 대기 중인 요청도 끝남
+    client.post("/api/v1/tenant/me/plan-request", json={"plan": "premium"}, headers=H(st))
+    client.patch(f"/api/v1/admin/tenants/{tid}", json={"plan": "premium"}, headers=H(adm))
+    assert client.get("/api/v1/tenant/me", headers=H(st)).json()["plan_request"] is None
+
+
+def test_등급_변경_요청은_그_병원_직원과_관리자만(client, db):
+    tid = staff_signup(client, hospital(db))
+    st = _staff_token(client)  # 아직 승인 전
+    assert client.post("/api/v1/tenant/me/plan-request", json={"plan": "premium"}, headers=H(st)).status_code == 422  # 승인 전 병원
+    assert client.post("/api/v1/tenant/me/plan-request", json={"plan": "premium"}).status_code == 401
+    assert client.post(f"/api/v1/admin/tenants/{tid}/plan-request/approve", headers=H(st)).status_code == 403  # 직원은 수락 못 함
+    assert client.post("/api/v1/tenant/me/plan-request", json={"plan": "gold"}, headers=H(st)).status_code == 422

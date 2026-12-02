@@ -7,7 +7,7 @@ import type { Hospital } from '../../../features/hospital/types';
 import { previewMode, useAnalytics, type AftercareRes, type BookingRes, type InflowRes, type RevenueRes } from './analyticsApi';
 import { todayKst } from './bookingShared';
 import { loadHospitalProfile } from './hospitalProfile';
-import { TIERS, useTier } from './membership';
+import { TIERS, useTierState } from './membership';
 import { INSIGHT_SAMPLE, MONTHLY_REVENUE } from './sample';
 import { Badge } from './ui';
 import {
@@ -50,7 +50,7 @@ export default function InsightCard({ tab }: { tab: InsightTab }) {
   const afterPrev = useAnalytics<AftercareRes>(on(tab === 'aftercare', `/tenant/analytics/aftercare?${q(mo.prev)}`));
   // 진료·결제 확인 (12/1): 이번 달 포함 4개월 = 최근 3개월(지난달까지) + 이번 달 지금까지
   const revenue = useAnalytics<RevenueRes>(on(tab === 'receipt', '/tenant/analytics/revenue?months=4'));
-  const tier = useTier();
+  const { tier, loaded: tierReady } = useTierState(); // 로그인한 병원은 서버 등급 (받은 뒤에만 회원 등급 한마디)
   const liveGaps = useGaps();
 
   let insight: Insight | null = null;
@@ -67,7 +67,7 @@ export default function InsightCard({ tab }: { tab: InsightTab }) {
     });
   } else if (tab === 'aftercare' && after.data && afterPrev.data) {
     insight = aftercareInsight({ keywords: after.data.keywords, keywordsPrev: afterPrev.data.keywords, months: mo });
-  } else if (tab === 'receipt' && revenue.data) {
+  } else if (tab === 'receipt' && revenue.data && tierReady) {
     const rows = revenue.data.months;
     insight = membershipInsight({ tier, tiers: TIERS, months: rows.slice(0, -1), thisMonth: rows[rows.length - 1] ?? null, mo });
   } else if (tab === 'myhospital' && inflow.data) {
