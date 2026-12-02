@@ -581,7 +581,10 @@
     "visitedNote": "Visit completed. You can talk with the medical staff in Aftercare.",
     "paidNote": "The hospital confirmed your payment. You can talk with the medical team in aftercare.",
     "needBooking": "Send a booking request first to message the hospital staff",
-    "sendFailed": "Couldn't send. Please try again in a moment."
+    "sendFailed": "Couldn't send. Please try again in a moment.",
+    "listTitle": "My chats and bookings",
+    "listHint": "Tap a hospital to see the chat and booking details.",
+    "backToList": "List"
   },
   "bookings": {
     "backToChats": "Back to chats",
@@ -648,7 +651,8 @@
     "errCount": "You can send up to {{max}} files at once.",
     "errClosed": "This hospital doesn't take aftercare messages on MediDaegu. Please contact the hospital directly.",
     "errSend": "Couldn't send. Please try again in a moment.",
-    "aftercareButton": "Aftercare"
+    "aftercareButton": "Aftercare",
+    "what": "What is aftercare? A chat with the medical staff of that hospital about your recovery or questions after treatment."
   },
   "notFoundPage": {
     "title": "Page not found",
@@ -845,6 +849,7 @@
         "title": "Before your visit",
         "link": "View my bookings",
         "items": [
+          "At a Korean clinic: check in (show your passport) → consultation and treatment → pay at the desk → if you get a prescription, pick up medicine at a nearby pharmacy.",
           "We notify you of clinic replies and 48, 24 and 2 hours before your visit.",
           "If you can’t make it, please cancel in advance.",
           "Show the Korean address to your taxi driver."
@@ -855,6 +860,7 @@
         "title": "After your visit",
         "link": "Go to Aftercare",
         "items": [
+          "Aftercare is a chat with the medical staff of that hospital about your recovery or questions after treatment. You can send photos too.",
           "When the clinic marks “Visit completed”, you can message its medical staff.",
           "Visit notes, saved clinics and bookings are all in My page."
         ],
@@ -874,7 +880,6 @@
     "eyebrow": "For first-time visitors",
     "cta": "Find a clinic",
     "cta2": "Ask the chatbot",
-    "closeTitle": "Start your care in Daegu today",
     "demo": {
       "example": "Example",
       "hospital": "Sample Dermatology Clinic",
@@ -917,7 +922,8 @@
       }
     },
     "prev": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "cta3": "Read the guidebook"
   },
   "treatment": {
     "laser_toning": "Laser toning",
@@ -940,7 +946,7 @@
     "aftercare": "Aftercare"
   },
   "home": {
-    "intro": "Find Daegu hospitals in 6 languages — from AI chat to booking and aftercare, all in one place."
+    "intro": "Check Daegu hospital information in your own language — from AI chat to booking and aftercare, all in one place."
   },
   "dock": {
     "open": "AI chat",
@@ -990,5 +996,13 @@
     },
     "reservePicked": "Filled in with what you picked. Check it, change anything you need, then agree and send",
     "sentNote": "Your booking request was sent: {{hospital}} · {{when}}\nWe'll notify you when the hospital confirms or proposes another time. You can follow it in My bookings."
+  },
+  "next": {
+    "prices": "See the price guide",
+    "short": {
+      "hospitals": "Clinics",
+      "chatbot": "Chatbot",
+      "guide": "Guide"
+    }
   }
 }

@@ -132,6 +132,9 @@ export function useConsultThreads() {
     [list],
   );
   const active = threads.find((t) => t.hospitalId === activeId) ?? threads[0] ?? null;
+  // 사용자가 직접 고른 상담이 있는지 (상담 화면 첫 화면은 목록 — 12/2 사용자 테스트)
+  const picked = activeId !== null && threads.some((t) => t.hospitalId === activeId);
+  const back = () => setActiveId(null);
 
   // 상담을 열면 병원 답변을 읽은 것으로 처리
   const select = (id: string) => {
@@ -271,5 +274,5 @@ export function useConsultThreads() {
 
   const bookings = threads.flatMap((t) => t.messages.filter((m) => m.booking).map((m) => ({ thread: t, message: m, booking: m.booking! })));
 
-  return { mode, threads, active, select, open, send, canSend, requestBooking, requestBookingFor, changeBooking, cancelBooking, acceptBooking, search, bookings };
+  return { mode, threads, active, picked, back, select, open, send, canSend, requestBooking, requestBookingFor, changeBooking, cancelBooking, acceptBooking, search, bookings };
 }

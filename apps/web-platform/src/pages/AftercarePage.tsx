@@ -134,6 +134,7 @@ export function AftercarePage() {
               <MenuIcon />
             </button>
             <h1 id="aftercare-title">{t('nav.aftercare')}</h1>
+            <p>{t('aftercare.what')}</p>
             <p>{t('aftercare.start')}</p>
             <Link to="/mypage/bookings" className="consult-button is-primary">
               {t('consult.manageBookings')}

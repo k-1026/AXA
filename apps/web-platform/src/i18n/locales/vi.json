@@ -581,7 +581,10 @@
     "visitedNote": "Đã khám xong. Bạn có thể trao đổi với nhân viên y tế trong mục Chăm sóc sau khám.",
     "paidNote": "Bệnh viện đã xác nhận số tiền thanh toán. Bạn có thể trao đổi với đội ngũ y tế trong mục chăm sóc sau điều trị.",
     "needBooking": "Hãy gửi yêu cầu đặt lịch trước để nhắn tin cho nhân viên bệnh viện",
-    "sendFailed": "Không gửi được. Vui lòng thử lại sau giây lát."
+    "sendFailed": "Không gửi được. Vui lòng thử lại sau giây lát.",
+    "listTitle": "Tư vấn và lịch hẹn của tôi",
+    "listHint": "Bấm vào bệnh viện để xem cuộc trò chuyện và lịch hẹn.",
+    "backToList": "Danh sách"
   },
   "bookings": {
     "backToChats": "Quay lại danh sách tư vấn",
@@ -648,7 +651,8 @@
     "errCount": "Mỗi lần gửi tối đa {{max}} tệp.",
     "errClosed": "Bệnh viện này không nhận tin nhắn chăm sóc sau điều trị trên MediDaegu. Vui lòng liên hệ trực tiếp với bệnh viện.",
     "errSend": "Không gửi được. Vui lòng thử lại sau ít phút.",
-    "aftercareButton": "Chăm sóc sau khám"
+    "aftercareButton": "Chăm sóc sau khám",
+    "what": "Chăm sóc sau điều trị là gì? Là cuộc trò chuyện với nhân viên y tế của bệnh viện đó về tình trạng hồi phục hoặc thắc mắc sau khi khám."
   },
   "notFoundPage": {
     "title": "Không tìm thấy trang",
@@ -845,6 +849,7 @@
         "title": "Trước khi đến khám",
         "link": "Xem quản lý lịch hẹn",
         "items": [
+          "Quy trình ở bệnh viện Hàn Quốc: đăng ký (xuất trình hộ chiếu) → tư vấn·khám → thanh toán → nếu có đơn thuốc, nhận thuốc ở nhà thuốc gần đó.",
           "Chúng tôi báo khi bệnh viện trả lời và trước buổi khám 48, 24, 2 giờ.",
           "Nếu không đến được, hãy hủy trước.",
           "Hãy đưa địa chỉ tiếng Hàn cho tài xế taxi xem."
@@ -855,6 +860,7 @@
         "title": "Sau khi khám",
         "link": "Đến Chăm sóc sau khám",
         "items": [
+          "Chăm sóc sau điều trị là cuộc trò chuyện với nhân viên y tế của bệnh viện đó về tình trạng hồi phục hoặc thắc mắc sau khi khám. Bạn cũng có thể gửi ảnh.",
           "Khi bệnh viện đánh dấu \"Đã khám xong\", bạn có thể nhắn tin với nhân viên y tế.",
           "Ghi chép, bệnh viện đã lưu và lịch hẹn đều ở Trang của tôi."
         ],
@@ -874,7 +880,6 @@
     "eyebrow": "Dành cho người lần đầu",
     "cta": "Tìm bệnh viện",
     "cta2": "Hỏi chatbot",
-    "closeTitle": "Bắt đầu khám chữa bệnh ở Daegu ngay hôm nay",
     "demo": {
       "example": "Ví dụ",
       "hospital": "Phòng khám Da liễu (ví dụ)",
@@ -917,7 +922,8 @@
       }
     },
     "prev": "Trước",
-    "next": "Tiếp"
+    "next": "Tiếp",
+    "cta3": "Xem sổ tay hướng dẫn"
   },
   "treatment": {
     "laser_toning": "Laser toning",
@@ -940,7 +946,7 @@
     "aftercare": "Chăm sóc sau điều trị"
   },
   "home": {
-    "intro": "Tìm bệnh viện ở Daegu bằng 6 ngôn ngữ — từ tư vấn AI đến đặt lịch và chăm sóc sau điều trị, tất cả ở một nơi."
+    "intro": "Xem thông tin bệnh viện ở Daegu bằng ngôn ngữ của bạn — từ tư vấn AI đến đặt lịch và chăm sóc sau điều trị, tất cả ở một nơi."
   },
   "dock": {
     "open": "Tư vấn AI",
@@ -990,5 +996,13 @@
     },
     "reservePicked": "Đã điền theo lựa chọn của bạn. Hãy kiểm tra, sửa nếu cần, rồi đồng ý và gửi",
     "sentNote": "Đã gửi yêu cầu đặt lịch: {{hospital}} · {{when}}\nKhi bệnh viện xác nhận hoặc đề xuất giờ khác, chúng tôi sẽ thông báo cho bạn. Bạn có thể theo dõi trong Quản lý đặt lịch."
+  },
+  "next": {
+    "prices": "Xem hướng dẫn giá",
+    "short": {
+      "hospitals": "Bệnh viện",
+      "chatbot": "Chatbot",
+      "guide": "Sổ tay"
+    }
   }
 }

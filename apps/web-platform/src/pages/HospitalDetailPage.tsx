@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CircleMarker, MapContainer, TileLayer } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { TILE_ATTRIBUTION, TILE_URL } from '../features/map/tiles';
+import { TILE_ATTRIBUTION, TILE_URL, TILE_OPTIONS } from '../features/map/tiles';
 import { DEPARTMENT_COLORS } from '../features/hospital/filters';
 import { HospitalPhoto } from '../features/hospital/HospitalPhoto';
 import { instagramHandle, useHospitalName } from '../features/hospital/name';
@@ -94,7 +94,14 @@ export function HospitalDetailPage() {
               </Link>
             </div>
           ) : (
-            <p className="detail-consult-note">{t('hospital.notJoined')}</p>
+            <>
+              <p className="detail-consult-note">{t('hospital.notJoined')}</p>
+              {/* 입점 안 한 병원은 여기서 할 수 있는 일이 없어 막다른 화면이었음 → 다음에 갈 곳을 위쪽에 (12/2 사용자 테스트) */}
+              <p className="detail-next">
+                <Link to="/prices">{t('next.prices')} →</Link>
+                <Link to="/chatbot">{t('guide.cta2')} →</Link>
+              </p>
+            </>
           )}
           <dl className="hospital-facts">
             <dt>{t('popup.addr')}</dt>
@@ -167,7 +174,7 @@ export function HospitalDetailPage() {
         <section className="detail-card detail-map-card">
           <h2>{t('hospital.location')}</h2>
           <MapContainer center={[h.lat, h.lng]} zoom={16} className="detail-map">
-            <TileLayer attribution={TILE_ATTRIBUTION} url={TILE_URL} />
+            <TileLayer attribution={TILE_ATTRIBUTION} url={TILE_URL} {...TILE_OPTIONS} />
             <CircleMarker
               center={[h.lat, h.lng]}
               radius={9}

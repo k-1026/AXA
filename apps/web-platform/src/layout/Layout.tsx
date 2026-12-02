@@ -1,10 +1,10 @@
-import { Outlet, useMatch } from 'react-router-dom';
+import { Outlet, useLocation, useMatch } from 'react-router-dom';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { Footer } from './Footer';
 import { NotificationsProvider } from '../features/notifications/NotificationsProvider';
 import { useDemoPatientSeed } from '../features/mypage/demoPatientSeed';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { recordSiteVisit } from '../features/admin/siteVisit';
 import { ChatDock } from '../features/chatbot/ChatDock';
 
@@ -17,12 +17,29 @@ export function Layout() {
   const aftercare = useMatch('/aftercare');
   const isChat = chatbot || consult || aftercare;
 
+  // 좁은 화면(860px 이하)의 메뉴: 머리말의 햄버거 버튼으로 여닫는 옆 서랍 (12/2 — 전에는 가로로 넘기는 메뉴 줄)
+  const [navOpen, setNavOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setNavOpen(false), [pathname]); // 메뉴를 눌러 이동하면 닫힘
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setNavOpen(false);
+    const onResize = () => window.innerWidth > 860 && setNavOpen(false);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [navOpen]);
+
   return (
     <NotificationsProvider>
       <div className={isChat ? 'app-shell is-chat' : 'app-shell'}>
-        <Header />
+        <Header navOpen={navOpen} onToggleNav={() => setNavOpen((v) => !v)} />
       <div className="app-body">
-        <Sidebar />
+        <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
+        {navOpen && <div className="nav-scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />}
         <main className="app-main">
           <Outlet />
         </main>

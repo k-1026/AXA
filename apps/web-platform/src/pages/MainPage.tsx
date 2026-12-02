@@ -54,12 +54,23 @@ export function MainPage() {
 
   return (
     <div className="main-page">
-      {/* 처음 온 사람에게 무엇을 하는 곳인지 + 다음 행동 2개 (2026-12-01 디자인 평가) */}
+      {/* 처음 온 사람에게 무엇을 하는 곳인지 + 다음 행동 3개 (2026-12-01 디자인 평가 · 12/2 가이드북 버튼 추가) */}
       <section className="home-intro">
         <p>{t('home.intro')}</p>
-        <div className="guide-ctas">
-          <Link to="/hospitals" className="guide-cta">{t('guide.cta')} →</Link>
-          <Link to="/chatbot" className="guide-cta is-secondary">{t('guide.cta2')} →</Link>
+        {/* 좁은 화면은 짧은 이름으로 한 줄 (병원 · 챗봇 · 가이드북), 넓은 화면은 긴 이름 */}
+        <div className="guide-ctas is-compact">
+          <Link to="/hospitals" className="guide-cta" aria-label={t('guide.cta')}>
+            <span className="cta-long">{t('guide.cta')} →</span>
+            <span className="cta-short">{t('next.short.hospitals')}</span>
+          </Link>
+          <Link to="/chatbot" className="guide-cta is-secondary" aria-label={t('guide.cta2')}>
+            <span className="cta-long">{t('guide.cta2')} →</span>
+            <span className="cta-short">{t('next.short.chatbot')}</span>
+          </Link>
+          <Link to="/guide" className="guide-cta is-secondary" aria-label={t('guide.cta3')}>
+            <span className="cta-long">{t('guide.cta3')} →</span>
+            <span className="cta-short">{t('next.short.guide')}</span>
+          </Link>
         </div>
       </section>
       <section className="map-card" aria-labelledby="map-title">
