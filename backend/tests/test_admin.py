@@ -288,3 +288,36 @@ def test_등급_변경_요청은_그_병원_직원과_관리자만(client, db):
     assert client.post("/api/v1/tenant/me/plan-request", json={"plan": "premium"}).status_code == 401
     assert client.post(f"/api/v1/admin/tenants/{tid}/plan-request/approve", headers=H(st)).status_code == 403  # 직원은 수락 못 함
     assert client.post("/api/v1/tenant/me/plan-request", json={"plan": "gold"}, headers=H(st)).status_code == 422
+
+
+# ── 응대·통역 언어 (12/2): 병원이 저장 → 로그인 없이 환자 화면이 읽음 · 챗봇도 같은 값 ──
+def test_병원이_저장한_응대_통역_언어를_환자_화면과_챗봇이_읽음(client, db):
+    from modules.chatbot.hospitals import HospitalGateway
+
+    h = hospital(db)
+    tid = staff_signup(client, h)
+    pub = "/api/v1/tenant/language-support"
+    adm = admin_token(client)
+    st = _staff_token(client)
+    me = client.get("/api/v1/tenant/me", headers=H(st)).json()
+    assert me["direct_languages"] is None and me["interpret_languages"] is None  # 아직 입력 안 함
+    assert client.get(pub).json() == []
+
+    body = {"direct_languages": ["en", "ko", "zh-TW"], "interpret_languages": ["ja", "en"]}
+    r = client.patch("/api/v1/tenant/me", json=body, headers=H(st))
+    assert r.status_code == 200, r.json()
+    # 정해진 순서로 · 직접 응대에 있는 언어는 통역 지원에서 빠짐
+    assert (r.json()["direct_languages"], r.json()["interpret_languages"]) == (["ko", "en", "zh-TW"], ["ja"])
+    assert client.get(pub).json() == []  # 승인 전 병원은 환자 화면에 안 나감
+
+    client.post(f"/api/v1/admin/tenants/{tid}/approve", json={"plan": "basic"}, headers=H(adm))
+    assert client.get(pub).json() == [{"hospital_id": h.id, "ykiho": h.ykiho, "direct": ["ko", "en", "zh-TW"], "interpret": ["ja"]}]
+    # 챗봇: 한국어는 빼고, 중국어는 간체·번체를 나누지 않음
+    db.expire_all()
+    brief = HospitalGateway(db).get(h.id)
+    assert (brief["staff_languages"], brief["interpreter_languages"]) == (["en", "zh"], ["ja"])
+
+    assert client.patch("/api/v1/tenant/me", json={"direct_languages": ["xx"]}, headers=H(st)).status_code == 422  # 목록에 없는 코드
+    r = client.patch("/api/v1/tenant/me", json={"aftercare_enabled": True}, headers=H(st))  # 다른 칸만 보내면 언어는 그대로
+    assert r.json()["direct_languages"] == ["ko", "en", "zh-TW"]
+    assert client.patch("/api/v1/tenant/me", json=body).status_code == 401

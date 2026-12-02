@@ -240,6 +240,7 @@
 .hd .mh-wide { grid-column: 1 / -1; }
 .hd .mh-box input, .hd .mh-box select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: .85rem; color: var(--text); background: var(--surface); min-width: 0; }
 .hd .mh-langs { display: flex; flex-wrap: wrap; gap: 6px; }
+.hd .mh-lang-group { display: grid; gap: 6px; margin-bottom: 10px; }
 .hd .mh-chip { display: inline-flex; align-items: center; gap: 5px; font-size: .82rem; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
 .hd .mh-chip input { margin: 0; }
 .hd .mh-chip.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }

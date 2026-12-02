@@ -12,6 +12,7 @@ export interface HospitalBrief {
   departments: string[];
   is_registered_facility: boolean;
   staff_languages: string[];
+  interpreter_languages?: string[]; // 통역으로 지원 (병원이 입력한 값, 12/2)
   ai_translation_chat: boolean;
 }
 

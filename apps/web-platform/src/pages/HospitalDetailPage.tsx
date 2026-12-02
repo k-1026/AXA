@@ -10,7 +10,7 @@ import { instagramHandle, useHospitalName } from '../features/hospital/name';
 import { useHospitals } from '../features/hospital/useHospitals';
 import type { Hospital } from '../features/hospital/types';
 import { HospitalAddress } from '../features/hospital/HospitalAddress';
-import { languageSupportOf, type SupportLang } from '../features/hospital/languageSupport';
+import { languageSupportOf, SUPPORT_LANGS } from '../features/hospital/languageSupport';
 import { useIsResident } from '../components/auth';
 import { recordEvent, recordPageView } from '../features/hospital/pageView';
 
@@ -121,12 +121,6 @@ export function HospitalDetailPage() {
                 <dd><a href={`mailto:${h.email}`} onClick={click('email')}>{h.email}</a></dd>
               </>
             )}
-            {h.languages && h.languages.length > 0 && (
-              <>
-                <dt>{t('hospital.languages')}</dt>
-                <dd>{h.languages.map((l) => LANG_NAME[l] ?? l).join(' · ')}</dd>
-              </>
-            )}
             {h.instagram && (
               <>
                 <dt>{t('hospital.instagram')}</dt>
@@ -200,7 +194,9 @@ const LANG_NAME: Record<string, string> = {
 function LanguageCard({ hospitalId }: { hospitalId: string }) {
   const { t } = useTranslation();
   const s = languageSupportOf(hospitalId);
-  const names = (ls: SupportLang[]) => (ls.length ? ls.map((l) => t(`filter.langs.${l}`)).join(', ') : t('filter.langNoneShort'));
+  // 필터에 있는 언어는 화면 언어로, 그 밖(병원이 입력한 간체·번체·몽골어·태국어)은 그 언어 이름 그대로
+  const name = (l: string) => ((SUPPORT_LANGS as readonly string[]).includes(l) ? t(`filter.langs.${l}`) : LANG_NAME[l] ?? l);
+  const names = (ls: string[]) => (ls.length ? ls.map(name).join(', ') : t('filter.langNoneShort'));
   return (
     <section className="detail-card">
       <h2>

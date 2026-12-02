@@ -215,6 +215,7 @@
       "edit": "编辑日程",
       "add": "添加日程",
       "directions": "路线",
+      "toBookings": "预约管理",
       "tag": {
         "userAdded": "自行登记",
         "experience": "体验",
@@ -444,6 +445,7 @@
       "submitLater": "演示阶段：预约申请 API 接入后即可提交。",
       "registered": "外国患者招揽机构",
       "staffLangs": "员工语言：{{langs}}",
+      "interpLangs": "口译支持：{{langs}}",
       "aiTranslation": "AI 翻译聊天",
       "listNote": "按名称排序，并非推荐或排名。",
       "suggestBasis": "仅根据各医院与您所说条件（接待语言、就诊日、可预约时间）的符合程度提出，并非对医疗水平、技术或结果的评价。均为已登记的外国患者招揽医疗机构。MediDaegu 为登记的患者招揽机构，可能向医院收取中介费，但中介费不影响排序。",

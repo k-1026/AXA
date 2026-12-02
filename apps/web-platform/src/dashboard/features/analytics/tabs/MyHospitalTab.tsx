@@ -1,6 +1,7 @@
 // "마이 병원" 탭: 환자 병원 상세 페이지에 나가는 병원 정보를 병원이 직접 고치기 + 회원 등급 바꾸기
 // - 병원 정보: 공공데이터(/data/hospitals.json) 값을 기본으로, 고친 값은 features/hospital/overrides.ts 에 저장
 //   (지금은 이 브라우저에만 → 같은 브라우저의 환자 화면 /hospitals/:id 에 반영. 백엔드 API가 생기면 그 파일만 교체)
+// - 응대·통역 언어만 서버에 저장 (12/2, PATCH /tenant/me) → 모든 환자 화면의 병원 상세·언어 필터·챗봇에 반영
 // - 회원 등급: membership.ts (진료·결제 확인 탭의 수수료율이 이 값을 따름)
 import { useEffect, useState } from 'react';
 import type { TabProps } from './props';
@@ -23,16 +24,18 @@ const RANGE = /^\d{2}:\d{2}~\d{2}:\d{2}$/;
 type Form = {
   addr: string; tel: string; email: string; url: string; instagram: string;
   hours: ([string, string] | null)[]; lunchWeek: string; lunchSat: string; rcvWeek: string; rcvSat: string; holidayClosed: boolean;
-  parking: string; parkingFee: '' | 'yes' | 'no'; parkingNote: string; languages: string[];
+  parking: string; parkingFee: '' | 'yes' | 'no'; parkingNote: string; languages: string[]; interpret: string[];
 };
 
-const toForm = (h: Hospital): Form => ({
+const toForm = (h: Hospital, p?: HospitalProfile): Form => ({
   addr: h.addr ?? '', tel: h.tel ?? '', email: h.email ?? '', url: h.url ?? '', instagram: h.instagram ?? '',
   hours: Array.from({ length: 7 }, (_, i) => h.hours?.[i] ?? null),
   lunchWeek: h.lunchWeek ?? '', lunchSat: h.lunchSat ?? '', rcvWeek: h.rcvWeek ?? '', rcvSat: h.rcvSat ?? '',
   holidayClosed: h.holiday === 'closed',
   parking: h.parking != null ? String(h.parking) : '', parkingFee: h.parkingFee == null ? '' : h.parkingFee ? 'yes' : 'no',
-  parkingNote: h.parkingNote ?? '', languages: h.languages ?? ['ko'],
+  parkingNote: h.parkingNote ?? '',
+  // 직접 응대·통역 지원 언어는 서버 값 (없으면 예전에 이 브라우저에 저장한 값 → 한국어)
+  languages: p?.directLanguages ?? h.languages ?? ['ko'], interpret: p?.interpretLanguages ?? [],
 });
 
 function check(f: Form): string {
@@ -42,7 +45,7 @@ function check(f: Form): string {
   for (const [k, v] of [['평일 점심시간', f.lunchWeek], ['토요일 점심시간', f.lunchSat]] as const) if (v && !RANGE.test(v)) return `${k}은 "13:00~14:00"처럼 써 주세요`;
   if (f.hours.some((x) => x && x[0] >= x[1])) return '진료 시작 시간이 끝나는 시간보다 늦은 요일이 있어요';
   if (f.parking && !(Number(f.parking) >= 0)) return '주차 대수는 숫자로 써 주세요';
-  if (!f.languages.length) return '진료·상담 언어를 하나 이상 골라 주세요';
+  if (!f.languages.length) return '직접 응대 언어를 하나 이상 골라 주세요';
   return '';
 }
 
@@ -51,7 +54,7 @@ const toEdit = (f: Form): HospitalEdit => ({
   hours: f.hours, lunchWeek: f.lunchWeek.trim(), lunchSat: f.lunchSat.trim(), rcvWeek: f.rcvWeek.trim(), rcvSat: f.rcvSat.trim(),
   sunday: f.hours[6] ? '' : 'closed', holiday: f.holidayClosed ? 'closed' : '',
   parking: f.parking === '' ? undefined : Number(f.parking), parkingFee: f.parkingFee === '' ? undefined : f.parkingFee === 'yes',
-  parkingNote: f.parkingNote.trim(), languages: f.languages,
+  parkingNote: f.parkingNote.trim(),
 });
 
 export default function MyHospitalTab(_: TabProps) {
@@ -63,7 +66,7 @@ export default function MyHospitalTab(_: TabProps) {
   const load = () => {
     loadHospitalProfile(readStaffToken()).then((p) => {
       setProfile(p);
-      if (p?.hospital) { setForm(toForm(p.hospital)); setState('ok'); } else setState('none');
+      if (p?.hospital) { setForm(toForm(p.hospital, p)); setState('ok'); } else setState('none');
     });
   };
   useEffect(load, []);
@@ -89,13 +92,29 @@ export default function MyHospitalTab(_: TabProps) {
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f));
   const setDay = (i: number, v: [string, string] | null) => setForm((f) => (f ? { ...f, hours: f.hours.map((x, j) => (j === i ? v : x)) } : f));
 
-  const save = () => {
+  // 한 언어는 직접 응대·통역 지원 중 한쪽에만
+  const toggleLang = (k: 'languages' | 'interpret', code: string, on: boolean) => setForm((f) => {
+    if (!f) return f;
+    const other = k === 'languages' ? 'interpret' : 'languages';
+    return { ...f, [k]: on ? [...f[k], code] : f[k].filter((x) => x !== code), [other]: on ? f[other].filter((x) => x !== code) : f[other] };
+  });
+
+  const save = async () => {
     if (!form || !profile?.hospital) return;
     const err = check(form);
     if (err) return setMsg({ ok: false, text: err });
     saveOverride(profile.hospital.id, toEdit(form));
+    // 응대·통역 언어는 서버에 (모든 환자 화면·챗봇에 반영)
+    let langsSaved = true;
+    try {
+      await call('/tenant/me', { method: 'PATCH', body: JSON.stringify({ direct_languages: form.languages, interpret_languages: form.interpret }) });
+    } catch {
+      langsSaved = false;
+    }
     refreshHospitalProfile();
-    setMsg({ ok: true, text: '저장했어요. 환자 병원 상세 페이지에 바로 반영돼요 (지금은 이 브라우저에서만 — 백엔드 연결 전)' });
+    setMsg(langsSaved
+      ? { ok: true, text: '저장했어요. 응대·통역 언어는 모든 환자 화면과 챗봇에 반영돼요. 그 밖의 칸은 지금은 이 브라우저에서만 보여요' }
+      : { ok: false, text: '응대·통역 언어를 서버에 저장하지 못했어요. 잠시 뒤 다시 저장해 주세요 (그 밖의 칸은 이 브라우저에 저장됨)' });
     load();
     window.dispatchEvent(new Event(SAVED_EVENT));
   };
@@ -137,16 +156,20 @@ export default function MyHospitalTab(_: TabProps) {
 
               <fieldset className="mh-box" id="mh-languages">
                 <legend>진료·상담 언어</legend>
-                <div className="mh-langs">
-                  {LANGS.map(([code, name]) => (
-                    <label key={code} className={`mh-chip${form.languages.includes(code) ? ' is-on' : ''}`}>
-                      <input type="checkbox" checked={form.languages.includes(code)}
-                        onChange={(e) => set('languages', e.target.checked ? [...form.languages, code] : form.languages.filter((x) => x !== code))} />
-                      {name}
-                    </label>
-                  ))}
-                </div>
-                <p className="mini">직원이 직접 응대할 수 있는 언어만 골라 주세요. 통역 연결은 메모로 따로 안내하면 좋아요</p>
+                {([['languages', '직접 응대 (직원이 그 언어로 바로 대화)'], ['interpret', '통역 지원 (통역사·통역 서비스로 연결)']] as const).map(([k, label]) => (
+                  <div key={k} className="mh-lang-group">
+                    <b className="mini">{label}</b>
+                    <div className="mh-langs">
+                      {LANGS.filter(([code]) => k === 'languages' || code !== 'ko').map(([code, name]) => (
+                        <label key={code} className={`mh-chip${form[k].includes(code) ? ' is-on' : ''}`}>
+                          <input type="checkbox" checked={form[k].includes(code)} onChange={(e) => toggleLang(k, code, e.target.checked)} />
+                          {name}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <p className="mini">저장하면 환자 병원 상세·언어 필터·챗봇에 나와요. 한 언어는 한쪽에만 고를 수 있어요</p>
               </fieldset>
 
               <fieldset className="mh-box mh-wide" id="mh-hours">

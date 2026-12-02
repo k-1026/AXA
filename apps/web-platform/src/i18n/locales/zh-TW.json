@@ -215,6 +215,7 @@
       "edit": "編輯行程",
       "add": "新增行程",
       "directions": "路線",
+      "toBookings": "預約管理",
       "tag": {
         "userAdded": "自行登錄",
         "experience": "體驗",
@@ -444,6 +445,7 @@
       "submitLater": "示範階段：預約申請 API 連接後即可送出。",
       "registered": "外籍患者招攬機構",
       "staffLangs": "員工語言：{{langs}}",
+      "interpLangs": "口譯支援：{{langs}}",
       "aiTranslation": "AI 翻譯聊天",
       "listNote": "依名稱排序，並非推薦或排名。",
       "suggestBasis": "僅依各醫院與您所說條件（應對語言、看診日、可預約時間）的符合程度提出，並非對醫療水準、技術或結果的評價。皆為已登記的外國患者招攬醫療機構。MediDaegu 為登記的患者招攬業者，可能向醫院收取仲介費，但仲介費不影響排序。",

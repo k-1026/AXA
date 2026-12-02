@@ -28,6 +28,7 @@ class HospitalBrief(_Model):
     departments: list[str]
     is_registered_facility: bool
     staff_languages: list[str]  # 직원이 직접 응대하는 언어
+    interpreter_languages: list[str] = []  # 통역으로 지원하는 언어 (병원이 입력한 값, 직접 응대와 다름 — 12/2)
     ai_translation_chat: bool  # 플랫폼 AI 번역 채팅 지원 (staff_languages와 다른 것)
 
 

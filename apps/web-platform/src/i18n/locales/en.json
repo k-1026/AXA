@@ -215,6 +215,7 @@
       "edit": "Edit",
       "add": "Add plan",
       "directions": "Directions",
+      "toBookings": "My bookings",
       "tag": {
         "userAdded": "Added by you",
         "experience": "Experience",
@@ -444,6 +445,7 @@
       "submitLater": "Demo stage: sending opens once the booking request API is connected.",
       "registered": "Registered for foreign patients",
       "staffLangs": "Staff speak: {{langs}}",
+      "interpLangs": "Interpreter: {{langs}}",
       "aiTranslation": "AI translation chat",
       "listNote": "Listed in name order. This is not a recommendation or ranking.",
       "suggestBasis": "Suggested only by how well each clinic matches the conditions you gave (language support, opening day, available time). This is not a judgment of medical quality, skill or results. All are registered foreign-patient facilities. MediDaegu is a registered patient facilitator and may receive a referral fee from hospitals; the fee does not affect the order.",

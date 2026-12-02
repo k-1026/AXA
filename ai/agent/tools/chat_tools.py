@@ -123,6 +123,7 @@ def _hospital_card(h: dict) -> JSON:
         "tel": h["tel"],
         # 번역 가능 병원 표시 (plan 12-1 #5): 직원 직접 응대 언어와 AI 번역 채팅을 구분
         "staff_languages": h["staff_languages"],
+        "interpreter_languages": h.get("interpreter_languages", []),  # 통역으로 지원 (병원 입력)
         "ai_translation_chat": h["ai_translation_chat"],
     }
 

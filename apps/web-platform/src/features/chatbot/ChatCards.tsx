@@ -157,6 +157,7 @@ function HospitalRow({ h, reasons }: { h: HospitalBrief; reasons?: string[] }) {
       <span className="chat-card-badges">
         {h.is_registered_facility && <em>{t('chat.card.registered')}</em>}
         {h.staff_languages.length > 0 && <em>{t('chat.card.staffLangs', { langs: h.staff_languages.map((l) => langLabel(l, i18n.language)).join(', ') })}</em>}
+        {!!h.interpreter_languages?.length && <em>{t('chat.card.interpLangs', { langs: h.interpreter_languages.map((l) => langLabel(l, i18n.language)).join(', ') })}</em>}
         {h.ai_translation_chat && <em>{t('chat.card.aiTranslation')}</em>}
       </span>
       {reasons && reasons.length > 0 && (

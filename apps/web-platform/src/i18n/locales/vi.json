@@ -215,6 +215,7 @@
       "edit": "Sửa lịch",
       "add": "Thêm lịch",
       "directions": "Chỉ đường",
+      "toBookings": "Lịch hẹn",
       "tag": {
         "userAdded": "Bạn tự thêm",
         "experience": "Trải nghiệm",
@@ -444,6 +445,7 @@
       "submitLater": "Giai đoạn demo: có thể gửi khi API yêu cầu đặt lịch được kết nối.",
       "registered": "Cơ sở tiếp nhận bệnh nhân nước ngoài",
       "staffLangs": "Nhân viên nói: {{langs}}",
+      "interpLangs": "Thông dịch: {{langs}}",
       "aiTranslation": "Chat dịch bằng AI",
       "listNote": "Sắp xếp theo tên. Đây không phải là gợi ý hay xếp hạng.",
       "suggestBasis": "Chỉ được gợi ý dựa trên mức độ phù hợp với điều kiện bạn đưa ra (ngôn ngữ hỗ trợ, ngày khám, giờ trống). Đây không phải là đánh giá về chất lượng y tế, tay nghề hay kết quả. Tất cả đều là cơ sở y tế đã đăng ký thu hút bệnh nhân nước ngoài. MediDaegu là đơn vị thu hút bệnh nhân đã đăng ký và có thể nhận phí môi giới từ bệnh viện; phí này không ảnh hưởng đến thứ tự.",

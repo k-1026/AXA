@@ -17,6 +17,8 @@ from core.db import Base, utcnow
 
 STAFF_ROLES = ("owner", "staff")
 TENANT_STATUSES = ("pending", "approved", "rejected", "suspended")  # 입점 신청 대기 · 승인 · 반려 · 일시정지
+# 응대·통역 언어 (12/2, 리비전 0022): 병원이 대시보드 '마이 병원'에서 고르는 언어 코드
+LANG_CODES = ("ko", "en", "zh-CN", "zh-TW", "ja", "vi", "ru", "mn", "th")
 PLANS = ("basic", "premium")  # 요금안 v4: 기본 0원 + 13% / 프리미엄 연 180만 원 + 8%
 
 
@@ -40,6 +42,9 @@ class Tenant(Base):
     premium_start: Mapped[date | None] = mapped_column(Date)
     premium_end: Mapped[date | None] = mapped_column(Date)  # 이 날까지 (포함)
     premium_paid: Mapped[bool] = mapped_column(Boolean, default=False)  # 연회비 결제 확인 (기록만, 실제 결제 기능 X)
+    # 응대·통역 언어 (0022): 쉼표로 이은 LANG_CODES. NULL = 병원이 아직 입력하지 않음 (환자 화면은 '정보 없음')
+    direct_languages: Mapped[str | None] = mapped_column(String(80))  # 직원이 그 언어로 직접 응대
+    interpret_languages: Mapped[str | None] = mapped_column(String(80))  # 통역(통역사·통역 서비스)으로 지원
 
     __table_args__ = (
         Index("uq_tenants_hospital", "hospital_id", unique=True),

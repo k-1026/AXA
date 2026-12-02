@@ -17,9 +17,9 @@ import {
 export const INSIGHT_TABS = ['booking', 'aftercare', 'receipt', 'myhospital'] as const;
 type InsightTab = (typeof INSIGHT_TABS)[number];
 
-const gapsOf = (h: Hospital): HospitalGaps => ({
+const gapsOf = (h: Hospital, langs: string[] | null): HospitalGaps => ({
   parking: h.parking == null && !h.parkingNote && h.parkingFee == null,
-  languages: h.languages ?? ['ko'], // 마이 병원 화면과 같은 기본값
+  languages: langs ?? h.languages ?? ['ko'], // 서버에 저장한 응대·통역 언어 (없으면 마이 병원 화면과 같은 기본값)
   hours: !h.hours?.some(Boolean),
   contact: !h.addr && !h.tel,
 });
@@ -28,7 +28,7 @@ function useGaps(): HospitalGaps | null {
   const [gaps, setGaps] = useState<HospitalGaps | null>(null);
   useEffect(() => {
     let alive = true;
-    const load = () => loadHospitalProfile(readStaffToken()).then((p) => { if (alive) setGaps(p?.hospital ? gapsOf(p.hospital) : null); });
+    const load = () => loadHospitalProfile(readStaffToken()).then((p) => { if (alive) setGaps(p?.hospital ? gapsOf(p.hospital, p.directLanguages && [...p.directLanguages, ...(p.interpretLanguages ?? [])]) : null); });
     load();
     window.addEventListener(SAVED_EVENT, load); // 마이 병원에서 칸을 채우면 다음 후보로 바뀜
     return () => { alive = false; window.removeEventListener(SAVED_EVENT, load); };
