@@ -128,7 +128,8 @@
   .hd .today-tiles.has-sep { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hd .today-sep { grid-column: 1 / -1; width: auto; height: 1px; margin: 2px 0; }
 }
-.hd .today-val .stars { font-size: .85rem; color: #e0a100; margin-left: 6px; letter-spacing: 1px; vertical-align: middle; }
+/* 별 5개는 한 덩어리로: 칸이 좁으면 마지막 ☆만 다음 줄로 넘어가던 것 → 통째로 숫자 아래로 (12/2 후기 흐름 점검) */
+.hd .today-val .stars { display: inline-block; white-space: nowrap; font-size: .85rem; color: #e0a100; margin-left: 6px; letter-spacing: 1px; vertical-align: middle; }
 /* 홈 한 줄 3칸 (운영 후: 요청·체결·방문 / 공공 카드 3개). 칸 윗선을 맞춤 */
 .hd .row3 { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
 @media (max-width: 900px) { .hd .row3 { grid-template-columns: 1fr; } }
