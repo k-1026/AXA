@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOC 대표 댓글</title>
+<style>
+body{margin:0;padding:24px 16px;background:#fff;color:#1c2430;font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif}
+.top{max-width:1100px;margin:0 auto 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0 auto 0 0}
+button{background:#1f6feb;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer}
+#ok{color:#16a34a;font-size:13px}
+table{max-width:1100px;margin:0 auto;border-collapse:collapse;font-size:14px;width:100%}
+th,td{border:1px solid #cfd6df;padding:8px 10px;text-align:left;vertical-align:top;line-height:1.5}
+th{background:#eef2f7}
+p{max-width:1100px;margin:12px auto 0;font-size:12px;color:#5f6b7a}
+</style>
+</head>
+<body>
+<div class="top"><h1>VOC 대표 댓글 (Top 3 + 새 목소리 2)</h1><button id="copy">표 복사</button><span id="ok"></span></div>
+<table id="t">
+<thead><tr><th>구분</th><th>페인포인트</th><th>원어</th><th>팀 번역</th><th>출처 · id</th></tr></thead>
+<tbody>
+<tr><td>Top 1</td><td>등록 병원 상세 정보 부족 (75점)</td><td>大邱是個比釜山、首爾資訊少很多的小城市。韓國人不太用 Google 地圖查評論，我的韓文又很爛，所以什麼都看不懂</td><td>"대구는 서울·부산보다 정보가 아주 적고, 구글 지도 리뷰도 없다"</td><td>대만 Dcard · D4-0 (중국어 번체, 역번역)</td></tr>
+<tr><td>Top 2</td><td>진료시간 정보 없음 (64점)</td><td>いつもXもみてます💖来月初渡韓なので楽しみです✨スケジュール組む際、一つのクリニックの滞在時間はどのように考えてますか?😢 クリニックいくつか回りたいのですが、どのくらいの時間を要するのかなと思いまして、！</td><td>"첫 방한에 여러 클리닉을 돌 건데, 한 곳에 얼마나 걸리나요?"</td><td>유튜브 · Y8-027 (일본어)</td></tr>
+<tr><td>Top 3</td><td>피부·성형 가격 기준 없음 (60점)</td><td>My problem with these videos is nobody talks about the price and the names of clinics they have visited. You brought the video to the audience and what does it take to explain things properly.</td><td>"이런 영상은 가격도, 클리닉 이름도 아무도 말하지 않는다" (좋아요 207)</td><td>유튜브 · Y1-006 (영어)</td></tr>
+<tr><td>새 목소리</td><td>C-4 병원 응답 대기 (45점)</td><td>they never responded through multiple outlets</td><td>"틱톡 보고 일주일 전에 여러 채널로 연락했는데 답이 없다. 다음 주에 출국한다"</td><td>틱톡 · T10-021 (영어)</td></tr>
+<tr><td>새 목소리</td><td>C-5 귀국 후 단절 (45점)</td><td>傳照片給診所看都被冷回應 只説是我的問題</td><td>"시술 후 1년 가까이 피부에 알갱이가 났다. 사진을 보내도 클리닉은 내 문제라고만 한다"</td><td>Threads (대만) · TH-043 (중국어 번체)</td></tr>
+</tbody>
+</table>
+<p>"표 복사"를 누른 뒤 PPT·워드·구글 문서·엑셀에 붙여 넣으면 표로 들어가요. 버튼이 안 되면 표를 마우스로 끌어 선택하고 Ctrl+C. Top 1은 Dcard 원글의 역번역, C-4·C-5 원어는 핵심 구절이에요. 슬라이드에는 작성자 아이디 없이 "원문 ○○어, 팀 번역"을 붙여 주세요.</p>
+<script>
+document.getElementById('copy').onclick=async()=>{
+  const t=document.getElementById('t'),ok=document.getElementById('ok');
+  try{
+    const html=t.outerHTML,text=[...t.rows].map(r=>[...r.cells].map(c=>c.innerText.replace(/\t|\n/g,' ')).join('\t')).join('\n');
+    await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);
+    ok.textContent='복사했어요. 붙여 넣으세요.';
+  }catch(e){
+    const r=document.createRange();r.selectNode(t);const s=getSelection();s.removeAllRanges();s.addRange(r);
+    ok.textContent=document.execCommand('copy')?'복사했어요. 붙여 넣으세요.':'표가 선택됐어요. Ctrl+C를 누르세요.';
+  }
+};
+</script>
+</body>
+</html>
