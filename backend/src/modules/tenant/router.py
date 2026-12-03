@@ -1,7 +1,7 @@
-"""병원 계정 API (B). 대시보드 머리말·사후관리 지원 스위치·회원 등급 변경 요청(12/2)·응대·통역 언어(12/2)."""
+"""병원 계정 API (B). 대시보드 머리말·사후관리 지원 스위치·회원 등급 변경 요청(12/2)·응대·통역 언어(12/2)·병원 정보 수정(12/3)."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
@@ -9,12 +9,13 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from core.db import get_db
+from core.db import get_db, utcnow
 from core.errors import AppError
 from core.security import StaffPrincipal, current_staff
 from modules.admin import service as admin_service  # 등급 규칙·기록은 관리자 모듈에 (요청은 병원, 수락은 관리자)
 from modules.hospital.models import Hospital
 from modules.tenant.models import LANG_CODES, Tenant
+from modules.tenant.service import HospitalInfo
 
 router = APIRouter(prefix="/tenant", tags=["tenant"])
 
@@ -52,6 +53,9 @@ class TenantOut(BaseModel):
     # 응대·통역 언어 (12/2): None = 아직 입력 안 함
     direct_languages: list[str] | None = None
     interpret_languages: list[str] | None = None
+    # 병원이 고친 병원 정보 (12/3): None = 고친 적 없음 (공공데이터 값 그대로)
+    hospital_info: dict | None = None
+    hospital_info_at: datetime | None = None
 
     @field_validator("direct_languages", "interpret_languages", mode="before")
     @classmethod
@@ -64,6 +68,8 @@ class TenantUpdate(BaseModel):
     # 보낸 칸만 바꿈. 목록에 없는 코드는 422
     direct_languages: list[LangCode] | None = None
     interpret_languages: list[LangCode] | None = None
+    # 병원 정보 (12/3): 묶음 전체를 보냄. null을 보내면 고친 값을 지우고 공공데이터 값으로 되돌림
+    hospital_info: HospitalInfo | None = None
 
 
 class LanguageSupportOut(BaseModel):
@@ -71,6 +77,15 @@ class LanguageSupportOut(BaseModel):
     ykiho: str  # 환자 화면(병원 목록 JSON)의 병원 id
     direct: list[str]
     interpret: list[str]
+
+
+class PublicProfileOut(BaseModel):
+    hospital_id: int
+    ykiho: str  # 환자 화면(병원 목록 JSON)의 병원 id
+    direct: list[str] | None  # None = 언어를 아직 입력 안 함
+    interpret: list[str] | None
+    info: dict | None  # 병원이 고친 병원 정보 (HospitalInfo). None = 고친 적 없음
+    info_at: datetime | None
 
 
 class PlanRequestIn(BaseModel):
@@ -114,6 +129,10 @@ def update_me(data: TenantUpdate, db: Db, staff: Staff):
     if tenant.direct_languages and tenant.interpret_languages:
         direct = tenant.direct_languages.split(",")
         tenant.interpret_languages = _join([c for c in tenant.interpret_languages.split(",") if c not in direct])
+    # 병원 정보 (12/3): 환자 병원 상세·챗봇·예약 가능 시간 검사가 이 값을 씀
+    if "hospital_info" in data.model_fields_set:
+        tenant.hospital_info = data.hospital_info.model_dump(mode="json") if data.hospital_info else None
+        tenant.hospital_info_at = utcnow() if data.hospital_info else None
     db.commit()
     db.refresh(tenant)
     return _out(db, tenant)
@@ -128,10 +147,22 @@ def language_support(db: Session) -> list[LanguageSupportOut]:
                                interpret=_split(t.interpret_languages) or []) for t, ykiho in rows]
 
 
-@router.get("/language-support", response_model=list[LanguageSupportOut])
-def get_language_support(db: Db):
-    """로그인 없이 (12/2). 환자 화면의 병원 상세 '진료·상담 언어' 카드와 언어 필터용. 병원이 직접 입력한 값만 — 입력하지 않은 병원은 목록에 없음."""
-    return language_support(db)
+def public_profiles(db: Session) -> list[PublicProfileOut]:
+    """병원이 입력한 언어·고친 병원 정보 (승인된 입점 병원 중 하나라도 입력한 곳)."""
+    rows = db.execute(select(Tenant, Hospital.ykiho).join(Hospital, Hospital.id == Tenant.hospital_id).where(
+        Tenant.status == "approved",
+        Tenant.direct_languages.is_not(None) | Tenant.interpret_languages.is_not(None) | Tenant.hospital_info_at.is_not(None))
+        .order_by(Tenant.hospital_id))
+    return [PublicProfileOut(hospital_id=t.hospital_id, ykiho=ykiho, direct=_split(t.direct_languages),
+                             interpret=_split(t.interpret_languages), info=t.hospital_info, info_at=t.hospital_info_at)
+            for t, ykiho in rows]
+
+
+@router.get("/public-profiles", response_model=list[PublicProfileOut])
+def get_public_profiles(db: Db):
+    """로그인 없이 (12/3, 예전 `/tenant/language-support`를 대신함). 환자 화면의 병원 목록·상세가 병원이 직접 넣은 값
+    (진료·상담 언어 + 고친 주소·연락처·진료시간·주차)을 덮어쓰는 데 씀. 아무것도 입력하지 않은 병원은 목록에 없음."""
+    return public_profiles(db)
 
 
 @router.post("/me/plan-request", response_model=TenantOut)

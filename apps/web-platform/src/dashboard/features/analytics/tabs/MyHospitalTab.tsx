@@ -1,13 +1,14 @@
 // "마이 병원" 탭: 환자 병원 상세 페이지에 나가는 병원 정보를 병원이 직접 고치기 + 회원 등급 바꾸기
-// - 병원 정보: 공공데이터(/data/hospitals.json) 값을 기본으로, 고친 값은 features/hospital/overrides.ts 에 저장
-//   (지금은 이 브라우저에만 → 같은 브라우저의 환자 화면 /hospitals/:id 에 반영. 백엔드 API가 생기면 그 파일만 교체)
-// - 응대·통역 언어만 서버에 저장 (12/2, PATCH /tenant/me) → 모든 환자 화면의 병원 상세·언어 필터·챗봇에 반영
+// - 병원 정보: 공공데이터(/data/hospitals.json) 값을 기본으로, 고친 값은 서버에 저장 (12/3, PATCH /tenant/me { hospital_info })
+//   → 모든 환자 화면의 병원 목록·상세, 챗봇, 예약 가능 시간 검사에 반영 (전에는 이 브라우저에만 저장)
+// - 응대·통역 언어도 같은 요청으로 저장 (12/2) → 병원 상세·언어 필터·챗봇
 // - 회원 등급: membership.ts (진료·결제 확인 탭의 수수료율이 이 값을 따름)
 import { useEffect, useState } from 'react';
 import type { TabProps } from './props';
 import { Card } from '../ui';
 import { readStaffToken } from '../../../../features/staff/staffSession';
-import { clearOverride, saveOverride, type HospitalEdit } from '../../../../features/hospital/overrides';
+import type { HospitalInfo } from '../../../../features/hospital/overrides';
+import { refreshPublicProfiles } from '../../../../features/hospital/languageSupport';
 import type { Hospital } from '../../../../features/hospital/types';
 import { loadHospitalProfile, refreshHospitalProfile, type HospitalProfile } from '../hospitalProfile';
 import { TIERS, saveTier, tierFromServer, useTier, type Tier } from '../membership';
@@ -34,8 +35,8 @@ const toForm = (h: Hospital, p?: HospitalProfile): Form => ({
   holidayClosed: h.holiday === 'closed',
   parking: h.parking != null ? String(h.parking) : '', parkingFee: h.parkingFee == null ? '' : h.parkingFee ? 'yes' : 'no',
   parkingNote: h.parkingNote ?? '',
-  // 직접 응대·통역 지원 언어는 서버 값 (없으면 예전에 이 브라우저에 저장한 값 → 한국어)
-  languages: p?.directLanguages ?? h.languages ?? ['ko'], interpret: p?.interpretLanguages ?? [],
+  // 직접 응대·통역 지원 언어는 서버 값 (아직 입력 전이면 한국어)
+  languages: p?.directLanguages ?? ['ko'], interpret: p?.interpretLanguages ?? [],
 });
 
 function check(f: Form): string {
@@ -49,12 +50,13 @@ function check(f: Form): string {
   return '';
 }
 
-const toEdit = (f: Form): HospitalEdit => ({
+// 서버로 보내는 묶음 (backend HospitalInfo). 일요일 휴진 여부는 hours[6]로 정해짐
+const toInfo = (f: Form): HospitalInfo => ({
   addr: f.addr.trim(), tel: f.tel.trim(), email: f.email.trim(), url: f.url.trim(), instagram: f.instagram.trim(),
-  hours: f.hours, lunchWeek: f.lunchWeek.trim(), lunchSat: f.lunchSat.trim(), rcvWeek: f.rcvWeek.trim(), rcvSat: f.rcvSat.trim(),
-  sunday: f.hours[6] ? '' : 'closed', holiday: f.holidayClosed ? 'closed' : '',
-  parking: f.parking === '' ? undefined : Number(f.parking), parkingFee: f.parkingFee === '' ? undefined : f.parkingFee === 'yes',
-  parkingNote: f.parkingNote.trim(),
+  hours: f.hours, lunch_week: f.lunchWeek.trim(), lunch_sat: f.lunchSat.trim(), rcv_week: f.rcvWeek.trim(), rcv_sat: f.rcvSat.trim(),
+  holiday_closed: f.holidayClosed,
+  parking: f.parking === '' ? null : Number(f.parking), parking_fee: f.parkingFee === '' ? null : f.parkingFee === 'yes',
+  parking_note: f.parkingNote.trim(),
 });
 
 export default function MyHospitalTab(_: TabProps) {
@@ -99,32 +101,37 @@ export default function MyHospitalTab(_: TabProps) {
     return { ...f, [k]: on ? [...f[k], code] : f[k].filter((x) => x !== code), [other]: on ? f[other].filter((x) => x !== code) : f[other] };
   });
 
-  const save = async () => {
-    if (!form || !profile?.hospital) return;
-    const err = check(form);
-    if (err) return setMsg({ ok: false, text: err });
-    saveOverride(profile.hospital.id, toEdit(form));
-    // 응대·통역 언어는 서버에 (모든 환자 화면·챗봇에 반영)
-    let langsSaved = true;
-    try {
-      await call('/tenant/me', { method: 'PATCH', body: JSON.stringify({ direct_languages: form.languages, interpret_languages: form.interpret }) });
-    } catch {
-      langsSaved = false;
-    }
+  const [busy, setBusy] = useState(false);
+  // 저장·되돌리기 뒤: 헤더·대기 시간 계산·같은 탭의 환자 화면이 새 값을 다시 받게
+  const after = (text: string) => {
     refreshHospitalProfile();
-    setMsg(langsSaved
-      ? { ok: true, text: '저장했어요. 응대·통역 언어는 모든 환자 화면과 챗봇에 반영돼요. 그 밖의 칸은 지금은 이 브라우저에서만 보여요' }
-      : { ok: false, text: '응대·통역 언어를 서버에 저장하지 못했어요. 잠시 뒤 다시 저장해 주세요 (그 밖의 칸은 이 브라우저에 저장됨)' });
+    refreshPublicProfiles();
+    setMsg({ ok: true, text });
     load();
     window.dispatchEvent(new Event(SAVED_EVENT));
   };
+  const send = async (body: object, done: string, fail: string) => {
+    setBusy(true);
+    try {
+      await call('/tenant/me', { method: 'PATCH', body: JSON.stringify(body) });
+      after(done);
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message === '422' || (e as Error).message === 'validation' ? '입력한 값의 형식을 확인해 주세요' : fail });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = () => {
+    if (!form || !profile?.hospital) return;
+    const err = check(form);
+    if (err) return setMsg({ ok: false, text: err });
+    // 병원 정보 + 응대·통역 언어를 한 번에 서버에 저장
+    void send({ hospital_info: toInfo(form), direct_languages: form.languages, interpret_languages: form.interpret },
+      '저장했어요. 환자 화면의 병원 정보와 챗봇, 예약 가능 시간에 반영돼요', '서버에 저장하지 못했어요. 잠시 뒤 다시 저장해 주세요');
+  };
   const reset = () => {
-    if (!profile?.hospital || !window.confirm('병원이 고친 정보를 모두 지우고 공공데이터 원래 값으로 돌릴까요?')) return;
-    clearOverride(profile.hospital.id);
-    refreshHospitalProfile();
-    setMsg({ ok: true, text: '공공데이터 원래 값으로 돌렸어요' });
-    load();
-    window.dispatchEvent(new Event(SAVED_EVENT));
+    if (!profile?.hospital || !window.confirm('병원이 고친 정보를 모두 지우고 공공데이터 원래 값으로 돌릴까요? (응대·통역 언어는 그대로예요)')) return;
+    void send({ hospital_info: null }, '공공데이터 원래 값으로 돌렸어요', '되돌리지 못했어요. 잠시 뒤 다시 시도해 주세요');
   };
 
   return (
@@ -199,7 +206,7 @@ export default function MyHospitalTab(_: TabProps) {
                   <label><span>토요일 접수 마감</span><input value={form.rcvSat} onChange={(e) => set('rcvSat', e.target.value)} placeholder="예: 14:30" /></label>
                 </div>
                 <label className="mh-toggle"><input type="checkbox" checked={form.holidayClosed} onChange={(e) => set('holidayClosed', e.target.checked)} /> 공휴일 휴진</label>
-                <p className="mini">진료시간은 상담 채팅의 대기 시간(진료시간 기준) 계산에도 쓰여요. 환자의 예약 가능 시간 검사(서버)는 백엔드 연결 전이라 아직 원래 값을 써요</p>
+                <p className="mini">진료시간은 환자의 예약 가능 시간, 챗봇 안내, 상담 채팅의 대기 시간(진료시간 기준) 계산에 쓰여요</p>
               </fieldset>
 
               <fieldset className="mh-box" id="mh-parking">
@@ -218,10 +225,10 @@ export default function MyHospitalTab(_: TabProps) {
 
             {msg && <p className={msg.ok ? 'dlg-toast' : 'dlg-err'} role="status">{msg.text}</p>}
             <div className="day-acts">
-              {profile.hospital.edited && <button type="button" className="btn-ghost is-danger" onClick={reset}>공공데이터 값으로 되돌리기</button>}
+              {profile.hospital.edited && <button type="button" className="btn-ghost is-danger" onClick={reset} disabled={busy}>공공데이터 값으로 되돌리기</button>}
               <span style={{ flex: 1 }} />
-              <button type="button" className="btn-ghost" onClick={() => { setForm(toForm(profile.hospital!)); setMsg(null); }}>고친 것 취소</button>
-              <button type="button" className="btn mh-save" onClick={save}>저장</button>
+              <button type="button" className="btn-ghost" onClick={() => { setForm(toForm(profile.hospital!, profile)); setMsg(null); }}>고친 것 취소</button>
+              <button type="button" className="btn mh-save" onClick={save} disabled={busy}>{busy ? '저장 중…' : '저장'}</button>
             </div>
           </section>
         </>

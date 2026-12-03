@@ -32,7 +32,7 @@ export interface Hospital {
   emergencyNight?: boolean;
   parking?: number;
   parkingFee?: boolean;
-  /** 아래는 병원이 대시보드 "마이 병원"에서 직접 넣는 칸 (features/hospital/overrides.ts) */
+  /** 아래는 병원이 대시보드 "마이 병원"에서 직접 넣는 칸 (서버 저장, features/hospital/overrides.ts) */
   email?: string;
   /** 진료·상담 가능 언어 코드 (ko·en·zh-CN·zh-TW·ja·vi·ru·mn·th) */
   languages?: string[];

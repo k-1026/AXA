@@ -1,6 +1,7 @@
 """진료시간 기준 분 계산 (대시보드 집계용, 11/30 — docs/대시보드-A-집계-설계-2026-11-30.md 5-2·5-3).
 
 - 화면 `dashboard/features/analytics/waitTime.tsx`의 `clinicMinutes`와 같은 규칙: 한국 시간, 요일별 진료 구간에서 점심을 뺌, 최대 60일
+- 병원이 고친 진료시간(`tenants.hospital_info`)이 있으면 그 값 (12/3)
 - 병원 진료시간(`hospital_hours`)에 진료(`open`)인 날이 하나도 없으면 화면과 같은 가정값(평일 09:00~18:00 · 점심 12:30~13:30)
 """
 
@@ -12,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from modules.hospital.models import HospitalHours
+from modules.tenant import service as tenant_service
 
 KST = ZoneInfo("Asia/Seoul")
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
@@ -32,7 +34,9 @@ FALLBACK_WEEK: Week = {i: (_WEEKDAY if i < 5 else None) for i in range(7)}
 
 
 def week_hours(db: Session, hospital_id: int) -> Week:
-    rows = {h.day: h for h in db.scalars(select(HospitalHours).where(HospitalHours.hospital_id == hospital_id))}
+    # 병원이 '마이 병원'에서 진료시간을 고쳤으면 그 값 (12/3), 아니면 공공데이터
+    rows = tenant_service.edited_days(db, hospital_id) or {
+        h.day: h for h in db.scalars(select(HospitalHours).where(HospitalHours.hospital_id == hospital_id))}
     week: Week = {}
     for i, d in enumerate(DAYS):
         h = rows.get(d)
