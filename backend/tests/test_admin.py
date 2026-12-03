@@ -296,7 +296,7 @@ def test_병원이_저장한_응대_통역_언어를_환자_화면과_챗봇이_
 
     h = hospital(db)
     tid = staff_signup(client, h)
-    pub = "/api/v1/tenant/language-support"
+    pub = "/api/v1/tenant/public-profiles"
     adm = admin_token(client)
     st = _staff_token(client)
     me = client.get("/api/v1/tenant/me", headers=H(st)).json()
@@ -311,7 +311,9 @@ def test_병원이_저장한_응대_통역_언어를_환자_화면과_챗봇이_
     assert client.get(pub).json() == []  # 승인 전 병원은 환자 화면에 안 나감
 
     client.post(f"/api/v1/admin/tenants/{tid}/approve", json={"plan": "basic"}, headers=H(adm))
-    assert client.get(pub).json() == [{"hospital_id": h.id, "ykiho": h.ykiho, "direct": ["ko", "en", "zh-TW"], "interpret": ["ja"]}]
+    assert client.get(pub).json() == [{"hospital_id": h.id, "ykiho": h.ykiho, "direct": ["ko", "en", "zh-TW"], "interpret": ["ja"],
+                                       "info": None, "info_at": None}]
+    assert client.get("/api/v1/tenant/language-support").status_code == 404  # 12/3: public-profiles로 합침
     # 챗봇: 한국어는 빼고, 중국어는 간체·번체를 나누지 않음
     db.expire_all()
     brief = HospitalGateway(db).get(h.id)
@@ -321,3 +323,85 @@ def test_병원이_저장한_응대_통역_언어를_환자_화면과_챗봇이_
     r = client.patch("/api/v1/tenant/me", json={"aftercare_enabled": True}, headers=H(st))  # 다른 칸만 보내면 언어는 그대로
     assert r.json()["direct_languages"] == ["ko", "en", "zh-TW"]
     assert client.patch("/api/v1/tenant/me", json=body).status_code == 401
+
+
+# ── 병원 정보 수정 (12/3): 마이 병원의 주소·연락처·진료시간·주차를 서버에 저장 → 환자 화면·챗봇·예약 시간 검사가 읽음 ──
+INFO = {"addr": "대구광역시 중구 가상로 1", "tel": "053-000-0000", "email": "desk@example.com", "url": "https://example.com",
+        "instagram": "", "hours": [["10:00", "19:00"]] * 5 + [["10:00", "14:00"], None], "lunch_week": "13:00~14:00",
+        "lunch_sat": "", "rcv_week": "18:30", "rcv_sat": "", "holiday_closed": True, "parking": 10, "parking_fee": False,
+        "parking_note": "건물 지하 2시간 무료"}
+
+
+def test_병원이_고친_병원_정보를_환자_화면과_챗봇과_예약_시간_검사가_읽음(client, db):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from modules.booking import service as booking_service
+    from modules.booking.clinic_time import week_hours
+    from modules.chatbot.hospitals import HospitalGateway
+    from core.errors import AppError
+
+    h = hospital(db)
+    tid = staff_signup(client, h)
+    pub = "/api/v1/tenant/public-profiles"
+    adm, st = admin_token(client), _staff_token(client)
+    assert client.get("/api/v1/tenant/me", headers=H(st)).json()["hospital_info"] is None
+
+    r = client.patch("/api/v1/tenant/me", json={"hospital_info": INFO}, headers=H(st))
+    assert r.status_code == 200, r.json()
+    assert r.json()["hospital_info"] == INFO and r.json()["hospital_info_at"]
+    assert client.get(pub).json() == []  # 승인 전 병원은 환자 화면에 안 나감
+    kst = ZoneInfo("Asia/Seoul")
+    sunday = datetime(2099, 1, 4, 11, 0, tzinfo=kst)
+    booking_service._check_open(db, h.id, sunday)  # 승인 전: 고친 값은 안 씀 (공공데이터에 시간 정보 없음 → 안 막음)
+
+    client.post(f"/api/v1/admin/tenants/{tid}/approve", json={"plan": "basic"}, headers=H(adm))
+    row = client.get(pub).json()[0]
+    assert (row["ykiho"], row["direct"], row["interpret"], row["info"]) == (h.ykiho, None, None, INFO)
+
+    # 예약 가능 시간 검사: 일요일 휴진 · 평일 점심 · 진료 뒤는 막고, 평일 진료시간은 통과
+    db.expire_all()
+    for bad in (sunday, datetime(2099, 1, 5, 13, 30, tzinfo=kst), datetime(2099, 1, 5, 19, 0, tzinfo=kst)):
+        with pytest.raises(AppError):
+            booking_service._check_open(db, h.id, bad)
+    booking_service._check_open(db, h.id, datetime(2099, 1, 5, 18, 30, tzinfo=kst))
+    # 대시보드 집계(첫 답변 시간)의 진료시간
+    week = week_hours(db, h.id)
+    assert (f"{week[0].open:%H:%M}", f"{week[0].close:%H:%M}", week[0].lunch is not None, week[5].lunch, week[6]) == ("10:00", "19:00", True, None, None)
+    # 챗봇 카드
+    gw = HospitalGateway(db)
+    card = gw.get(h.id)
+    assert (card["hours"]["mon"], card["hours"]["sat"], card["hours"]["sun"]) == ("10:00-19:00", "10:00-14:00", None)
+    assert (card["tel"], card["address_en"]) == ("053-000-0000", "대구광역시 중구 가상로 1")
+    assert gw.booking_info(h.id)["lunch"] == {d: "13:00-14:00" for d in ("mon", "tue", "wed", "thu", "fri")}
+
+    # 다른 칸만 보내면 병원 정보는 그대로 · null을 보내면 공공데이터 값으로 되돌림
+    assert client.patch("/api/v1/tenant/me", json={"direct_languages": ["ko"]}, headers=H(st)).json()["hospital_info"] == INFO
+    r = client.patch("/api/v1/tenant/me", json={"hospital_info": None}, headers=H(st))
+    assert (r.json()["hospital_info"], r.json()["hospital_info_at"]) == (None, None)
+    assert client.get(pub).json()[0]["info"] is None  # 언어는 남아 있음
+    db.expire_all()
+    booking_service._check_open(db, h.id, sunday)
+
+
+@pytest.mark.parametrize("patch", [
+    {"addr": ""}, {"url": "javascript:alert(1)"}, {"instagram": "instagram.com/x"}, {"email": "not-an-email"},
+    {"hours": [["09:00", "18:00"]] * 6}, {"hours": [["18:00", "09:00"]] + [None] * 6}, {"hours": [["9시", "18시"]] + [None] * 6},
+    {"lunch_week": "1시~2시"}, {"lunch_sat": "14:00~13:00"}, {"parking": -1}, {"parking_note": "가" * 121}, {"extra": 1},
+])
+def test_병원_정보_형식이_틀리면_422(client, db, patch):
+    staff_signup(client, hospital(db))
+    st = _staff_token(client)
+    assert client.patch("/api/v1/tenant/me", json={"hospital_info": {**INFO, **patch}}, headers=H(st)).status_code == 422
+    assert client.get("/api/v1/tenant/me", headers=H(st)).json()["hospital_info"] is None
+
+
+def test_병원_정보는_그_병원_직원만_고침(client, db):
+    staff_signup(client, hospital(db))
+    other = hospital(db, name="가상성형외과의원")
+    staff_signup(client, other, email="other@example.com")
+    st = _staff_token(client)
+    assert client.patch("/api/v1/tenant/me", json={"hospital_info": INFO}).status_code == 401
+    client.patch("/api/v1/tenant/me", json={"hospital_info": INFO}, headers=H(st))
+    rows = {t.hospital_id: t.hospital_info for t in db.query(Tenant).all()}
+    assert rows[other.id] is None and sum(v is not None for v in rows.values()) == 1  # 내 병원 것만 바뀜

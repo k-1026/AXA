@@ -21,6 +21,7 @@ from modules.agent import translate
 from modules.notification import service as notification
 from modules.booking.models import CANCEL_REASONS, PAY_METHODS, REJECT_REASONS, BookingEvent, BookingRequest, Reply
 from modules.hospital.models import HospitalHours
+from modules.tenant import service as tenant_service
 from modules.tenant.models import StaffUser, Tenant
 
 # (현재 상태, 행동) → 다음 상태. 여기 없는 조합은 409 booking.invalid_transition
@@ -349,7 +350,9 @@ def _check_open(db: Session, hospital_id: int, slot: datetime, loc: list | None 
     """시간이 그 병원 진료시간 안인지 (한국 시간). 휴진일·진료 전후·점심이면 422 validation (type "closed").
     병원 시간 제안(결정 33)과 환자 요청 생성 둘 다. 그날 진료시간 데이터가 없거나 unknown이면 막지 않음."""
     local = slot.astimezone(KST)
-    h = db.get(HospitalHours, (hospital_id, DAYS[local.weekday()]))
+    # 병원이 '마이 병원'에서 진료시간을 고쳤으면 그 값으로 검사 (12/3 — 전에는 공공데이터 값만 봄)
+    edited = tenant_service.edited_days(db, hospital_id)
+    h = edited[DAYS[local.weekday()]] if edited else db.get(HospitalHours, (hospital_id, DAYS[local.weekday()]))
     if h is None or h.state not in ("open", "closed"):
         return
     t = local.time()
