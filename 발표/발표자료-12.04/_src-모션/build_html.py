@@ -230,6 +230,8 @@ def anim_for(ctx, e, top, left, w, h):
                 d = 0.7
         elif left < 700 and top > 500:
             a, d = "a-left", 0.35 + (top - 520) / 330 * 0.5
+        elif left < 700 and 380 < top <= 500:  # 1건 진료비 153만 → 73만 정정 (요금 카드 위)
+            a, d = "a-left", 0.15 + (top - 410) / 52 * 0.1
         elif top >= 890:
             a, d = "a-up", 2.6
     elif pi == 22:
