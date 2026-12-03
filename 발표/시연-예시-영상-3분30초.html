@@ -181,7 +181,7 @@ tr.new{animation:flash 2.2s ease}
     <button id="play">⏸ 일시정지</button>
     <button id="restart">⟲ 처음부터</button>
     <button id="speed">1배속</button>
-    <button data-j="0">① 0:00</button><button data-j="44">사후관리 0:44</button><button data-j="56">마이페이지 0:56</button><button data-j="85">② 1:25</button><button data-j="140">③ 2:20</button>
+    <button data-j="0">① 0:00</button><button data-j="25">지도 병원 0:25</button><button data-j="53">마이페이지 0:53</button><button data-j="73">사후관리 1:13</button><button data-j="85">② 1:25</button><button data-j="140">③ 2:20</button>
     <div class="prog"><div id="bar"></div></div>
     <span id="time">0:00 / 3:30</span>
   </div>
@@ -265,7 +265,7 @@ function detail(id,req,day,okId){return `<div class="panel" id="${id}"><div clas
 
 function init(){
   clock=0;idx=0;anims=[];last=null;
-  $('end').style.display='none';arrow(false);scene('① 홈 → 마이페이지 한 바퀴');
+  $('end').style.display='none';arrow(false);scene('① 홈 → 사후관리 한 바퀴');
   $('stage').classList.add('solo');$('fab').style.display='none';$('rBadge').style.display='none';$('bellN').style.display='none';
   $('lang').textContent='한국어 ▾';$('cur').textContent='KRW ▾';$('me').textContent='린 님';
   side('홈',false);homeView(false);
@@ -276,49 +276,51 @@ function init(){
 }
 const Q='중구에서 중국어 되는 피부과 찾아줘. 예시 피부과의원이면 좋겠어. 다음 주 토요일 오전에 상담받고 싶어. 대만 사람이야.';
 const T=[
- // ① 0:00–1:25 전체 화면 · 왼쪽 메뉴 차례로
+ // ① 0:00–1:25 전체 화면 · 홈 → 가이드북 → 지도(병원 누르기) → 병원 정보 → 가격 → 마이페이지 → 사후관리
  [1.2,()=>{press('lang');}],
  [2.6,()=>{$('lang').textContent='繁體中文 ▾';side('홈',true);homeView(true);}],
- [8,()=>{cap('대구 병원을 지도에서 한눈에 봐요. 지도를 벗어나도…','0:08 · 홈 · 지도');point('tiles',.55,.5);}],
- [9,()=>{$('tiles').style.transform='translate(-38%,-30%)';}],
- [10.4,()=>{$('tiles').style.transform='translate(-70%,-55%)';}],
- [12.4,()=>{cap('…‘대구 중심으로’ 버튼 한 번이면 돌아와요.','0:12 · 대구 중심으로');press('rc');}],
- [12.9,()=>{$('tiles').style.transform='none';}],
- [16,()=>{cap('언제 여는지, 어떤 언어로 상담되는지 바로 보여요.','0:16 · 병원 정보');press(navEl('병원 정보'));}],
- [16.6,()=>{side('병원 정보',true);homeView(true);point('srch',.3);typeAnim('srch','예시',.8);}],
- [18,()=>{$('map').appendChild(h(`<div class="sugg" id="sg"><div><b>範例皮膚科診所（虛擬）</b></div><div>範例水城皮膚科（虛擬）</div></div>`));point('sg',.4,.2);}],
- [19.2,()=>{press('sg');
+ [8,()=>{cap('처음이라면 가이드북에서 쓰는 순서부터 봐요.','0:08 · 가이드북');press(navEl('가이드북'));}],
+ [8.6,()=>{side('가이드북',true);guideView();point('glist',.5,.3);}],
+ [12,()=>{cap('병원 찾기부터 예약, 방문 후 관리까지 8단계로 안내해요.','0:12 · 가이드북 (스크롤)');$('glist').style.transform='translateY(-90px)';point('glist',.5,.7);}],
+ [17,()=>{cap('대구 병원을 지도에서 한눈에 봐요. 지도를 벗어나도…','0:17 · 홈 · 지도');press(navEl('홈'));}],
+ [17.5,()=>{side('홈',true);homeView(true);point('tiles',.55,.5);}],
+ [18.5,()=>{$('tiles').style.transform='translate(-38%,-30%)';}],
+ [19.8,()=>{$('tiles').style.transform='translate(-70%,-55%)';}],
+ [21,()=>{cap('…‘대구 중심으로’ 버튼 한 번이면 돌아와요.','0:21 · 대구 중심으로');press('rc');}],
+ [21.5,()=>{$('tiles').style.transform='none';}],
+ [25,()=>{cap('지도에서 병원을 누르면 바로 정보가 떠요.','0:25 · 지도 · 병원 누르기');point('d9001');}],
+ [26,()=>{press('d9001');$('tiles').appendChild(h(`<div id="pop" style="position:absolute;left:49%;top:49%;transform:translate(-50%,calc(-100% - 12px));background:#fff;border:1px solid var(--line,#dde3ea);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:9px 11px;font-size:11px;line-height:1.5;white-space:nowrap;z-index:5"><b style="font-size:12px">範例皮膚科診所（虛擬）</b><br><span style="color:#64748b">皮膚科 · 📍 大邱 中區 · 10:00–19:00</span><br><span style="color:#64748b">中文 · English · 한국어</span><div style="margin-top:6px"><button class="btn" id="popbtn" style="font-size:10.5px;padding:3px 9px">查看醫院資訊</button></div></div>`));point('pop',.5,.4);}],
+ [28.4,()=>{point('popbtn');}],
+ [29.4,()=>{press('popbtn');}],
+ [30,()=>{cap('언제 여는지, 어떤 언어로 상담되는지 한눈에 보여요.','0:30 · 병원 정보');side('병원 정보',true);
    $('Lmain').innerHTML=`<div class="info"><h4>範例皮膚科診所（虛擬 · 示範用）</h4><span class="chip">皮膚科</span> <span class="chip">整形外科</span> <span class="chip">📍 大邱 中區</span>
    <div class="hours" id="hours"><span>週一–週五</span><span>10:00 – 19:00 (午休 13:00~14:00)</span><span>週六</span><span>10:00 – 15:00</span><span>週日</span><span>休診</span></div>
    <div class="hl" id="langbox"><b>診療·諮詢語言</b> · 可直接溝通：韓語, 英語, 中文 · 提供口譯：日語</div>
    <div style="margin-top:8px"><button class="btn" id="consult">諮詢這家醫院</button></div></div>`;}],
- [21.5,()=>{point('hours',.6);}],
- [24.5,()=>{point('langbox',.6);}],
- [27.5,()=>{point('consult');}],
- [30,()=>{cap('시술마다 가격 범위를 볼 수 있어요.','0:30 · 가격 가이드');press(navEl('가격 가이드'));}],
- [30.8,()=>{side('가격 가이드',true);priceView(false,false);}],
- [32.6,()=>{press('pdept');}],
- [33.1,()=>{priceView(true,false);}],
- [35.6,()=>{cap('대만 달러로 바꿔 볼 수 있어요. 실제 비용은 병원이 안내해요.','0:35 · KRW → TWD');press('cur');}],
- [36.8,()=>{$('cur').textContent='TWD ▾';priceView(true,true);point('p3',.5,.75);}],
- [42,()=>{cap('(컷) 언어를 한국어로 돌려요','0:42 · 편집');$('lang').textContent='한국어 ▾';$('cur').textContent='KRW ▾';side('가격 가이드',false);$('Lmain').innerHTML='';}],
- [44,()=>{cap('치료가 끝나도 병원과 계속 이야기할 수 있어요.','0:44 · 사후관리');go('사후관리');}],
- [44.6,()=>{aftercareView();}],
- [47.5,()=>{point('achat',.4,.8);}],
- [50.5,()=>{point('ain',.3);typeAnim('ain','붉은 기가 조금 남았는데 괜찮을까요?',1.6);}],
- [52.6,()=>{press('asend');$('achat').appendChild(h(`<div class="msg u">붉은 기가 조금 남았는데 괜찮을까요?</div>`));$('ain').textContent='의료진에게 상태를 알려 주세요';}],
- [54,()=>{point('attach');}],
- [56,()=>{cap('관심 병원, 예약, 방문 준비를 한곳에서 챙겨요.','0:56 · 마이페이지');go('마이페이지');}],
- [56.6,()=>{myView();point('kst');}],
- [60,()=>{hi('s1');}],[61.5,()=>{hi('s2');}],[63,()=>{hi('s3');}],
- [65,()=>{hi('sched');}],
- [69,()=>{hi('clist');}],
- [71,()=>{check('c2');$('clp').textContent='7개 중 3개 완료';}],
- [73,()=>{check('c3');$('clp').textContent='7개 중 4개 완료';}],
- [75,()=>{hi(null);}],
- [76,()=>{cap('처음 와도 어떤 순서로 쓰는지 가이드북이 알려 줘요.','1:16 · 가이드북');go('가이드북');}],
- [76.6,()=>{guideView();point('glist',.5,.3);}],
- [78,()=>{$('glist').style.transform='translateY(-90px)';point('glist',.5,.7);}],
+ [31.5,()=>{point('hours',.6);}],
+ [34,()=>{point('langbox',.6);}],
+ [36.5,()=>{point('consult');}],
+ [39,()=>{cap('시술마다 가격 범위를 볼 수 있어요.','0:39 · 가격 가이드');press(navEl('가격 가이드'));}],
+ [39.8,()=>{side('가격 가이드',true);priceView(false,false);}],
+ [41.6,()=>{press('pdept');}],
+ [42.1,()=>{priceView(true,false);}],
+ [44,()=>{cap('대만 달러로 바꿔 볼 수 있어요. 실제 비용은 병원이 안내해요.','0:44 · KRW → TWD');press('cur');}],
+ [45.2,()=>{$('cur').textContent='TWD ▾';priceView(true,true);point('p3',.5,.75);}],
+ [51,()=>{cap('(컷) 언어를 한국어로 돌려요','0:51 · 편집');$('lang').textContent='한국어 ▾';$('cur').textContent='KRW ▾';side('가격 가이드',false);$('Lmain').innerHTML='';}],
+ [53,()=>{cap('관심 병원, 예약, 방문 준비를 한곳에서 챙겨요.','0:53 · 마이페이지');go('마이페이지');}],
+ [53.6,()=>{myView();point('kst');}],
+ [57,()=>{hi('s1');}],[58.5,()=>{hi('s2');}],[60,()=>{hi('s3');}],
+ [62,()=>{hi('sched');}],
+ [66,()=>{hi('clist');}],
+ [68,()=>{check('c2');$('clp').textContent='7개 중 3개 완료';}],
+ [70,()=>{check('c3');$('clp').textContent='7개 중 4개 완료';}],
+ [72,()=>{hi(null);}],
+ [73,()=>{cap('치료가 끝난 뒤에도 그 병원 의료진과 계속 이야기할 수 있어요.','1:13 · 사후관리');go('사후관리');}],
+ [73.6,()=>{aftercareView();}],
+ [75,()=>{point('achat',.4,.8);}],
+ [76.5,()=>{point('ain',.3);typeAnim('ain','붉은 기가 조금 남았는데 괜찮을까요?',1.6);}],
+ [78.6,()=>{press('asend');$('achat').appendChild(h(`<div class="msg u">붉은 기가 조금 남았는데 괜찮을까요?</div>`));$('ain').textContent='의료진에게 상태를 알려 주세요';}],
+ [80,()=>{cap('이제 예약은 어떻게 하는지 볼게요.','1:20 · 사후관리 (입력)');point('attach');}],
  // ② 1:25–2:20 두 화면
  [85,()=>{scene('② 예약 넣기 ↔ 받기');$('stage').classList.remove('solo');side('상담/예약',false);
    $('Lmain').innerHTML=bookForm('form1');cap('왼쪽은 린, 오른쪽은 병원이에요. 두 화면은 실시간으로 이어져 있어요.','1:25 · ② 두 화면');}],
