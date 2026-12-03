@@ -68,6 +68,9 @@ class AttemptLimiter:
 
 by_email = AttemptLimiter(max_failures=5, window_seconds=15 * 60)
 by_ip = AttemptLimiter(max_failures=20, window_seconds=15 * 60)
+# 가입 시도 (12/3, LLM10): 같은 IP에서 1시간에 20번 → 계정을 늘려 챗봇 계정당 한도를 우회하는 것 방지.
+# 같은 와이파이(발표장 등)를 여럿이 쓰면 함께 세어지므로 넉넉히. 성공·실패 모두 셈
+by_signup_ip = AttemptLimiter(max_failures=20, window_seconds=60 * 60)
 
 
 def client_ip(request: Request) -> str | None:
@@ -97,7 +100,20 @@ def succeeded(email: str) -> None:
     by_email.reset(email)
 
 
+def signup_attempt(ip: str | None) -> None:
+    """가입 요청마다 부름: 막혀 있으면 429, 아니면 한 번으로 셈."""
+    if not ip:
+        return
+    wait = by_signup_ip.retry_after(ip)
+    if wait is not None:
+        raise AppError(
+            429, "auth.too_many_attempts", "가입 시도가 너무 많습니다. 잠시 뒤 다시 시도하세요", {"retry_after": wait}
+        )
+    by_signup_ip.fail(ip)
+
+
 def reset_all() -> None:
     """테스트용."""
     by_email.clear()
     by_ip.clear()
+    by_signup_ip.clear()

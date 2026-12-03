@@ -94,6 +94,12 @@ _PII_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 
+def neutralize_sections(text: str) -> str:
+    """환자가 쓴 글의 대괄호를 전각(［］)으로 바꾼다 (12/3, LLM01). 프롬프트 구역 머리말([요청서]·[주의]·[상태])을
+    흉내 내 규칙·상태를 바꾸려는 글을 막는다. mask_pii보다 먼저 부를 것 → 마스킹 표시 [email] 등은 그대로 남음."""
+    return text.replace("[", "［").replace("]", "］")
+
+
 def mask_pii(text: str) -> tuple[str, list[str]]:
     """개인정보를 [email] 같은 표시로 바꾼다. (바꾼 글, 찾은 종류 목록)"""
     found: list[str] = []

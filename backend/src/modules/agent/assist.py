@@ -12,7 +12,10 @@
 
 from __future__ import annotations
 
+import threading
+import time
 import uuid
+from collections import defaultdict, deque
 from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
@@ -49,6 +52,30 @@ def _unavailable() -> AppError:
     return AppError(503, "agent.unavailable", "지금은 AI 초안·요약을 만들 수 없습니다. 잠시 뒤 다시 시도해 주세요")
 
 
+# 병원(tenant)당 AI 초안·요약 호출 상한 (12/3, LLM10). 직원 계정이라 메모리 기준으로 충분 — 인스턴스마다 따로 셈
+ASSIST_PER_MINUTE = 20
+_calls: dict[uuid.UUID, deque[float]] = defaultdict(deque)
+_calls_lock = threading.Lock()
+
+
+def _check_rate(tenant_id: uuid.UUID) -> None:
+    now = time.monotonic()
+    with _calls_lock:
+        q = _calls[tenant_id]
+        while q and q[0] <= now - 60:
+            q.popleft()
+        if len(q) >= ASSIST_PER_MINUTE:
+            raise AppError(429, "rate_limited", "AI 초안·요약을 너무 자주 눌렀습니다. 잠시 뒤 다시 시도하세요",
+                           {"retry_after": max(1, int(q[0] + 60 - now) + 1), "limit": "minute"})
+        q.append(now)
+
+
+def reset_rate() -> None:
+    """테스트용."""
+    with _calls_lock:
+        _calls.clear()
+
+
 def _llm():
     llm = translate._llm()
     if llm is None:
@@ -64,6 +91,7 @@ def reply_draft(db: Session, tenant_id: uuid.UUID, request_id: uuid.UUID) -> str
 
     req = booking.staff_get(db, tenant_id, request_id)  # 다른 병원 요청은 404
     _require_consent(db, req.id)
+    _check_rate(tenant_id)
     llm = _llm()
     sent = booking.sent_replies(db, [req.id])[req.id][-PREVIOUS_REPLIES:]
     asked = questions.for_requests(db, [req.id])[req.id]
@@ -94,6 +122,7 @@ def aftercare_summary(db: Session, tenant_id: uuid.UUID, thread_id: uuid.UUID):
     pairs = [(m.sender, (m.text_translated or m.text_original) if m.sender == "patient" else m.text_original) for m in msgs]
     if not any(any(c.isalpha() for c in text or "") for _, text in pairs):
         raise AppError(422, "validation", "요약할 글이 없습니다 (사진만 있음)", {"errors": [{"loc": ["messages"], "type": "empty"}]})
+    _check_rate(tenant_id)
     out = summarize_aftercare(_llm(), pairs, resolved=thread.status == "resolved", tenant_id=str(tenant_id))
     if out is None:
         raise _unavailable()
