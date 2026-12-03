@@ -10,7 +10,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, ForeignKey, Index, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, CheckConstraint, Date, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.db import Base, utcnow
@@ -45,6 +45,10 @@ class Tenant(Base):
     # 응대·통역 언어 (0022): 쉼표로 이은 LANG_CODES. NULL = 병원이 아직 입력하지 않음 (환자 화면은 '정보 없음')
     direct_languages: Mapped[str | None] = mapped_column(String(80))  # 직원이 그 언어로 직접 응대
     interpret_languages: Mapped[str | None] = mapped_column(String(80))  # 통역(통역사·통역 서비스)으로 지원
+    # 병원이 '마이 병원'에서 고친 병원 정보 (0024): 주소·연락처·진료시간·주차 묶음 (tenant/service.py HospitalInfo).
+    # NULL = 고친 적 없음 → 공공데이터 값 그대로
+    hospital_info: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    hospital_info_at: Mapped[datetime | None]  # 마지막으로 저장한 때
 
     __table_args__ = (
         Index("uq_tenants_hospital", "hospital_id", unique=True),
