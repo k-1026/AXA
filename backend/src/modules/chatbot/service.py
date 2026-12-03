@@ -2,17 +2,18 @@
 여기서는 계정 정보 채우기 · DB 저장소 주입 · 에러 변환만 한다.
 
 - 환자 id·시간대는 토큰과 계정에서 (요청 본문에서 받지 않음), 언어는 요청 값 → 없으면 계정 선호 언어
-- 호출 제한은 프로세스 메모리(`RateLimiter`) — 서버리스·여러 인스턴스에서는 인스턴스마다 따로 (운영 전 DB·캐시로 교체, plan-step7 3절 9번)
+- 호출 제한은 DB(`DbRateLimiter`, 12/3) + 프로세스 메모리(`RateLimiter`). DB는 저장된 내 질문 수를 세서 서버리스·여러
+  인스턴스에서도 같은 값을 본다. 대화를 지우면 그 질문도 지워져 덜 세어지는 한계는 남음 (완전한 해결은 별도 카운터 테이블 — A 마이그레이션)
 - `chatbot.unavailable`(503)은 계약 4절에 아직 없음 → 7c 계약 PR에서 추가
 """
 
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ai.agent.core.orchestrator import ChatLLM, ProgressFn
@@ -42,8 +43,41 @@ def get_limiter() -> RateLimiter:
     return _limiter
 
 
+class DbRateLimiter(RateLimiter):
+    """저장된 내 질문(chat_messages role=user) 수로 분·일 상한을 본 뒤, 메모리 제한(`inner`)도 거친다.
+    상한 값은 `inner`의 per_minute·per_day를 그대로 쓴다 (한 곳에서). LLM 실패로 저장되지 않은 질문은 메모리 쪽이 센다."""
+
+    def __init__(self, db: Session, inner: RateLimiter):
+        self.db, self.inner = db, inner
+        self.per_minute, self.per_day = inner.per_minute, inner.per_day
+
+    def _count_since(self, pid: uuid.UUID, since: datetime) -> tuple[int, datetime | None]:
+        n, first = self.db.execute(
+            select(func.count(), func.min(ChatMessage.created_at))
+            .join(ChatSession, ChatSession.id == ChatMessage.session_id)
+            .where(ChatSession.patient_id == pid, ChatMessage.role == "user", ChatMessage.created_at > since)
+        ).one()
+        return n or 0, first
+
+    def check(self, key: str, now: datetime) -> None:
+        try:
+            pid = uuid.UUID(key)
+        except ValueError:
+            pid = None
+        if pid is not None:
+            for window, limit, name, msg in ((timedelta(minutes=1), self.per_minute, "minute", "요청이 너무 많습니다"),
+                                             (timedelta(days=1), self.per_day, "day", "오늘 사용 한도를 넘었습니다")):
+                n, first = self._count_since(pid, now - window)
+                if n >= limit:
+                    if first is not None and first.tzinfo is None:  # SQLite 테스트는 시간대 없이 돌려줌
+                        first = first.replace(tzinfo=timezone.utc)
+                    wait = int(((first or now) + window - now).total_seconds()) + 1
+                    raise ChatServiceError(429, "rate_limited", msg, {"retry_after": max(1, wait), "limit": name})
+        self.inner.check(key, now)
+
+
 def _service(db: Session, llm: ChatLLM, limiter: RateLimiter) -> ChatService:
-    return ChatService(llm, sessions=DbSessionStore(db), bookings=BookingGateway(db), limiter=limiter,
+    return ChatService(llm, sessions=DbSessionStore(db), bookings=BookingGateway(db), limiter=DbRateLimiter(db, limiter),
                        hospitals=HospitalGateway(db))
 
 

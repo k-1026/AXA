@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from core.db import get_db
 from core.security import PatientPrincipal, current_patient
 from modules.auth import service, staff
-from modules.auth.attempts import client_ip
+from modules.auth.attempts import client_ip, signup_attempt
 from modules.auth.schemas import LoginRequest, SignupRequest, StaffLoginRequest, StaffSignupRequest, TokenOut
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -15,8 +15,9 @@ Db = Annotated[Session, Depends(get_db)]
 
 
 @router.post("/patient/signup", response_model=TokenOut, status_code=201)
-def signup(data: SignupRequest, db: Db):
-    """회원가입 → 바로 로그인된 토큰."""
+def signup(data: SignupRequest, db: Db, request: Request):
+    """회원가입 → 바로 로그인된 토큰. 같은 IP에서 너무 많으면 429 auth.too_many_attempts."""
+    signup_attempt(client_ip(request))
     return service.signup(db, data)
 
 
@@ -34,8 +35,9 @@ def logout(db: Db, me: Annotated[PatientPrincipal, Depends(current_patient)]) ->
 
 
 @router.post("/staff/signup", response_model=TokenOut, status_code=201)
-def staff_signup(data: StaffSignupRequest, db: Db):
-    """입점 병원 가입 (병원 관계자) → 병원 계정 + 대표 직원, 바로 직원 토큰."""
+def staff_signup(data: StaffSignupRequest, db: Db, request: Request):
+    """입점 병원 가입 (병원 관계자) → 병원 계정 + 대표 직원, 바로 직원 토큰. 환자 가입과 같은 IP 상한."""
+    signup_attempt(client_ip(request))
     return staff.signup(db, data)
 
 

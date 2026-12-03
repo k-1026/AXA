@@ -212,6 +212,19 @@ def test_rate_limited(client, llm):
     assert r.status_code == 429 and r.json()["code"] == "rate_limited" and r.json()["detail"]["limit"] == "minute"
 
 
+def test_rate_limit_holds_across_instances(client, llm):
+    """요청마다 메모리 제한이 새로 생겨도(서버리스 인스턴스가 바뀌는 경우) DB에 저장된 질문 수로 막힌다 (12/3)."""
+    from main import app
+
+    app.dependency_overrides[chat_service.get_limiter] = lambda: RateLimiter(per_minute=2, per_day=10)
+    token = signup(client)
+    llm.script = [say("one"), say("two"), say("three")]
+    assert ask(client, token, "hi").status_code == 200
+    assert ask(client, token, "hi again").status_code == 200
+    r = ask(client, token, "third")
+    assert r.status_code == 429 and r.json()["detail"]["limit"] == "minute" and r.json()["detail"]["retry_after"] >= 1
+
+
 def test_all_llm_providers_failing_returns_503_without_saving(client, llm, db_engine):
     token = signup(client)
     llm.script = [AllProvidersFailed([])]
