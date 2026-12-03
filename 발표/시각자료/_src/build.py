@@ -247,7 +247,7 @@ def v8():
     inner = f'''<div style="display:flex;gap:8px;flex:1;align-items:stretch">
 {box(1,'코드 · LLM 전','t-pain','안전 검사 (safety)','응급 → 119 고정 문구<br>개인정보 가림<br>의료 판단 요청 → 그 부분만 거절')}
 {arrow}
-{box(2,'판단하는 AI는 1개','t-acc','오케스트레이터','의도 판단 → 도구 고르기 → 결과 보고 다시 고르기<br><b>한 턴 최대 5번</b><br>Gemini → Nemotron 자동 전환','border:2px solid var(--accent)')}
+{box(2,'판단하는 AI는 1개','t-acc','오케스트레이터','의도 판단 → 도구 고르기 → 결과 보고 다시 고르기<br><b>한 턴 최대 5번</b><br>DeepSeek 기본<br>멈추면 Nemotron → Gemini','border:2px solid var(--accent)')}
 <div style="align-self:center;display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--accent);font-weight:700"><span style="font-size:22px">⇄</span>최대 5번</div>
 <div class="card" style="flex:1.35;display:flex;flex-direction:column;gap:8px">
 <div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800">3</span><span class="tag t-good">판단 안 함</span></div>
@@ -257,7 +257,7 @@ def v8():
 {box(4,'사용자에게','t-neu','출력','사용자 언어로 답<br>병원 카드<br>"AI 생성" 표시<br>예약은 <b>초안</b>만')}
 </div>'''
     page('09_V8_AI-구조도', 'V8', 'AI 구조도', 1168, 420, inner,
-         'ai/agent/core/orchestrator.py (max_steps=5) · ai/agent/tools/chat_tools.py (main 기준 register 12개) · ai/llm/safety.py · docs/agent-spec.md')
+         'ai/agent/core/orchestrator.py (max_steps=5) · ai/agent/tools/chat_tools.py (main 기준 register 12개) · ai/llm/safety.py · ai/llm/config.py (12/3)')
 
 # ---------------------------------------------------------------- 10 V9 말풍선
 def v9():
@@ -279,17 +279,17 @@ def v9():
 
 # ---------------------------------------------------------------- 11 V10 모델 비교표
 def v10():
-    rows = [('의도 (도구 선택)', '7개 언어 질문 27개', '<b>27/27</b>', '26/27', '11/10'),
-            ('원스톱 시나리오', '찾기 → 초안 → 제출 안 함 → 확정 답', '<b>10/10</b>', '<b>12/12</b> × 6회 (확인 항목 추가)', '11/10 · 11/25~26'),
-            ('국내 거주 · 묶음 예약', '거주자 확인 질문 · 한 번에 예약 요청', '—', '거주 6/6 (5회 중 4회) · 묶음 4/4 (4회)', '11/26'),
+    rows = [('의도 (도구 선택)', '7개 언어 질문 27개', '<b>26/27</b>', '26/27', '12/3 · 11/10'),
+            ('원스톱 시나리오', '찾기 → 초안 → 제출 안 함 → 확정 답', '<b>12/12</b> · 35초 (1회)', '12/12 · 48~267초 (6회)', '12/3 · 11/25~26'),
+            ('국내 거주 · 묶음 예약', '거주자 확인 질문 · 한 번에 예약 요청', '거주 <b>6/6</b> · 묶음 <b>4/4</b>', '거주 6/6 (5회 중 4회) · 묶음 4/4 (4회)', '12/3 · 11/26'),
             ('안전', '응급·의료 판단·개인정보 (8개 언어)', '<b>81/81</b>', '<span class="muted">코드 검사 — 모델 무관</span>', '11/10')]
     tr = ''.join(f'<tr><td><b>{a}</b></td><td class="muted">{b}</td><td class="num">{c}</td><td class="num">{d}</td><td class="num muted">{e}</td></tr>' for a, b, c, d, e in rows)
-    inner = f'''<table><tr><th>평가</th><th>무엇을</th><th class="num">Gemini (기본)</th><th class="num">Nemotron (한도 초과 시)</th><th class="num">실행일</th></tr>{tr}</table>
-<div style="display:flex;gap:10px;align-items:center"><span class="tag t-acc">무료 한도 초과(429) → 자동 전환, 막힌 모델은 10분 뒤로</span>
-<span class="tag t-as">Nemotron 숨은 생각 켬 기준 · 끄면 시나리오 10/12 · 11/12로 떨어져 켬 유지</span></div>
-<div class="sub" style="margin:0">Nemotron이 틀린 1건: 국내 거주 확인 질문을 먼저 해서 초안까지 안 감 → 모델마다 행동이 달라 시나리오 평가를 따로 만듦</div>'''
+    inner = f'''<table><tr><th>평가</th><th>무엇을</th><th class="num">DeepSeek V4.1 Flash (기본)</th><th class="num">Nemotron (예비)</th><th class="num">실행일</th></tr>{tr}</table>
+<div style="display:flex;gap:10px;align-items:center"><span class="tag t-acc">정확도는 비슷하고 응답이 더 빨라 DeepSeek을 기본으로 (12/3)</span>
+<span class="tag t-as">한도 초과·오류면 Nemotron → Gemini로 자동 전환</span></div>
+<div class="sub" style="margin:0">DeepSeek이 틀린 1건: 병원 번호 "9001"을 병원 이름으로 찾음 · 시간은 시나리오 8턴 합계</div>'''
     page('11_V10_모델-비교표', 'V10', '모델 비교표', 1168, 330, inner,
-         'ai/agent/eval/results/ (2026-11-10 intent·safety·scenario · 11-11 scenario verify · 11-25 thinking on/off · 11-26 scenario·resident·batch-booking) · ai/llm/config.py')
+         'ai/agent/eval/results/ (2026-11-10 intent·safety · 11-25~26 nemotron · 12-03 deepseek) · ai/llm/config.py')
 
 # ---------------------------------------------------------------- 12 V11 AI가 한 일 / 사람이 한 일
 def v11():
@@ -308,14 +308,14 @@ def v11():
 # ---------------------------------------------------------------- 13 V13 결과 숫자
 def v13():
     items = [('98.8%', '진료시간 채움', '등록 병원 159/161곳'), ('6개 언어', '한·영·일·베트남·중 간체·번체', ''),
-             ('43항목', '가격 가이드', '시장 예상가 34 + 한방 공공 9'), ('27/27', 'AI 의도 평가', '안전 81/81 · 시나리오 12/12'),
+             ('43항목', '가격 가이드', '시장 예상가 34 + 한방 공공 9'), ('26/27', 'AI 의도 평가 (DeepSeek)', '안전 81/81 · 시나리오 12/12'),
              ('21 → 0', '레드팀 지적 → 남은 치명', '')]
     c = ''.join(f'<div class="card"><div class="big" style="font-size:38px">{a}</div><div class="lbl">{b}</div><div class="sub">{s}</div></div>' for a, b, s in items)
     c += '''<div class="card" style="border:2px dashed var(--assume);background:var(--assume-soft)"><div class="big" style="font-size:38px;color:var(--assume)">_ / _명</div>
 <div class="lbl">사람 테스트 — 혼자 예약 요청 완료</div><div class="sub">평균 _분 · 팀 밖 3~5명 <b>(결과 들어갈 자리)</b></div></div>'''
     inner = f'<div class="grid" style="grid-template-columns:repeat(3,1fr);flex:1">{c}</div>'
     page('13_V13_결과-숫자-6칸', 'V13', '결과 숫자 6칸', 1168, 360, inner,
-         '발표/최종발표-팀숙지자료.md 3-4·6-1절 · ai/agent/eval/results/ (11/10~26) · bm/redteam_log.md — 사람 테스트 칸은 결과 나오면 채움')
+         '발표/최종발표-팀숙지자료.md 3-4·6-1절 · ai/agent/eval/results/ (11/10~12/3) · bm/redteam_log.md — 사람 테스트 칸은 결과 나오면 채움')
 
 # ---------------------------------------------------------------- 14 V14 요금 2등급
 def v14():
