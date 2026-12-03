@@ -12,7 +12,7 @@
       "proposed": "{{hospital}}提议了其他时间。",
       "visited": "您在{{hospital}}的就诊已记录为完成，现在可以使用术后管理对话。",
       "no_show": "您在{{hospital}}的预约被记录为未到诊。",
-      "expired": "您向{{hospital}}申请的希望日期均已过去。",
+      "expired": "您向{{hospital}}的申请已过期（2天内未得到回复，或希望日期均已过去）。",
       "paid": "{{hospital}}已确认您的付款。"
     },
     "reply": "{{hospital}}发来{{count}}条咨询回复。",
@@ -627,7 +627,7 @@
     "accept": "接受这个时间",
     "proposedTime": "建议时间",
     "acceptMsg": "我已接受医院建议的时间（{{when}}）。",
-    "expiredNote": "所有希望日期均已过去，此申请已过期。",
+    "expiredNote": "2天内未得到回复或所有希望日期均已过去，此申请已过期。",
     "noShowNote": "医院已将此预约标记为未到诊。如需就诊，请重新提交预约申请。"
   },
   "aftercare": {

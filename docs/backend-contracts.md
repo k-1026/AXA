@@ -29,7 +29,7 @@
 | `rejected` | 거절 | 병원 직원 |
 | `proposed` | 병원이 다른 시간 제안 | 병원 직원 — 제안 시간은 그 병원 진료시간 안(휴진일·진료 전후·점심이면 422 `validation`, `loc: ["slot"]`; 진료시간 데이터 없으면 막지 않음, 결정 33) |
 | `cancelled` | 환자 취소 | 환자 (`pending`·`proposed`에서만) |
-| `expired` | 희망 날짜가 모두 지남 | 시스템 |
+| `expired` | 희망 날짜(제안 시간)가 모두 지남 **또는 그 상태가 된 지 48시간 동안 상대가 답하지 않음**(`pending` = 병원, `proposed` = 환자, 이벤트 `reason` = `no_answer`, 결정 46) | 시스템 (`expire_due`, 30분마다) |
 | `visited` | 방문 완료 | 병원 직원 (`confirmed`에서) |
 | `no_show` | 미방문 | 병원 직원 (`confirmed`에서) |
 | `paid` | **결제 확인** (11/27, 결정 38) | 병원 직원 (`visited`에서만) — `POST /tenant/booking-requests/{id}/paid` 본문 `{"amount": 원(부가세 제외, 1 이상), "method": card·cash·transfer·other}` 둘 다 필수(없으면 422 `validation`), 다른 행동에 `amount`·`method` → 422. 응답·목록에 `paid_amount`·`paid_method`. 환자에게 상태 알림. 사후관리는 `visited`·`paid` 둘 다 열림 |
@@ -260,6 +260,7 @@
 
 | 날짜 | 절 | 바뀐 것 | 누가 (A/B) | PR |
 |---|---|---|---|---|
+| 2026-12-03 | 2 | **응답 기한 48시간** (결정 46): `expire_due()`가 대기·제안 요청이 그 상태가 된 지 48시간 지나면 `expired`(이벤트 `reason` `no_answer`). 기준 = 그 상태로 바뀐 마지막 이벤트 시각. 마이그레이션 없음. 환자 알림 문구는 그대로 `status: expired`(문장만 "2일 안에 답이 없었거나 희망 날짜가 지남"으로) | 사용자 (B 파일 수정, B 확인 필요) | - |
 | 2026-12-03 | 6-2 | **홍보 링크 삭제** (리비전 0023): 대시보드 '유입·관심' 탭을 없애며 `GET·POST /tenant/promo-links`, `POST /tenant/promo-links/{id}/disable`, `promo_links` 표, `modules/promo` 삭제. `/tenant/analytics/inflow`는 '지난달 한마디'가 써서 남김 | — (사용자 요청) | — |
 | 2026-12-02 | 병원 계정 | 응대·통역 언어를 서버에 저장 (**리비전 `0022`**: `tenants.direct_languages`·`interpret_languages`, 쉼표로 이은 코드, NULL = 입력 전). `PATCH /tenant/me`에 `direct_languages`·`interpret_languages`(코드 목록: ko·en·zh-CN·zh-TW·ja·vi·ru·mn·th, 그 밖은 422, 같은 언어가 둘 다면 직접 응대로만) 추가, `GET /tenant/me`가 두 칸을 돌려줌. 새 `GET /tenant/language-support`(로그인 없이): 승인된 병원 중 입력한 곳의 `[{hospital_id, ykiho, direct, interpret}]`. 챗봇 병원 카드에 `interpreter_languages`(기본 `[]`) 추가, `staff_languages`는 병원 입력값이 있으면 그 값(한국어 빼고 중국어는 `zh`) | B | (integration-1201) |
 | 2026-12-02 | 7 | 새 `POST /chatbot/sessions/{id}/booking-sent?language=` (환자 토큰): 챗봇에서 넘어가 예약 화면에서 신청을 보낸 뒤, 그 대화에 "예약 신청을 보냈어요 … 확정되면 알림" 고정 문구를 저장하고 `MessageOut`으로 돌려줌. 글은 서버가 만듦(방금 10분 안에 보낸 내 pending 요청 기준, `refused=true` = AI 생성 아님), 같은 글이 있으면 다시 넣지 않음. 남의 대화·방금 보낸 요청 없음 = 404 `not_found`. `MessageOut`(대화 다시 불러오기 포함)에 `kind` 추가: 이 안내면 `"booking_sent"`, 그 밖은 null → 화면이 [예약 관리로] 버튼을 붙임. 기존 엔드포인트 변경 없음. `booking.service.list_for_patient`만 부름(`chatbot/bookings.py` `latest_sent`) | A | (integration-1201) |
