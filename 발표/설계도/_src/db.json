@@ -984,6 +984,22 @@
     "null": true,
     "fk": [],
     "ondelete": []
+   },
+   {
+    "name": "hospital_info",
+    "type": "JSON",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "hospital_info_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
    }
   ]
  },

@@ -35,7 +35,8 @@ TABLES = {
         "id": "계정 번호", "display_name": "화면에 보이는 이름", "registration_no": "유치의료기관 등록번호", "requests_enabled": "예약 요청 받기", "aftercare_enabled": "사후관리 받기",
         "joined_at": "입점한 때", "status": "pending · approved · rejected · suspended", "reject_reason": "반려 사유 코드", "reviewed_at": "승인·반려한 때", "plan": "basic · premium",
         "requested_plan": "희망 등급", "premium_start": "프리미엄 시작일", "premium_end": "프리미엄 끝나는 날", "premium_paid": "연회비 확인 (기록만)",
-        "direct_languages": "직원이 응대하는 언어", "interpret_languages": "통역으로 지원하는 언어"}),
+        "direct_languages": "직원이 응대하는 언어", "interpret_languages": "통역으로 지원하는 언어",
+        "hospital_info": "병원이 고친 연락처·진료시간·주차", "hospital_info_at": "병원 정보를 고친 때"}),
     "staff_users": ("병원 직원", "자기 병원 데이터만 봄", {
         "id": "직원 번호", "email": "이메일 (소문자)", "role": "owner · staff", "disabled_at": "사용을 막은 때", "last_login_at": "마지막 로그인"}),
     "booking_requests": ("예약 요청서", "환자가 병원 1곳에 보낸 요청", {
@@ -79,7 +80,7 @@ APIS = [
         ("DELETE", "/me", "탈퇴", "없음")]),
     ("병원 정보·환율", "hospital", [
         ("GET", "/hospitals", "등록 병원 목록·필터", "병원 목록"), ("GET", "/hospitals/{hospital_id}", "병원 상세·진료시간·출처", "병원 상세"),
-        ("GET", "/tenant/language-support", "병원별 응대·통역 언어", "언어 목록"), ("GET", "/exchange-rates", "오늘 환율", "환율"),
+        ("GET", "/tenant/public-profiles", "병원이 넣은 언어·고친 병원 정보", "병원별 입력값"), ("GET", "/exchange-rates", "오늘 환율", "환율"),
         ("POST", "/hospitals/page-views", "병원 페이지 조회·클릭 기록", "없음"), ("POST", "/site-visits", "사이트 방문 기록 (하루 1번)", "없음")]),
     ("챗봇", "chatbot", [
         ("POST", "/chatbot/ask", "질문하고 답 받기", "답 글 + 카드"), ("POST", "/chatbot/ask/stream", "질문하고 답을 조금씩 받기", "NDJSON 흐름"),
@@ -111,7 +112,7 @@ APIS = [
         ("GET", "/tenant/analytics/booking", "첫 답변 시간·취소 사유", "지표"), ("GET", "/tenant/analytics/aftercare", "키워드·첫 답변 시간", "지표"),
         ("GET", "/tenant/analytics/revenue", "월별 결제 확인 금액", "월별 금액"), ("GET", "/tenant/analytics/share", "전체 이용자 중 우리 병원 비율", "비율")]),
     ("병원 설정·기록", "tenant", [
-        ("GET", "/tenant/me", "우리 병원 계정 보기", "병원 계정"), ("PATCH", "/tenant/me", "사후관리·응대 언어 설정", "병원 계정"), ("POST", "/tenant/me/plan-request", "회원 등급 변경 요청", "병원 계정"),
+        ("GET", "/tenant/me", "우리 병원 계정 보기", "병원 계정"), ("PATCH", "/tenant/me", "사후관리·응대 언어·병원 정보 저장", "병원 계정"), ("POST", "/tenant/me/plan-request", "회원 등급 변경 요청", "병원 계정"),
         ("DELETE", "/tenant/me/plan-request", "등급 변경 요청 취소", "병원 계정"), 
         ("GET", "/tenant/audit-logs", "열람 기록 보기", "기록 목록")]),
     ("관리자", "admin", [

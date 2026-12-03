@@ -483,14 +483,15 @@
   "body": [
    "aftercare_enabled",
    "direct_languages",
-   "interpret_languages"
+   "interpret_languages",
+   "hospital_info"
   ],
   "query": [],
   "status": "200"
  },
  {
   "method": "GET",
-  "path": "/tenant/language-support",
+  "path": "/tenant/public-profiles",
   "auth": "-",
   "body": [],
   "query": [],

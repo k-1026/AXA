@@ -728,6 +728,20 @@
     "pk": false,
     "req": false,
     "uq": false
+   },
+   {
+    "name": "hospital_info",
+    "type": "json",
+    "pk": false,
+    "req": false,
+    "uq": false
+   },
+   {
+    "name": "hospital_info_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false,
+    "uq": false
    }
   ]
  },
