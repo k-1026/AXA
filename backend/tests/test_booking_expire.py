@@ -61,3 +61,45 @@ def test_accepting_a_past_proposal_is_refused(db):
     assert e.value.status_code == 409 and e.value.code == "booking.invalid_transition"
     db.refresh(req)
     assert req.status == "proposed"
+
+
+# 12/3 사용자 결정: 상대가 2일(48시간) 안에 답하지 않으면 만료 (희망·제안 시간이 남아 있어도)
+# 기준 = 지금 상태가 된 시각 (대기 = 요청·다시 요청한 때, 제안 = 병원이 시간을 제안한 때)
+
+
+def test_pending_without_hospital_answer_for_48h_expires(db):
+    p, t = _patient(db), _tenant(db)
+    req = service.create_request(db, p.id, t.id, _data(preferred_slots=[_future(10)]))
+    now = datetime.now(timezone.utc)
+    assert service.expire_due(db, now + timedelta(hours=47)) == 0
+    db.refresh(req)
+    assert req.status == "pending"
+    assert service.expire_due(db, now + timedelta(hours=48, minutes=1)) == 1
+    db.refresh(req)
+    assert req.status == "expired"
+    ev = db.query(BookingEvent).filter_by(request_id=req.id, to_status="expired").one()
+    assert (ev.actor_type, ev.reason) == ("system", "no_answer")
+
+
+def test_proposed_counts_from_proposal_time_not_request_time(db):
+    p, t = _patient(db), _tenant(db)
+    req = service.create_request(db, p.id, t.id, _data(preferred_slots=[_future(10)]))
+    # 요청은 30시간 전, 병원 제안은 방금 → 제안 시각부터 48시간
+    db.query(BookingEvent).filter_by(request_id=req.id).update({"created_at": datetime.now(timezone.utc) - timedelta(hours=30)})
+    db.commit()
+    service.staff_act(db, t.id, "s", req.id, "propose", datetime.fromisoformat(_future(11).replace("Z", "+00:00")))
+    now = datetime.now(timezone.utc)
+    assert service.expire_due(db, now + timedelta(hours=40)) == 0
+    assert service.expire_due(db, now + timedelta(hours=49)) == 1
+    db.refresh(req)
+    assert req.status == "expired"
+
+
+def test_confirmed_is_never_expired_by_answer_deadline(db):
+    p, t = _patient(db), _tenant(db)
+    slot = _future(10)
+    req = service.create_request(db, p.id, t.id, _data(preferred_slots=[slot]))
+    service.staff_act(db, t.id, "s", req.id, "confirm", datetime.fromisoformat(slot.replace("Z", "+00:00")))
+    assert service.expire_due(db, datetime.now(timezone.utc) + timedelta(days=5)) == 0
+    db.refresh(req)
+    assert req.status == "confirmed"

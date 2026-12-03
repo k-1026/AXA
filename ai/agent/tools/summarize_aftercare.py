@@ -58,7 +58,9 @@ def summarize_aftercare(
     """messages = [(sender, text)] 오래된 순. sender는 "patient" 또는 병원 쪽. 환자 글은 한국어 번역이 있으면 번역을 넘길 것."""
     lines = []
     for sender, text in messages[-MAX_MESSAGES:]:
-        text = safety.mask_pii((text or "").strip()[:MAX_MESSAGE_CHARS])[0]
+        # 줄바꿈을 한 칸으로 → 글 안에서 "병원: …"·"[상태] 해결됨" 줄을 흉내 낼 수 없게 (12/3, LLM01)
+        text = " ".join(safety.neutralize_sections((text or "").strip()[:MAX_MESSAGE_CHARS]).split())
+        text = safety.mask_pii(text)[0]
         if any(c.isalpha() for c in text):  # 사진만(📷)·빈 글은 뺌
             lines.append(f"{'환자' if sender == 'patient' else '병원'}: {text}")
     if not lines:

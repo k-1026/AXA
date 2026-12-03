@@ -12,7 +12,7 @@
       "proposed": "{{hospital}}에서 다른 시간을 제안했어요.",
       "visited": "{{hospital}} 방문이 완료로 기록됐어요. 사후 관리 대화를 할 수 있어요.",
       "no_show": "{{hospital}} 예약이 미방문으로 기록됐어요.",
-      "expired": "{{hospital}} 요청의 희망 날짜가 모두 지났어요.",
+      "expired": "{{hospital}} 요청이 만료됐어요. (2일 안에 답이 없었거나 희망 날짜가 모두 지났어요)",
       "paid": "{{hospital}}에서 결제를 확인했어요."
     },
     "reply": "{{hospital}}에서 상담 답장 {{count}}개가 왔어요.",
@@ -627,7 +627,7 @@
     "accept": "이 시간으로 수락",
     "proposedTime": "제안 시간",
     "acceptMsg": "병원이 제안한 시간({{when}})을 수락했어요.",
-    "expiredNote": "희망 날짜가 모두 지나 요청이 만료됐어요.",
+    "expiredNote": "2일 안에 답이 없었거나 희망 날짜가 모두 지나 요청이 만료됐어요.",
     "noShowNote": "병원이 예약 시간에 방문하지 않은 것으로 표시했어요. 다시 상담하려면 병원에 새로 예약을 신청해 주세요."
   },
   "aftercare": {
