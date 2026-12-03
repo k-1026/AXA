@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시연 예시 영상 3분30초</title>
+<style>
+:root{--bg:#f6f8fb;--ink:#1c2430;--sub:#5f6b7a;--line:#e3e8ef;--accent:#1f6feb;--soft:#e3edfd;--ok:#16a34a;--okSoft:#dcfce7;--warn:#d97706;--warnSoft:#fef3c7;--ai:#7c3aed;--aiSoft:#f3e8ff;--stage:#0f141b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--stage);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}
+.wrap{width:min(1280px,100%)}
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:#dfe5ee;border-radius:14px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:6px 6px 62px}
+.stage.solo{grid-template-columns:minmax(0,1fr)}
+.stage.solo #R{display:none}
+.stage:not(.solo) #R{animation:pop .5s ease}
+.win{background:var(--bg);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;position:relative;min-width:0;transition:opacity .4s}
+.bar{height:30px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:11px;color:var(--sub);white-space:nowrap}
+.bar i{width:9px;height:9px;border-radius:50%;background:#e5e7eb;display:inline-block}
+.bar .url{margin-left:8px;background:var(--bg);border-radius:6px;padding:2px 10px;flex:1;overflow:hidden;text-overflow:ellipsis}
+.who{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px}
+.who.p{background:#fde68a;color:#78350f}.who.h{background:#c7d2fe;color:#312e81}
+.top{height:34px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:11.5px}
+.top .logo{font-weight:800;color:var(--accent);font-size:13px;margin-right:auto}
+.sel{border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:#fff;font-size:11px;transition:box-shadow .2s}
+.app{flex:1;display:flex;min-height:0}
+.side{width:104px;background:#fff;border-right:1px solid var(--line);padding:8px 6px;font-size:11.5px;flex:none}
+.nav{padding:5px 8px;border-radius:7px;color:var(--sub);margin-bottom:2px;position:relative;white-space:nowrap}
+.nav.on{background:var(--soft);color:var(--accent);font-weight:700}
+.badge{position:absolute;right:4px;top:4px;background:#ef4444;color:#fff;font-size:9px;border-radius:999px;padding:0 5px;display:none}
+.main{flex:1;padding:12px;overflow:hidden;position:relative;display:flex;flex-direction:column;min-height:0;min-width:0}
+h3{margin:0 0 8px;font-size:14px}
+.hero{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:8px}
+.mapbox{position:relative;flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:0}
+.maphead{position:absolute;left:10px;top:8px;z-index:3;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.9);padding:2px 8px;border-radius:6px}
+.maphead small{font-weight:400;color:var(--sub);margin-left:6px}
+.tiles{position:absolute;inset:-40%;background:
+  radial-gradient(circle at 30% 40%,#c9e7c1 0 12%,transparent 13%),radial-gradient(circle at 70% 65%,#c9e7c1 0 9%,transparent 10%),
+  linear-gradient(90deg,transparent 49.6%,#f8d27a 49.6% 50.4%,transparent 50.4%),linear-gradient(0deg,transparent 49.6%,#f8d27a 49.6% 50.4%,transparent 50.4%),
+  repeating-linear-gradient(90deg,#eef1f4 0 2px,transparent 2px 46px),repeating-linear-gradient(0deg,#eef1f4 0 2px,transparent 2px 46px),#f5f3ee;transition:transform 1s ease}
+.tiles .dot{position:absolute;width:11px;height:11px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.zoom{position:absolute;left:10px;top:40px;z-index:3;display:flex;flex-direction:column;background:#fff;border:1px solid #c9ced6;border-radius:6px;overflow:hidden}
+.zoom b{width:26px;height:24px;display:flex;align-items:center;justify-content:center;font-size:14px;border-bottom:1px solid #e3e8ef}
+.recenter{position:absolute;left:10px;top:94px;z-index:3;width:28px;height:28px;background:#fff;border:1px solid #c9ced6;border-radius:6px;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
+.filters{position:absolute;right:8px;top:40px;z-index:3;display:flex;flex-direction:column;gap:4px}
+.filters span{font-size:10.5px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.filters span.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.search{position:absolute;right:8px;top:8px;z-index:3;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:11px;width:150px;min-height:22px}
+.sugg{position:absolute;right:8px;top:34px;z-index:4;width:210px;background:#fff;border:1px solid var(--line);border-radius:8px;font-size:11px;box-shadow:0 4px 12px rgba(0,0,0,.08);animation:pop .3s ease}
+.sugg div{padding:5px 9px;border-bottom:1px solid #f1f4f8}
+.popup{position:absolute;left:52%;top:30%;z-index:4;background:#fff;border-radius:9px;padding:8px 10px;font-size:11px;box-shadow:0 4px 14px rgba(0,0,0,.18);animation:pop .3s ease;width:220px}
+.popup b{font-size:12px}
+.info{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;animation:pop .3s ease}
+.info h4{margin:0 0 4px;font-size:14px}
+.hours{display:grid;grid-template-columns:auto 1fr;gap:1px 14px;font-size:11.5px;margin:6px 0}
+.hl{background:#fef9c3;border-radius:6px;padding:4px 6px;margin-top:6px}
+.pdepts{display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12.5px;text-align:center;margin-bottom:8px}
+.pdepts span{padding:8px 0}.pdepts .on{background:var(--soft);color:var(--accent);font-weight:700}
+.pcards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11.5px;line-height:1.6}
+.pcard small{color:var(--accent);display:block}.pcard b{font-size:13px;display:block;min-height:42px}.pcard em{font-style:normal;font-weight:700;font-size:14px;display:block}.pcard u{text-decoration:none;color:var(--sub)}
+.pcard.tw em{background:#fef9c3;border-radius:5px;animation:pop .3s ease}
+.chat{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:7px;justify-content:flex-end}
+.msg{max-width:88%;padding:7px 10px;border-radius:11px;font-size:12px;line-height:1.45;animation:pop .3s ease}
+.msg.u{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:3px}
+.msg.b{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}
+.input{display:flex;gap:6px;margin-top:8px}
+.input .box{flex:1;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;min-height:30px}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;transition:transform .15s;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.btn.ok{background:var(--ok)}.btn.ai{background:var(--ai)}
+.btn:disabled{opacity:.45}
+.press{transform:scale(.92);box-shadow:0 0 0 4px rgba(31,111,235,.3)}
+.form{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11.5px;display:grid;grid-template-columns:76px 1fr;gap:5px 8px;align-items:center;animation:pop .3s ease}
+.form label{color:var(--sub)}
+.form .f{border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-height:24px;transition:all .3s}
+.form .f.ai{border-color:var(--ai);background:var(--aiSoft);box-shadow:0 0 0 2px #e9d5ff}
+.form .f.ai:after{content:" AI";font-size:9px;color:var(--ai);font-weight:700}
+.form .f.cur{box-shadow:0 0 0 3px #c4b5fd}
+.agent{display:flex;align-items:center;gap:8px;background:var(--aiSoft);border:1px solid #e9d5ff;color:#5b21b6;border-radius:9px;padding:6px 10px;font-size:11.5px;margin-bottom:8px;animation:pop .3s ease}
+.agent .steps{display:flex;gap:3px;flex-wrap:wrap;margin-left:auto}
+.agent .steps span{font-size:9.5px;border-radius:999px;padding:1px 6px;background:#fff;color:#a78bfa;border:1px solid #e9d5ff}
+.agent .steps span.d{background:var(--ai);color:#fff;border-color:var(--ai)}
+.ck{display:flex;align-items:center;gap:6px;font-size:11.5px;grid-column:1/3}
+.ck i{width:14px;height:14px;border:1.5px solid #9aa6b5;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;color:#fff}
+.ck.on i{background:var(--accent);border-color:var(--accent)}
+.st{font-size:10.5px;font-weight:700;border-radius:999px;padding:2px 8px}
+.st.wait{background:var(--warnSoft);color:var(--warn)}.st.ok{background:var(--okSoft);color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:11.5px;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+th,td{padding:7px 8px;text-align:left;border-bottom:1px solid #f1f4f8}
+th{background:#f8fafc;color:var(--sub);font-weight:600;font-size:10.5px}
+tr.new{animation:flash 2.2s ease}
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tab{font-size:11px;padding:4px 9px;border-radius:7px;background:#fff;border:1px solid var(--line);color:var(--sub)}
+.tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.empty{color:var(--sub);text-align:center;padding:22px 0;font-size:12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;animation:pop .3s ease}
+.row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f1f4f8;gap:8px}
+.row span:first-child{color:var(--sub)}
+.chip{font-size:9.5px;border-radius:999px;padding:1px 6px;background:var(--soft);color:var(--accent);font-weight:700}
+.chip.ai{background:var(--aiSoft);color:var(--ai)}
+.toast{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:#111827;color:#fff;font-size:11.5px;padding:7px 12px;border-radius:9px;animation:pop .3s ease;z-index:8;white-space:nowrap}
+.fab{position:absolute;right:12px;bottom:12px;z-index:6;background:var(--accent);color:#fff;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;box-shadow:0 4px 12px rgba(23,43,77,.25);transition:transform .15s}
+.dock{position:absolute;right:0;top:64px;bottom:0;width:62%;background:#fff;border-left:1px solid var(--line);box-shadow:-6px 0 18px rgba(23,43,77,.12);z-index:7;display:flex;flex-direction:column;padding:10px;animation:slide .35s ease}
+.dock .dh{display:flex;justify-content:space-between;font-weight:700;font-size:12.5px;margin-bottom:6px}
+.draft{background:#fff;border:1px solid #d6dbe3;border-radius:10px;padding:8px 10px;font-size:11.5px;animation:pop .3s ease}
+.draft .row{font-size:11px}
+.dots{display:inline-flex;gap:3px}.dots i{width:5px;height:5px;border-radius:50%;background:#9aa6b5;animation:blink 1s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+.arrow{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);z-index:9;font-size:44px;color:#f59e0b;text-shadow:0 2px 8px rgba(0,0,0,.35);display:none;animation:nudge .6s ease infinite alternate}
+.cursor{position:absolute;width:18px;height:18px;z-index:10;pointer-events:none;transition:left .6s ease,top .6s ease;left:-40px;top:-40px}
+.cursor svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.cap{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:92%;background:rgba(15,20,27,.92);color:#fff;font-size:16px;padding:7px 16px;border-radius:10px;text-align:center;z-index:11;line-height:1.4}.cap:empty{display:none}
+.cap small{display:block;font-size:11px;color:#fbbf24;margin-bottom:2px;letter-spacing:.04em}
+.scene{position:absolute;left:14px;top:12px;z-index:11;background:#f59e0b;color:#111;font-weight:800;font-size:12px;padding:3px 10px;border-radius:999px;display:none}
+.end{position:absolute;inset:0;background:rgba(15,20,27,.9);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:12;text-align:center;padding:20px}
+.end h2{font-size:30px;margin:0 0 12px}.end p{font-size:16px;color:#cbd5e1;margin:4px}
+.ctrl{display:flex;align-items:center;gap:10px;margin-top:10px;color:#cbd5e1;font-size:13px;flex-wrap:wrap}
+.ctrl button{background:#1f2937;color:#fff;border:1px solid #374151;border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}
+.prog{flex:1;min-width:120px;height:6px;background:#1f2937;border-radius:99px;overflow:hidden}
+.prog div{height:100%;width:0;background:#f59e0b}
+.note{color:#94a3b8;font-size:12px;margin-top:8px;line-height:1.5}
+.ac{display:grid;grid-template-columns:130px 1fr;gap:8px;flex:1;min-height:0}
+.ac .th{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:11.5px}
+.ac .th div{padding:6px;border-radius:6px}.ac .th .on{background:var(--soft);color:var(--accent);font-weight:700}
+.ac .cv{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;min-height:0}
+.notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:8px;padding:6px 8px;font-size:11px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11.5px;transition:box-shadow .3s}
+.stat b{display:block;font-size:20px;margin-top:2px}
+.stat.hi,.panel.hi{box-shadow:0 0 0 3px #fbbf24}
+.mp2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cl{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:11.5px}
+.cl i{width:13px;height:13px;border:1.5px solid #9aa6b5;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:9px;color:#fff;flex:none}
+.cl.on i{background:var(--ok);border-color:var(--ok)}.cl.on{color:var(--sub);text-decoration:line-through}
+.gwrap{flex:1;overflow:hidden;min-height:0}
+.glist{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;transition:transform 6s linear}
+.gcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:11.5px;min-height:64px}
+.gcard small{color:var(--accent);font-weight:800}.gcard b{display:block;font-size:13px;margin:2px 0}
+.bell{position:relative}.bell b{position:absolute;right:-4px;top:-5px;background:#ef4444;color:#fff;font-size:9px;border-radius:999px;padding:0 4px;display:none}
+.consent{font-size:10.5px;color:var(--sub);grid-column:1/3;background:#f8fafc;border-radius:6px;padding:4px 8px;display:none}
+.lmark{position:absolute;inset:0;border:3px solid #fbbf24;border-radius:8px;pointer-events:none}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes slide{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes flash{0%,40%{background:#fef9c3}100%{background:#fff}}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes nudge{from{transform:translate(-60%,-50%)}to{transform:translate(-40%,-50%)}}
+@media (max-width:760px){.side{display:none}.cap{font-size:12px}.dock{width:92%}.ac{grid-template-columns:1fr}.ac .th{display:none}.stats{gap:4px}.mp2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage solo" id="stage">
+    <div class="win" id="L">
+      <div class="bar"><i></i><i></i><i></i><span class="url">localhost:5173 · 환자 웹</span><span class="who p">환자 · 린 (대만)</span></div>
+      <div class="top"><span class="logo">MediDaegu</span><span class="sel" id="lang">한국어 ▾</span><span class="sel" id="cur">KRW ▾</span><span class="sel bell" id="bell">🔔<b id="bellN">1</b></span><span class="sel" id="me">린 님</span></div>
+      <div class="app">
+        <div class="side" id="lside"></div>
+        <div class="main" id="Lmain"></div>
+      </div>
+      <div class="fab" id="fab" style="display:none">🤖 AI 상담</div>
+    </div>
+    <div class="win" id="R">
+      <div class="bar"><i></i><i></i><i></i><span class="url">localhost:5173/dashboard</span><span class="who h">병원 · 예시 피부과의원 (가상)</span></div>
+      <div class="top"><span class="logo">대시보드</span><span class="sel">직원 계정</span></div>
+      <div class="app">
+        <div class="side"><div class="nav">홈</div><div class="nav on" id="rnBook">상담·예약<span class="badge" id="rBadge">1</span></div><div class="nav">사후관리</div><div class="nav">유입</div><div class="nav">내 병원</div></div>
+        <div class="main" id="Rmain"></div>
+      </div>
+    </div>
+    <div class="scene" id="scene"></div>
+    <div class="arrow" id="arrow">➜</div>
+    <div class="cursor" id="cursor"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 2l7 19 2.6-7.4L20 11z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+    <div class="cap" id="cap"></div>
+    <div class="end" id="end">
+      <h2>찾기 · 예약 · 확정</h2>
+      <p>AI가 찾고 채워 주고, 보내는 건 환자, 확정은 병원.</p>
+      <p style="margin-top:14px;color:#fbbf24">AI가 돕고, 결정은 사람이.</p>
+    </div>
+  </div>
+  <div class="ctrl">
+    <button id="play">⏸ 일시정지</button>
+    <button id="restart">⟲ 처음부터</button>
+    <button id="speed">1배속</button>
+    <button data-j="0">① 0:00</button><button data-j="44">사후관리 0:44</button><button data-j="56">마이페이지 0:56</button><button data-j="85">② 1:25</button><button data-j="140">③ 2:20</button>
+    <div class="prog"><div id="bar"></div></div>
+    <span id="time">0:00 / 3:30</span>
+  </div>
+  <div class="note">예시 영상 — <b>발표/시연-영상-시나리오-3분30초.md</b> 타임라인을 그대로 재현한 애니메이션이에요. 실제 녹화가 아니에요. 메뉴·문구는 main <code>bd39405</code>의 한국어·번체 중국어 화면 이름을 따랐고, 병원은 가상 9001만 써요. 사후관리 대화 내용·마이페이지 숫자는 예시 값이라 실제 시드 데이터와 다를 수 있어요.</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const TOTAL=210;
+let clock=0,last=null,paused=false,speed=1,idx=0,anims=[];
+const h=html=>{const d=document.createElement('div');d.innerHTML=html.trim();return d.firstChild;};
+const LNAV=['홈','병원 정보','가격 가이드','챗봇','상담/예약','사후관리','마이페이지','가이드북'];
+const ZH={'홈':'首頁','병원 정보':'醫院資訊','가격 가이드':'價格指南','챗봇':'聊天機器人','상담/예약':'諮詢/預約','사후관리':'就診後管理','마이페이지':'我的頁面','가이드북':'使用指南'};
+function side(on,zh){$('lside').innerHTML=LNAV.map(n=>`<div class="nav${n===on?' on':''}" data-n="${n}">${zh?ZH[n]:n}</div>`).join('');}
+function navEl(n){return document.querySelector(`#lside [data-n="${n}"]`);}
+function go(n){side(n,false);press(navEl(n));}
+function cap(t,s){$('cap').innerHTML=(s?`<small>${s}</small>`:'')+t;}
+function scene(t){const s=$('scene');s.style.display=t?'block':'none';s.textContent=t||'';}
+function point(el,dx=.5,dy=.5){el=typeof el==='string'?$(el):el;if(!el)return;const st=$('stage').getBoundingClientRect(),r=el.getBoundingClientRect();const c=$('cursor');c.style.left=(r.left-st.left+r.width*dx)+'px';c.style.top=(r.top-st.top+r.height*dy)+'px';}
+function press(el){el=typeof el==='string'?$(el):el;if(!el)return;point(el);el.classList.add('press');setTimeout(()=>el.classList.remove('press'),350/speed);}
+function arrow(dir){const a=$('arrow');if(!dir){a.style.display='none';return;}a.style.display='block';a.textContent=dir==='R'?'➜':'⬅';}
+function typeAnim(el,text,dur){el=typeof el==='string'?$(el):el;anims.push({el,text,t0:clock,dur});}
+function chatAdd(box,html){const c=$(box);const m=h(html);c.appendChild(m);while(c.scrollHeight>c.clientHeight&&c.children.length>1)c.removeChild(c.firstChild);return m;}
+function check(id){const c=$(id);c.classList.add('on');c.querySelector('i').textContent='✓';point(c,.05);}
+function hi(id){document.querySelectorAll('.hi').forEach(x=>x.classList.remove('hi'));if(id){$(id).classList.add('hi');point(id,.5,.4);}}
+
+const DOTS=[[34,38,'#ec4899'],[41,44,'#ec4899'],[47,40,'#8b5cf6'],[52,47,'#22c55e'],[45,52,'#ec4899'],[56,41,'#3b82f6'],[38,50,'#22c55e'],[50,36,'#f59e0b'],[60,52,'#ec4899'],[43,58,'#6b7280'],[54,57,'#22c55e'],[36,45,'#8b5cf6'],[49,49,'#e11d48']];
+function homeView(zh){
+  $('Lmain').innerHTML=`<div class="hero">${zh?'用6種語言查找大邱醫院，從AI諮詢到預約與術後管理，一站完成。':'대구 병원 정보를 6개 언어로 보고, AI 챗봇 상담부터 예약·사후관리까지 한곳에서 해요.'}</div>
+  <div class="mapbox" id="map"><div class="maphead">${zh?'大邱醫院地圖':'대구 병원 지도'}<small>${zh?'顯示 165 家':'165곳 표시'}</small></div>
+  <div class="search" id="srch"></div>
+  <div class="tiles" id="tiles">${DOTS.map(([x,y,c],i)=>`<span class="dot" id="${i===12?'d9001':''}" style="left:${x}%;top:${y}%;background:${c}"></span>`).join('')}</div>
+  <div class="zoom"><b>+</b><b>−</b></div>
+  <div class="recenter" id="rc" title="대구 중심으로"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#1c2430" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="#1c2430"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></div>
+  <div class="filters"><span class="on">${zh?'全部':'전체'}</span><span>${zh?'皮膚科':'피부과'}</span><span>${zh?'整形外科':'성형외과'}</span><span>${zh?'內科':'내과'}</span><span>${zh?'眼科':'안과'}</span></div></div>`;
+}
+// 가격·환산 금액은 2026-12-03 실제 화면 값 (환율 적용일 12/3)
+const PRICES=[['Injectables','Botox','30,000~300,000','$746~$7,461'],['Injectables','Filler','150,000~800,000','$3,730~$19,896'],['Injectables','Contouring Injection','50,000~500,000','$1,243~$12,435'],['Pigmentation & Redness','Melasma, Spot & Pigmentation Treatment','100,000~800,000','$2,487~$19,896']];
+function priceView(derm,tw){
+  $('Lmain').innerHTML=`<div class="pdepts"><span class="${derm?'':'on'}">全部</span><span id="pdept" class="${derm?'on':''}">皮膚科</span><span>整形外科</span><span>內科</span><span>眼科</span><span>韓醫</span></div>
+  <div style="font-size:11px;color:var(--sub);margin-bottom:8px">所示金額為市場價格範圍，實際費用因醫院和診療內容而異。</div><h3>皮膚科</h3>
+  <div class="pcards">${PRICES.map(([c,n,k,t],i)=>`<div class="pcard${tw?' tw':''}" id="p${i}"><small>${c}</small><b>${n}</b><em>${tw?'約 '+t:k+' 韓元'}</em>${tw?`<u>${k} 韓元</u>`:''}</div>`).join('')}</div>`;
+}
+// 사후관리 대화는 예시 문장 (방문 완료된 예약이 있어야 대화창이 생김)
+function aftercareView(){
+  $('Lmain').innerHTML=`<h3>사후관리</h3><div class="ac"><div class="th"><div style="color:var(--sub);font-size:10.5px">방문 완료한 병원</div><div class="on">예시 피부과의원 (가상)</div></div>
+  <div class="cv"><div class="notice">시술·진료 후 상태를 그 병원 의료진에게 물어보세요. 증상이 심하거나 갑자기 나빠지면 바로 병원에 전화하거나 119에 연락하세요.</div>
+  <div class="chat" id="achat"><div class="msg b">시술 부위는 오늘 하루 물이 닿지 않게 해 주세요. 궁금한 점은 언제든 남겨 주세요. — 예시 피부과의원</div></div>
+  <div class="input"><span class="btn ghost" id="attach">＋ 사진</span><div class="box" id="ain">의료진에게 상태를 알려 주세요</div><button class="btn" id="asend">보내기</button></div></div></div>`;
+}
+const CL=['방문 날짜·시간 확인','병원 위치·이동 경로 확인','신분증·필요 서류 준비','상담 언어·통역 지원 확인','복용약·알레르기 정보 정리','예상 비용·결제 방법 확인','병원에서 안내한 준비사항 확인'];
+function myView(){
+  $('Lmain').innerHTML=`<div class="hero" id="greet"><b>린님, 대구에서의 여정을 준비해 보세요.</b><br><span style="color:var(--sub);font-size:11.5px">관심 병원과 방문 일정, 여행 준비를 한곳에서 관리하세요. · 🕘 한국 시간 KST <b id="kst">${new Date().toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false})}</b></span></div>
+  <div class="stats" id="stats"><div class="stat" id="s1">🏥 저장한 병원<b>1</b></div><div class="stat" id="s2">📅 방문 기록<b>1</b></div><div class="stat" id="s3">🗓 예약 관리<b>0</b></div></div>
+  <div class="mp2"><div class="panel" id="sched"><b>나의 대구 일정</b> <span class="chip">예정</span><div class="row" style="margin-top:6px"><span>12/6 (토)</span><span>서문시장 야시장 가기 <span class="chip">직접 등록</span></span></div><div class="row"><span>12/7 (일)</span><span>김광석 거리 <span class="chip">관광</span></span></div></div>
+  <div class="panel" id="clist"><b>방문 준비 체크리스트</b> <span style="color:var(--sub);font-size:10.5px" id="clp">7개 중 2개 완료</span>${CL.map((c,i)=>`<div class="cl${i<2?' on':''}" id="c${i}"><i>${i<2?'✓':''}</i>${c}</div>`).join('')}</div></div>`;
+}
+const GD=[['메디대구란?','대구 병원 정보를 6개 언어로'],['시작하기: 회원가입','환자 / 입점 병원 구분'],['병원 찾기','지도 · 진료과 · 언어'],['AI 챗봇 미스터 권','말로 묻고 요청서 초안까지'],['상담·예약 요청','보내는 건 환자, 확정은 병원'],['방문 전에','예약 관리 · 준비물'],['방문 후에','사후관리 대화'],['응급 상황과 안전','119 · 의료법 안내']];
+function guideView(){
+  $('Lmain').innerHTML=`<h3>가이드북 — 메디대구 이용 순서</h3><div class="gwrap"><div class="glist" id="glist">${GD.map(([t,s],i)=>`<div class="gcard"><small>${i+1}</small><b>${t}</b><span style="color:var(--sub)">${s}</span></div>`).join('')}</div></div>`;
+}
+function bookForm(id){
+  return `<h3>상담/예약</h3><div class="form" id="${id}">
+  <label>병원</label><div class="f" id="f_h"></div>
+  <label>날짜</label><div class="f" id="f_d"></div>
+  <label>시간</label><div class="f" id="f_t"></div>
+  <label>진료과</label><div class="f" id="f_dp"></div>
+  <label>상담 언어</label><div class="f" id="f_l"></div>
+  <label>국적</label><div class="f" id="f_n"></div>
+  <label>상담 내용</label><div class="f" id="f_m"></div>
+  <div class="ck" id="k1"><i></i>개인정보 수집·이용 (필수)</div>
+  <div class="ck" id="k2"><i></i>병원에 요청서 전달 (필수)</div>
+  <div class="consent" id="cons">수집 항목: 이름 · 국적 · 연락처 · 상담 내용 → 선택한 병원에만 전달돼요</div>
+  <div style="grid-column:1/3;text-align:right"><button class="btn" id="send">보내기</button></div></div>`;
+}
+function fill(id,v,ai){const f=$(id);f.textContent=v;if(ai){document.querySelectorAll('.f.cur').forEach(x=>x.classList.remove('cur'));f.classList.add('ai','cur');}point(f,.8);}
+function step(i){const s=document.querySelectorAll('#steps span');s.forEach((x,j)=>x.classList.toggle('d',j<=i));}
+function rqRow(id,day,via){return `<tr class="new" id="${id}"><td><b>린</b> 🇹🇼</td><td>피부과 상담${via?' <span class="chip ai">챗봇</span>':''}</td><td>${day}</td><td><span class="st wait" id="${id}s">확인 대기</span></td></tr>`;}
+function detail(id,req,day,okId){return `<div class="panel" id="${id}"><div class="row"><span>환자</span><span>린 · 대만</span></div><div class="row"><span>상담 언어</span><span>中文 (繁體)</span></div><div class="row"><span>요청</span><span>${req}</span></div><div class="row"><span>희망 일시</span><span>${day}</span></div><div class="row"><span>동의</span><span>개인정보 · 요청서 전달 ✓</span></div>
+   <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px"><button class="btn ghost">시간 제안</button><button class="btn ghost">거절</button><button class="btn ok" id="${okId}">확정</button></div></div>`;}
+
+function init(){
+  clock=0;idx=0;anims=[];last=null;
+  $('end').style.display='none';arrow(false);scene('① 홈 → 마이페이지 한 바퀴');
+  $('stage').classList.add('solo');$('fab').style.display='none';$('rBadge').style.display='none';$('bellN').style.display='none';
+  $('lang').textContent='한국어 ▾';$('cur').textContent='KRW ▾';$('me').textContent='린 님';
+  side('홈',false);homeView(false);
+  $('Rmain').innerHTML=`<div class="tabs"><span class="tab on">요청함</span><span class="tab">캘린더</span><span class="tab">상담 채팅</span></div><table><thead><tr><th>환자</th><th>진료</th><th>희망 일시</th><th>상태</th></tr></thead><tbody id="rq"><tr><td colspan="4" class="empty">새 요청이 없어요</td></tr></tbody></table><div id="rDetail" style="margin-top:8px"></div>`;
+  document.querySelectorAll('.toast,.dock').forEach(x=>x.remove());
+  cap('린은 대만 사람이에요. 메디대구는 6개 언어로 볼 수 있어요.','0:00 · 홈 · 언어');
+  $('cursor').style.left='-40px';
+}
+const Q='중구에서 중국어 되는 피부과 찾아줘. 예시 피부과의원이면 좋겠어. 다음 주 토요일 오전에 상담받고 싶어. 대만 사람이야.';
+const T=[
+ // ① 0:00–1:25 전체 화면 · 왼쪽 메뉴 차례로
+ [1.2,()=>{press('lang');}],
+ [2.6,()=>{$('lang').textContent='繁體中文 ▾';side('홈',true);homeView(true);}],
+ [8,()=>{cap('대구 병원을 지도에서 한눈에 봐요. 지도를 벗어나도…','0:08 · 홈 · 지도');point('tiles',.55,.5);}],
+ [9,()=>{$('tiles').style.transform='translate(-38%,-30%)';}],
+ [10.4,()=>{$('tiles').style.transform='translate(-70%,-55%)';}],
+ [12.4,()=>{cap('…‘대구 중심으로’ 버튼 한 번이면 돌아와요.','0:12 · 대구 중심으로');press('rc');}],
+ [12.9,()=>{$('tiles').style.transform='none';}],
+ [16,()=>{cap('언제 여는지, 어떤 언어로 상담되는지 바로 보여요.','0:16 · 병원 정보');press(navEl('병원 정보'));}],
+ [16.6,()=>{side('병원 정보',true);homeView(true);point('srch',.3);typeAnim('srch','예시',.8);}],
+ [18,()=>{$('map').appendChild(h(`<div class="sugg" id="sg"><div><b>範例皮膚科診所（虛擬）</b></div><div>範例水城皮膚科（虛擬）</div></div>`));point('sg',.4,.2);}],
+ [19.2,()=>{press('sg');
+   $('Lmain').innerHTML=`<div class="info"><h4>範例皮膚科診所（虛擬 · 示範用）</h4><span class="chip">皮膚科</span> <span class="chip">整形外科</span> <span class="chip">📍 大邱 中區</span>
+   <div class="hours" id="hours"><span>週一–週五</span><span>10:00 – 19:00 (午休 13:00~14:00)</span><span>週六</span><span>10:00 – 15:00</span><span>週日</span><span>休診</span></div>
+   <div class="hl" id="langbox"><b>診療·諮詢語言</b> · 可直接溝通：韓語, 英語, 中文 · 提供口譯：日語</div>
+   <div style="margin-top:8px"><button class="btn" id="consult">諮詢這家醫院</button></div></div>`;}],
+ [21.5,()=>{point('hours',.6);}],
+ [24.5,()=>{point('langbox',.6);}],
+ [27.5,()=>{point('consult');}],
+ [30,()=>{cap('시술마다 가격 범위를 볼 수 있어요.','0:30 · 가격 가이드');press(navEl('가격 가이드'));}],
+ [30.8,()=>{side('가격 가이드',true);priceView(false,false);}],
+ [32.6,()=>{press('pdept');}],
+ [33.1,()=>{priceView(true,false);}],
+ [35.6,()=>{cap('대만 달러로 바꿔 볼 수 있어요. 실제 비용은 병원이 안내해요.','0:35 · KRW → TWD');press('cur');}],
+ [36.8,()=>{$('cur').textContent='TWD ▾';priceView(true,true);point('p3',.5,.75);}],
+ [42,()=>{cap('(컷) 언어를 한국어로 돌려요','0:42 · 편집');$('lang').textContent='한국어 ▾';$('cur').textContent='KRW ▾';side('가격 가이드',false);$('Lmain').innerHTML='';}],
+ [44,()=>{cap('치료가 끝나도 병원과 계속 이야기할 수 있어요.','0:44 · 사후관리');go('사후관리');}],
+ [44.6,()=>{aftercareView();}],
+ [47.5,()=>{point('achat',.4,.8);}],
+ [50.5,()=>{point('ain',.3);typeAnim('ain','붉은 기가 조금 남았는데 괜찮을까요?',1.6);}],
+ [52.6,()=>{press('asend');$('achat').appendChild(h(`<div class="msg u">붉은 기가 조금 남았는데 괜찮을까요?</div>`));$('ain').textContent='의료진에게 상태를 알려 주세요';}],
+ [54,()=>{point('attach');}],
+ [56,()=>{cap('관심 병원, 예약, 방문 준비를 한곳에서 챙겨요.','0:56 · 마이페이지');go('마이페이지');}],
+ [56.6,()=>{myView();point('kst');}],
+ [60,()=>{hi('s1');}],[61.5,()=>{hi('s2');}],[63,()=>{hi('s3');}],
+ [65,()=>{hi('sched');}],
+ [69,()=>{hi('clist');}],
+ [71,()=>{check('c2');$('clp').textContent='7개 중 3개 완료';}],
+ [73,()=>{check('c3');$('clp').textContent='7개 중 4개 완료';}],
+ [75,()=>{hi(null);}],
+ [76,()=>{cap('처음 와도 어떤 순서로 쓰는지 가이드북이 알려 줘요.','1:16 · 가이드북');go('가이드북');}],
+ [76.6,()=>{guideView();point('glist',.5,.3);}],
+ [78,()=>{$('glist').style.transform='translateY(-90px)';point('glist',.5,.7);}],
+ // ② 1:25–2:20 두 화면
+ [85,()=>{scene('② 예약 넣기 ↔ 받기');$('stage').classList.remove('solo');side('상담/예약',false);
+   $('Lmain').innerHTML=bookForm('form1');cap('왼쪽은 린, 오른쪽은 병원이에요. 두 화면은 실시간으로 이어져 있어요.','1:25 · ② 두 화면');}],
+ [90,()=>{cap('병원·날짜·언어를 고르고…','1:30 · 직접 작성');fill('f_h','예시 피부과의원 (가상)');}],
+ [91.4,()=>{fill('f_d','12/9 (수)');}],
+ [92.7,()=>{fill('f_t','10:00');}],
+ [93.9,()=>{fill('f_dp','피부과');}],
+ [95.1,()=>{fill('f_l','中文 (繁體)');}],
+ [96.3,()=>{fill('f_n','대만');}],
+ [97.5,()=>{fill('f_m','색소·홍조 상담');}],
+ [99.2,()=>{cap('개인정보 제공에 동의해야 보낼 수 있어요.','1:39 · 동의');$('cons').style.display='block';point('cons',.4);}],
+ [101.2,()=>{check('k1');}],
+ [102.6,()=>{check('k2');}],
+ [104.4,()=>{press('send');$('L').appendChild(h(`<div class="toast" id="t1">요청을 보냈어요 · 병원 확인 대기</div>`));}],
+ [106,()=>{cap('보내자마자 병원에 도착해요. 새로고침 없이.','1:46 · 👉 오른쪽');arrow('R');$('rBadge').style.display='inline';$('rq').innerHTML=rqRow('r1','12/9 (수) 10:00');}],
+ [110,()=>{arrow(false);$('t1')&&$('t1').remove();cap('병원은 내용을 보고 직접 확정해요.','1:50 · 병원 확인');press('r1');$('rDetail').innerHTML=detail('d1','피부과 · 색소·홍조 상담','12/9 (수) 10:00','ok1');}],
+ [113,()=>{point('d1',.5,.2);}],
+ [117,()=>{point('d1',.5,.75);}],
+ [121,()=>{point('ok1');}],
+ [123,()=>{press('ok1');const s=$('r1s');s.className='st ok';s.textContent='예약 확정';$('rBadge').style.display='none';}],
+ [126,()=>{cap('린에게도 바로 알림이 가요.','2:06 · 👉 왼쪽');arrow('L');$('bellN').style.display='inline';point('bell');}],
+ [128.5,()=>{arrow(false);press('bell');$('L').appendChild(h(`<div class="toast" id="t2">🔔 예시 피부과의원 (가상)이 예약을 확정했어요</div>`));}],
+ [131.5,()=>{$('t2')&&$('t2').remove();$('bellN').style.display='none';side('마이페이지',false);
+   $('Lmain').innerHTML=`<h3>마이페이지 › 예약 관리</h3><div class="panel" id="bk"><div class="row"><span>병원</span><b>예시 피부과의원 (가상)</b></div><div class="row"><span>일시</span><span>12/9 (수) 10:00</span></div><div class="row"><span>진료</span><span>피부과 · 색소·홍조 상담</span></div><div class="row"><span>상태</span><span class="st ok">예약 확정</span></div></div>`;point('bk',.8,.85);}],
+ // ③ 2:20–3:24 챗봇 자동 예약
+ [140,()=>{scene('③ 챗봇 자동 예약');side('홈',false);homeView(false);$('fab').style.display='block';$('rDetail').innerHTML='';
+   cap('이번엔 직접 고르지 않고, AI에게 말로 부탁해요.','2:20 · ③ AI 상담');point('fab');}],
+ [142.5,()=>{press('fab');$('fab').style.display='none';
+   $('L').appendChild(h(`<div class="dock" id="dock"><div class="dh"><span>🤖 AI 상담</span><span style="color:var(--sub);font-weight:400">크게 보기 · 닫기</span></div><div class="chat" id="dchat"><div class="msg b">안녕하세요! 병원·예약에 대해 물어보세요.</div></div><div class="input"><div class="box" id="din"></div><button class="btn" id="dsend">보내기</button></div></div>`));}],
+ [145,()=>{cap('조건만 말하면 병원을 찾고 요청서 초안까지 써요.','2:25 · 질문');point('din',.2);typeAnim('din',Q,2.6);}],
+ [148,()=>{press('dsend');$('din').textContent='';chatAdd('dchat',`<div class="msg u">${Q}</div>`);chatAdd('dchat',`<div class="msg b" id="dots"><span class="dots"><i></i><i></i><i></i></span></div>`);}],
+ [150,()=>{cap('조건만 말하면 병원을 찾고 요청서 초안까지 써요.','2:30 · 응답 대기 생략');}],
+ [152,()=>{$('dots').remove();chatAdd('dchat',`<div class="msg b">조건에 맞는 병원으로 상담 요청서 초안을 만들었어요. <span class="chip ai">AI 생성</span><div class="draft" style="margin-top:6px"><b>상담 요청서 초안</b>
+   <div class="row"><span>병원</span><span>예시 피부과의원 (가상) · 중구</span></div><div class="row"><span>진료과</span><span>피부과</span></div><div class="row"><span>희망 시간</span><span>12/12 (토) 10:00</span></div>
+   <div style="margin-top:6px"><button class="btn ai" id="watch">화면에서 같이 보기</button></div><div style="font-size:10px;color:var(--sub);margin-top:3px">예약 화면에서 확인하고 동의한 뒤 보내 주세요 (AI는 보내지 않아요)</div></div></div>`);}],
+ [157,()=>{cap('‘화면에서 같이 보기’를 누르면…','2:37');point('watch');}],
+ [160,()=>{press('watch');$('watch').textContent='화면을 채우는 중…';$('watch').disabled=true;}],
+ [161,()=>{$('dock').remove();side('상담/예약',false);
+   $('Lmain').innerHTML=`<div class="agent" id="agent">🤖 <b>AI 에이전트</b> 대화 내용으로 예약 화면을 채우는 중이에요<div class="steps" id="steps"><span>병원</span><span>날짜</span><span>시간</span><span>진료과</span><span>상담 언어</span><span>국적</span><span>상담 내용</span></div></div>`+bookForm('form2');
+   cap('AI가 대화 내용으로 예약 화면을 직접 채워요. 무엇을 채웠는지 다 보여요.','2:41 · AI 에이전트 (원래 속도)');}],
+ [163.5,()=>{fill('f_h','예시 피부과의원 (가상)',1);step(0);}],
+ [166.3,()=>{fill('f_d','12/12 (토)',1);step(1);}],
+ [169.1,()=>{fill('f_t','10:00',1);step(2);}],
+ [171.9,()=>{fill('f_dp','피부과',1);step(3);}],
+ [174.7,()=>{fill('f_l','中文 (繁體)',1);step(4);}],
+ [177.5,()=>{fill('f_n','대만',1);step(5);}],
+ [180.3,()=>{fill('f_m','다음 주 토요일 오전 상담 희망 · 중국어',1);step(6);}],
+ [183,()=>{document.querySelectorAll('.f.cur').forEach(x=>x.classList.remove('cur'));$('agent').innerHTML='✅ 다 채웠어요. 예약 화면에서 확인하고 동의한 뒤 보내 주세요';}],
+ [184,()=>{cap('AI는 보내지 않아요. 확인하고 보내는 건 린이에요.','3:04 · 동의 · 보내기');check('k1');}],
+ [185.6,()=>{check('k2');}],
+ [187.2,()=>{press('send');$('L').appendChild(h(`<div class="toast" id="t3">요청을 보냈어요 · 병원 확인 대기</div>`));}],
+ [188.4,()=>{cap('병원에 바로 도착해요.','3:08 · 👉 오른쪽');arrow('R');$('rBadge').style.display='inline';
+   $('rq').insertAdjacentHTML('afterbegin',rqRow('r2','12/12 (토) 10:00',1));}],
+ [192,()=>{arrow(false);$('t3')&&$('t3').remove();press('r2');cap('병원은 사람이 쓴 요청서와 똑같이 받고, 확정도 병원이 해요.','3:12 · 챗봇이 채운 요청');
+   $('rDetail').innerHTML=detail('d2','피부과 · 토요일 오전 상담 희망','12/12 (토) 10:00','ok2');}],
+ [196,()=>{point('d2',.5,.5);}],
+ [199,()=>{point('ok2');}],
+ [201,()=>{press('ok2');const s=$('r2s');s.className='st ok';s.textContent='예약 확정';$('rBadge').style.display='none';}],
+ [204,()=>{$('cap').innerHTML='';scene('');$('end').style.display='flex';}],
+];
+function tick(ts){
+  if(last===null)last=ts;
+  const dt=(ts-last)/1000;last=ts;
+  if(!paused&&clock<TOTAL){
+    clock=Math.min(TOTAL,clock+dt*speed);
+    while(idx<T.length&&T[idx][0]<=clock){T[idx][1]();idx++;}
+    anims=anims.filter(a=>{const p=Math.min(1,(clock-a.t0)/a.dur);a.el.textContent=a.text.slice(0,Math.round(a.text.length*p));return p<1;});
+  }
+  $('bar').style.width=(clock/TOTAL*100)+'%';
+  const f=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+  $('time').textContent=f(clock)+' / 3:30';
+  requestAnimationFrame(tick);
+}
+function jump(t){init();while(idx<T.length&&T[idx][0]<=t){T[idx][1]();idx++;}anims=[];clock=t;}
+$('play').onclick=()=>{paused=!paused;$('play').textContent=paused?'▶ 재생':'⏸ 일시정지';};
+$('restart').onclick=()=>{init();paused=false;$('play').textContent='⏸ 일시정지';};
+$('speed').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('speed').textContent=speed+'배속';};
+document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>jump(+b.dataset.j));
+init();{const m=location.hash.match(/t=([0-9.]+)/);if(m){jump(+m[1]);if(/p/.test(location.hash)){paused=true;$("play").textContent="▶ 재생";}}}requestAnimationFrame(tick);
+</script>
+</body>
+</html>
