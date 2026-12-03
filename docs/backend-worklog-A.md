@@ -35,7 +35,7 @@
 - 한 일: ① 서버 — `tenants.hospital_info`(JSON)·`hospital_info_at` (리비전 `0024`), 새 `modules/tenant/service.py`(`HospitalInfo` 검사 · `hospital_info` · `edited_days`), `PATCH /tenant/me`에 `hospital_info`(null = 되돌리기), 로그인 없는 `GET /tenant/public-profiles`(언어 + 고친 정보) ② **`GET /tenant/language-support` 삭제** (public-profiles로 합침, 챗봇이 쓰는 함수 `language_support()`는 남김) ③ 고친 진료시간을 예약 시간 검사(`booking/service.py` `_check_open`)·첫 답변 시간 집계(`clinic_time.week_hours`)·챗봇 병원 카드(`chatbot/hospitals.py`: 시간·점심·전화·주소)가 읽음 ④ 화면 — 마이 병원 [저장]이 언어와 병원 정보를 한 번에 `PATCH`, [되돌리기]는 null. 환자 화면(`useHospitals`)·대시보드 헤더·대기 시간·'지난달 한마디' 빈칸 판단이 서버 값을 씀. 브라우저 저장(`md.hospitalOverrides`)은 더 안 읽음 (결정 47)
 - 바뀐 계약: contracts 5절(함수 2개) · 8절 변경 이력 (엔드포인트 추가 1 · 삭제 1 · `/tenant/me` 칸 추가)
 - 테스트: backend+ai 835 passed (`test_admin.py` 새 3종: 저장→승인 전 비공개→환자 화면·예약 시간 검사·집계·챗봇 반영→되돌리기, 형식 오류 422 12가지, 내 병원만). 로컬 SQLite로 화면 확인: 저장 뒤 브라우저 저장값 없이도 환자 병원 상세에 전화·주차 안내·"병원이 직접 수정한 정보 포함"
-- **배포 전에 할 일: 공용 DB에 `alembic upgrade head` (0024)** — 안 하면 `tenants`를 읽는 API(병원 로그인·`/tenant/me`·챗봇 병원 찾기)가 없는 칸 때문에 실패함. 화면과 서버를 같이 배포할 것(옛 화면은 삭제된 `/tenant/language-support`를 부름 → 언어 카드만 비어 보임)
+- 공용 DB(Supabase)에 리비전 `0024` **적용함** (12/3, 기존 병원 계정 4곳은 빈 값). 배포할 때는 화면과 서버를 같이 올릴 것(옛 화면은 삭제된 `/tenant/language-support`를 부름 → 언어 카드만 비어 보임)
 - 남은 것: 병원 목록 `open_on` 필터·`GET /hospitals/{id}`의 진료시간은 공공데이터 값 그대로 · 주소를 고쳐도 지도 좌표·영문 주소는 안 바뀜 · 전에 브라우저에만 저장했던 수정값은 서버로 옮겨지지 않음(다시 저장해야 함) · 안 쓰는 API 후보(삭제 안 함): `GET /tenant/audit-logs`·`PATCH /tenant/me`의 `aftercare_enabled`는 옛 대시보드(`/dashboard/legacy`)에서만 부름
 - B에게 요청: `modules/tenant/`(새 `service.py`·router·models)와 `booking/service.py`·`booking/clinic_time.py`(B 파일)를 고쳤으니 확인 부탁
 
