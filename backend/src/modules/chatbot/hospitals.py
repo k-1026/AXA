@@ -24,6 +24,7 @@ from core.errors import AppError
 from modules.hospital import service as hospital_service
 from modules.hospital.models import Hospital
 from modules.tenant import router as tenant_api
+from modules.tenant import service as tenant_service
 from modules.tenant.models import Tenant
 
 DEMO_FILE = Path(__file__).resolve().parents[4] / "data" / "processed" / "demo" / "demo_hospitals.json"
@@ -98,12 +99,20 @@ class HospitalGateway:
     def __init__(self, db: Session):
         self.db = db
         self._lang_map: dict[int, tuple[list[str], list[str]]] | None = None
+        self._edited: dict[int, dict | None] = {}  # 병원 id → 병원이 고친 정보 (한 요청 안에서 한 번만 읽음)
 
     def _langs(self) -> dict[int, tuple[list[str], list[str]]]:
         """병원 id → (직접 응대, 통역 지원). 병원이 입력한 곳만. 한 요청 안에서 한 번만 읽음."""
         if self._lang_map is None:
             self._lang_map = {x.hospital_id: (_family(x.direct), _family(x.interpret)) for x in tenant_api.language_support(self.db)}
         return self._lang_map
+
+    def _days(self, hospital_id: int, rows):
+        """진료시간 줄: 병원이 '마이 병원'에서 고쳤으면 그 값 (12/3 — 예약 시간 검사 `_check_open`과 같은 기준), 아니면 공공데이터."""
+        if hospital_id not in self._edited:
+            self._edited[hospital_id] = tenant_service.hospital_info(self.db, hospital_id)
+        info = self._edited[hospital_id]
+        return list(tenant_service.days_from_info(info).values()) if info else rows
 
     def search(self, *, dept_code: str | None, district: str | None, registered_only: bool, open_on: str | None,
                limit: int, name: str | None = None) -> JSON:
@@ -128,11 +137,14 @@ class HospitalGateway:
         d = d or self._detail(hospital_id)
         if d is None:
             return None
+        days = self._days(hospital_id, d.hours)
+        info = self._edited[hospital_id] or {}  # 병원이 고친 주소·전화가 있으면 그 값 (주소를 고쳤으면 영문 주소는 옛 값이라 안 씀)
+        moved = bool(info) and info["addr"] != (d.addr_ko or "")
         return {
             **_brief(d, self._langs()),
-            "hours": _hours(d.hours),
-            "address_en": d.addr_en or d.addr_ko or "",
-            "tel": d.tel or "",
+            "hours": _hours(days),
+            "address_en": info["addr"] if moved else d.addr_en or d.addr_ko or "",
+            "tel": info["tel"] if info else d.tel or "",
             "hours_source": f"{SOURCE_NOTE}, fetched {d.fetched_at:%Y-%m-%d}",
             # 챗봇으로 요청을 보낼 수 있는지 = 등록·영업 중 + 메디대구 입점 (결정 31: 지금은 가상 병원만).
             # d.can_request(등록·영업 중)만 보면 실제 병원도 true라 다음 턴에 "입점하지 않은 병원"으로 말이 바뀌었다 (2026-11-26)
@@ -161,7 +173,7 @@ class HospitalGateway:
             "departments": d["departments"], "is_registered_facility": d["is_registered_facility"],
             "staff_languages": d["staff_languages"], "interpreter_languages": d["interpreter_languages"],
             "ai_translation_chat": extra.get("ai_translation_chat", False),
-            "hours": d["hours"], "lunch": _lunch(detail.hours), "address_en": d["address_en"], "tel": d["tel"],
+            "hours": d["hours"], "lunch": _lunch(self._days(hospital_id, detail.hours)), "address_en": d["address_en"], "tel": d["tel"],
             "accepts_requests": hospital_id in self._accepting_demo_ids(),
         }
 
