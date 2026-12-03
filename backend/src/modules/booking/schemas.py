@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
 class BookingOut(BaseModel):
@@ -33,7 +33,7 @@ class StaffAction(BaseModel):
     reject는 사유 코드(reason, 선택): fully_booked · not_offered · needs_consult · other (contracts 2절)
     paid(결제 확인)는 금액(amount, 원·부가세 제외)·수단(method: card · cash · transfer · other) 필수 (11/27)"""
 
-    slot: datetime | None = None
+    slot: AwareDatetime | None = None  # 시간대 필수 (없으면 422, 전엔 저장할 때 500 — 11/30 코드 검증)
     reason: str | None = None
     amount: int | None = None
     method: str | None = None
@@ -43,6 +43,7 @@ class ReplyIn(BaseModel):
     """병원 직원 상담 답장 (한국어). 확인 창에서 보내기 = 승인 → 바로 발송"""
 
     text: str = Field(min_length=1, max_length=2000)
+    ai_draft: bool = False  # AI 초안(POST .../reply-draft)에서 시작한 글이면 True — 직원이 고쳐 보내도 표시를 남김 (12/1)
 
 
 class ReplyOut(BaseModel):
@@ -52,6 +53,14 @@ class ReplyOut(BaseModel):
     text_ko: str
     text_translated: str | None  # 번역 연결 전이면 비어 있음
     sent_at: datetime
+    ai_draft: bool = False  # AI 초안에서 시작해 직원이 확인·발송한 답장 (12/1)
+
+
+class ReplyDraftOut(BaseModel):
+    """AI 답장 초안 (저장하지 않음). 직원이 고쳐 POST .../replies {text, ai_draft: true}로 보냄 (12/1)"""
+
+    text: str
+    ai_draft: bool = True
 
 
 class TenantBookingOut(BookingOut):

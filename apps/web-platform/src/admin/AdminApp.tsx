@@ -24,7 +24,8 @@ type TenantRow = {
   id: string; hospital_id: number; name: string; district: string | null; type_name: string | null;
   registration_no: string | null; in_registry: boolean; is_demo: boolean; owner_email: string | null;
   status: 'pending' | 'approved' | 'rejected' | 'suspended'; reject_reason: string | null; requests_enabled: boolean;
-  plan: Plan; requested_plan: Plan | null; premium_start: string | null; premium_end: string | null; premium_paid: boolean;
+  plan: Plan; requested_plan: Plan | null; plan_request: Plan | null; // plan_request = 병원이 보낸 등급 변경 요청 (12/2)
+  premium_start: string | null; premium_end: string | null; premium_paid: boolean;
   created_at: string; reviewed_at: string | null; settlement: Settlement | null; flags: string[];
 };
 type Log = { action: string; detail: string | null; created_at: string };
@@ -35,7 +36,7 @@ const REASONS: Record<string, string> = {
 };
 const FLAG: Record<string, [string, string]> = {
   over_cap: ['상한 넘음', 'stop'], near_cap: ['상한 근접', 'wait'], expiring: ['만료 임박', 'wait'],
-  expired: ['프리미엄 만료', 'stop'], unpaid: ['연회비 미확인', 'wait'],
+  expired: ['프리미엄 만료', 'stop'], unpaid: ['연회비 미확인', 'wait'], plan_request: ['등급 변경 요청', 'wait'],
 };
 const PLAN_LABEL: Record<Plan, string> = { basic: '기본', premium: '프리미엄' };
 const ACTION_LABEL: Record<string, string> = { approve: '입점 승인', reject: '반려', update: '변경', memo: '메모' };
@@ -233,6 +234,22 @@ function ManageCard({ rows, month, loaded, call, reload }: { rows: TenantRow[]; 
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  // 병원이 보낸 등급 변경 요청: 수락하면 등급이 바뀌고(프리미엄은 오늘부터 1년·연회비 미확인), 거절하면 그대로 (12/2)
+  const [deciding, setDeciding] = useState<string | null>(null);
+  const decide = async (r: TenantRow, ok: boolean) => {
+    if (!r.plan_request) return;
+    if (ok && !window.confirm(`${r.name}: ${PLAN_LABEL[r.plan]} → ${PLAN_LABEL[r.plan_request]}(으)로 바꿀까요?
+수수료율이 바뀌고, 프리미엄이면 오늘부터 1년으로 잡혀요.`)) return;
+    setDeciding(r.id);
+    try {
+      await call(`/admin/tenants/${r.id}/plan-request/${ok ? 'approve' : 'reject'}`, { method: 'POST', body: {} });
+      reload();
+    } catch {
+      alert('처리하지 못했어요. 새로고침 후 다시 시도해 주세요.');
+    } finally {
+      setDeciding(null);
+    }
+  };
 
   const check = (r: TenantRow) => r.flags.length > 0;
   const shown = useMemo(() => rows.filter((r) => {
@@ -260,7 +277,7 @@ function ManageCard({ rows, month, loaded, call, reload }: { rows: TenantRow[]; 
         <div className="kpi"><span className="kpi-label">입점 병원</span><span className="kpi-val">{rows.length}<small>곳</small></span><span className="muted">기본 {counts.basic} · 프리미엄 {premiumN}</span></div>
         <div className="kpi"><span className="kpi-label">이번 달 결제 확인 진료비</span><span className="kpi-val">{man(sum('paid_total'))}<small>만 원</small></span><span className="muted">방문 완료·결제 확인 {sum('paid_count')}건</span></div>
         <div className="kpi"><span className="kpi-label">이번 달 수수료 + 회원비 (청구 예정)</span><span className="kpi-val">{man(sum('total_due'))}<small>만 원</small></span><span className="muted">수수료 {man(sum('fee'))}만 · 회원비 {man(sum('member_due'))}만</span></div>
-        <div className="kpi"><span className="kpi-label">확인할 것</span><span className={`kpi-val${counts.check ? ' bad' : ''}`}>{counts.check}<small>곳</small></span><span className="muted">상한·프리미엄 만료·연회비 미확인</span></div>
+        <div className="kpi"><span className="kpi-label">확인할 것</span><span className={`kpi-val${counts.check ? ' bad' : ''}`}>{counts.check}<small>곳</small></span><span className="muted">상한·프리미엄 만료·연회비 미확인·등급 변경 요청</span></div>
       </div>
       <div className="adm-filters">
         {FILTERS.map(([k, label]) => (
@@ -279,7 +296,16 @@ function ManageCard({ rows, month, loaded, call, reload }: { rows: TenantRow[]; 
                 return [
                   <tr key={r.id} className={open === r.id ? 'open' : undefined}>
                     <td><b>{r.name}</b><div className="muted">{[r.district, r.type_name, r.reviewed_at ? `입점 ${md(r.reviewed_at).split(' ')[0]}` : null].filter(Boolean).join(' · ')}</div></td>
-                    <td><span className={`pill ${r.plan === 'premium' ? 'prem' : 'basic'}`}>{PLAN_LABEL[r.plan]}</span></td>
+                    <td>
+                      <span className={`pill ${r.plan === 'premium' ? 'prem' : 'basic'}`}>{PLAN_LABEL[r.plan]}</span>
+                      {r.plan_request && (
+                        <div className="adm-plan-req">
+                          <span>→ {PLAN_LABEL[r.plan_request]} 요청</span>
+                          <button className="adm-btn pri" disabled={deciding === r.id} onClick={() => decide(r, true)}>수락</button>
+                          <button className="adm-btn" disabled={deciding === r.id} onClick={() => decide(r, false)}>거절</button>
+                        </div>
+                      )}
+                    </td>
                     <td>{r.plan === 'premium' ? <>{r.premium_start ?? '?'} ~ {r.premium_end ?? '?'}<div className="muted">{r.premium_paid ? '연회비 결제 확인' : '연회비 미확인'}</div></> : <span className="muted">—</span>}</td>
                     <td>{s ? `${Math.round(s.rate * 100)}%` : '—'}</td>
                     <td className="r">{s ? won(s.paid_total) : '—'}</td>

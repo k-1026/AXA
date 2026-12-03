@@ -35,6 +35,7 @@ export default function TodayTiles({ onExpired }: { onExpired: () => void }) {
       .then(([s, threads, visited]) => {
         if (!alive) return;
         const open = threads.filter((t) => t.status !== 'resolved' && t.unanswered > 0).length;
+        setError(false); // 한 번 실패한 뒤 다시 되면 오류 표시를 지움 (11/30 검증)
         setToday({ newRequests: s.today.newRequests, visitsToday: s.today.visitsToday, aftercareUnanswered: open, toPay: visited.length });
       })
       .catch((e: Error) => {

@@ -51,6 +51,11 @@ def _data(**kw) -> dict:
     return base
 
 
+def _future_slot(days: int = 10) -> datetime:
+    """지금부터 며칠 뒤 UTC 01:00 (한국 10:00) — 지난 제안 시간은 수락할 수 없어서 (11/30)"""
+    return (datetime.now(timezone.utc) + timedelta(days=days)).replace(hour=1, minute=0, second=0, microsecond=0)
+
+
 def _staff_headers(tenant: Tenant) -> dict:
     token = create_access_token(str(uuid.uuid4()), "staff", tenant_id=str(tenant.id))
     return {"Authorization": f"Bearer {token}"}
@@ -104,7 +109,7 @@ def test_staff_cannot_confirm_time_overlapping_patients_other_confirmed_booking(
 def test_full_flow_each_change_logs_one_event(db):
     p, t = _patient(db), _tenant(db)
     req = service.create_request(db, p.id, t.id, _data())
-    slot = datetime(2026, 11, 21, 1, 0, tzinfo=timezone.utc)
+    slot = _future_slot()  # 지난 제안 시간은 수락할 수 없음 (11/30)
     service.staff_act(db, t.id, "staff-1", req.id, "propose", slot)
     service.patient_accept(db, p.id, req.id)
     req = service.staff_act(db, t.id, "staff-1", req.id, "visited")
@@ -123,7 +128,7 @@ def test_invalid_transition_is_409(db):
 
 def test_patient_cannot_cancel_confirmed(db):
     p, t = _patient(db), _tenant(db)
-    req = service.create_request(db, p.id, t.id, _data())
+    req = service.create_request(db, p.id, t.id, _data(preferred_slots=["2026-11-16T03:00:00Z"]))  # 확정은 희망 시간 중에서만
     service.staff_act(db, t.id, "s", req.id, "confirm", NOW)
     with pytest.raises(Exception) as e:
         service.patient_cancel(db, p.id, req.id, "schedule")
@@ -223,7 +228,7 @@ def test_summary_counts_only_my_tenant_and_period(db):
     # 이번 기간(11/1~11/16): 요청 3, 확정 2, 방문 1, 취소 1
     reqs = []
     for i in range(3):
-        reqs.append(service.create_request(db, _patient(db).id, t.id, _data()))
+        reqs.append(service.create_request(db, _patient(db).id, t.id, _data(preferred_slots=["2026-11-16T02:00:00Z"])))
     service.staff_act(db, t.id, "s", reqs[0].id, "confirm", slot)
     service.staff_act(db, t.id, "s", reqs[0].id, "visited")
     service.staff_act(db, t.id, "s", reqs[1].id, "confirm", slot)
@@ -263,7 +268,7 @@ def test_series_buckets_match_summary_for_each_range(db):
     """구간 숫자 = 그 구간으로 summary를 부른 값 (예전 프론트가 구간마다 summary를 부르던 것과 같게)"""
     t, other = _tenant(db, "A", 9001), _tenant(db, "B", 9002)
     slot = datetime(2026, 11, 16, 2, 0, tzinfo=timezone.utc)
-    reqs = [service.create_request(db, _patient(db).id, t.id, _data()) for _ in range(3)]
+    reqs = [service.create_request(db, _patient(db).id, t.id, _data(preferred_slots=["2026-11-16T02:00:00Z"])) for _ in range(3)]
     service.staff_act(db, t.id, "s", reqs[0].id, "confirm", slot)
     service.staff_act(db, t.id, "s", reqs[0].id, "visited")
     service.staff_act(db, t.id, "s", reqs[1].id, "confirm", slot)
@@ -318,7 +323,7 @@ def test_hospital_cannot_confirm_its_own_proposal_patient_accepts(db):
     # 확정은 양쪽이 동의한 시간만: 환자가 고른 시간(pending)은 병원이 확정, 병원이 제안한 시간은 환자가 수락 (11/24 사용자 결정)
     p, t = _patient(db), _tenant(db)
     req = service.create_request(db, p.id, t.id, _data())
-    service.staff_act(db, t.id, "staff-1", req.id, "propose", datetime(2026, 11, 20, 1, 0, tzinfo=timezone.utc))
+    service.staff_act(db, t.id, "staff-1", req.id, "propose", _future_slot())
     with pytest.raises(Exception) as e:
         service.staff_act(db, t.id, "staff-1", req.id, "confirm")
     assert e.value.code == "booking.invalid_transition"
@@ -373,3 +378,23 @@ def test_patient_request_must_be_within_hospital_hours(db, kst_slot, ok):
             service.create_request(db, p.id, t.id, data)
         assert e.value.code == "validation" and e.value.detail["errors"][0]["loc"] == ["preferred_slots", 1]
         assert e.value.detail["errors"][0]["type"] == "closed"
+
+
+# 11/30 코드 검증: 병원 확정은 환자가 고른 희망 시간 중 하나만 (계약 2절·결정 33). 전에는 아무 시각·지난 시각으로도 확정됐음
+def test_confirm_slot_must_be_one_of_preferred_slots(client, db):
+    p, t = _patient(db), _tenant(db)
+    req = service.create_request(db, p.id, t.id, _data())
+    r = client.post(f"/api/v1/tenant/booking-requests/{req.id}/confirm", json={"slot": "2020-01-01T03:00:00Z"},
+                    headers=_staff_headers(t))
+    assert r.status_code == 422 and r.json()["code"] == "validation"
+    assert r.json()["detail"]["errors"][0]["loc"] == ["slot"]
+    db.refresh(req)
+    assert req.status == "pending" and req.confirmed_slot is None
+
+
+def test_confirm_slot_same_instant_in_other_offset_is_ok(client, db):
+    p, t = _patient(db), _tenant(db)
+    req = service.create_request(db, p.id, t.id, _data())  # 희망 2026-11-21T01:00Z = 한국 10:00
+    r = client.post(f"/api/v1/tenant/booking-requests/{req.id}/confirm", json={"slot": "2026-11-21T10:00:00+09:00"},
+                    headers=_staff_headers(t))
+    assert r.status_code == 200 and r.json()["status"] == "confirmed"

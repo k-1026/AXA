@@ -77,4 +77,4 @@ def test_알림은_환자_알림_목록에_reminder로(db):
 def test_정기_작업_주소는_cron_비밀값이_있어야(client, cron_secret):  # noqa: F811
     assert client.post("/api/v1/internal/reminders").status_code == 401
     r = client.post("/api/v1/internal/reminders", headers=bearer(SECRET))
-    assert r.status_code == 200 and r.json() == {"reminders": 0}
+    assert r.status_code == 200 and r.json() == {"reminders": 0, "expired": 0}  # 지난 요청 정리도 같이 (11/30)

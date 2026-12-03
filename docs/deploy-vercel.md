@@ -12,7 +12,7 @@
 
 - 두 프로젝트 모두 **main에 머지될 때만** 배포 (다른 브랜치 push는 건너뜀 → research-data 등 실패 메일 없음)
 - 백엔드 `CORS_ORIGINS` = `["https://axa-tqse.vercel.app","http://localhost:5173"]`
-- 백엔드 `LLM_PROVIDER_ORDER` = `nemotron,gemini` (11/24 연습용, 비용 X). 시연 전 Gemini로 되돌릴지 결정 — Nemotron은 약 2배 빠르지만 질문을 건너뛴 적 있음 (`docs/시나리오.md` 8-2, 로컬 문서)
+- 백엔드 `LLM_PROVIDER_ORDER` = `openrouter,nemotron,gemini` + `OPENROUTER_API_KEY` (12/3 추가, 딥시크 V4.1 Flash 우선 — 평가: `docs/챗봇-DeepSeek-평가-2026-12-03.md`)
 - 환경변수를 바꾸면 **Redeploy** 필요. Redeploy 때 Vercel 계정 2단계 인증 코드를 물음 (사람이 입력)
 - 공개 배포에서만 예약 화면에 "예시 일정 · 실제 예약 아님" (#92)
 - 확인: `/api/v1/health` 200, 병원 목록 DB 조회, 시연 흐름(로그인 → 챗봇 → 9001 요청 → 대시보드 확정 → 사후관리 답장) 통과
@@ -39,7 +39,7 @@
 | `CORS_ORIGINS` | O | `["https://<환자웹>"]` (JSON 목록, 대시보드도 같은 주소) |
 | `CRON_SECRET` | O | 16자 이상. 없으면 정기 정리 API가 꺼짐(404) |
 | `SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY` | 사진 쓸 때 | 비밀 키는 `sb_secret_…` (공개 키 `sb_publishable_` X). 없으면 "사진 있음"만 |
-| `GEMINI_API_KEY` · `GEMINI_MODEL` (· `NEMOTRON_*`) | 챗봇·번역 | `LLM_PROVIDER_ORDER` 기본 `gemini,nemotron` |
+| `OPENROUTER_API_KEY` · `GEMINI_API_KEY` · `NEMOTRON_API_KEY` (· `*_MODEL`) | 챗봇·번역 | `LLM_PROVIDER_ORDER` 기본 `openrouter,nemotron,gemini`. 키가 빈 제공자는 건너뜀 |
 | `ECOS_API_KEY` | 환율 | 없으면 저장된 환율만 |
 | `JWT_PATIENT_EXPIRE_MINUTES` · `JWT_STAFF_EXPIRE_MINUTES` | X | 기본 1440 · 480 |
 | `LLM_USAGE_LOG_PATH` | X | 서버리스는 파일이 남지 않으니 비움 |

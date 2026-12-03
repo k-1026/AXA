@@ -30,8 +30,12 @@ const icon = (d: string | string[]) =>
 
 export const PlusIcon = icon('M12 5v14M5 12h14');
 export const SearchIcon = icon(['M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Z', 'm15.5 15.5 5 5']);
-export const MenuIcon = icon('M4 7h16M4 12h16M4 17h16');
+// 대화 기록·상담 목록 서랍 버튼: 옆 패널 모양 (12/2 — 전에는 줄 3개(☰)라, 좁은 화면에서 사이트 메뉴 버튼과 같은 모양이 두 개 보였음)
+export const MenuIcon = icon('M6 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM9.5 5v14');
 export const CloseIcon = icon('M6 6l12 12M18 6 6 18');
+// 크게 보기 · 작게 보기 (아주 좁은 화면에서 글자 대신, 12/1)
+export const ExpandIcon = icon(['M14 4h6v6', 'M10 20H4v-6', 'm20 4-7 7', 'm4 20 7-7']);
+export const ShrinkIcon = icon(['M4 14h6v6', 'M20 10h-6V4', 'm14 10 7-7', 'm3 21 7-7']);
 export const SendIcon = icon(['M12 19V5', 'm6 11 6-6 6 6']);
 export const CopyIcon = icon(['M9 9h10v10H9z', 'M5 15V5h10']);
 export const ThumbIcon = icon([

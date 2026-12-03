@@ -167,6 +167,20 @@ def test_timeout_retries_then_falls_back():
     assert make_client(handler).chat([{"role": "user", "content": "x"}]).provider == "nemotron"
 
 
+# 11/30 코드 검증: 모델 종료(410)·이 계정에 없음(404)·키 폐기(401·403)는 그 제공자만의 문제라 다음 모델로 넘어가야 함
+# (전엔 요청 오류로 묶여 예비 모델이 있어도 매 턴 503)
+@pytest.mark.parametrize("status", [401, 403, 404, 410])
+def test_provider_specific_errors_fall_back_to_next_provider(status):
+    calls = []
+
+    def handler(req):
+        calls.append(req.url.host)
+        return httpx.Response(status, json={"error": "gone"}) if req.url.host == "gemini.test" else ok_text("from nemotron")
+
+    res = make_client(handler).chat([{"role": "user", "content": "x"}])
+    assert res.provider == "nemotron" and calls == ["gemini.test", "nim.test"]  # 재시도 없이 바로 넘어감
+
+
 def test_400_raises_without_fallback():
     calls = []
 
@@ -197,7 +211,8 @@ def test_unknown_provider_name():
 
 
 def test_comma_separated_models_become_fallback_chain():
-    s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="a, b", nemotron_api_key="k2", nemotron_model="n")
+    s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="a, b", nemotron_api_key="k2", nemotron_model="n",
+                    llm_provider_order="gemini,nemotron")
     assert [(p.name, p.model) for p in s.providers()] == [("gemini", "a"), ("gemini", "b"), ("nemotron", "nvidia/n")]
 
 
@@ -217,7 +232,7 @@ def test_nemotron_thinking_switch_is_sent_in_body():
     on = LLMSettings(_env_file=None, gemini_api_key="", nemotron_api_key="k2", nemotron_model="n")
     assert on.providers()[0].extra_body == {}  # 기본은 켬 (정확도 유지)
     s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="g", nemotron_api_key="k2", nemotron_model="n",
-                    nemotron_thinking=False)
+                    nemotron_thinking=False, llm_provider_order="gemini,nemotron")
     gem, nemo = s.providers()
     assert gem.extra_body == {}
     assert nemo.extra_body == {"chat_template_kwargs": {"enable_thinking": False}}
@@ -230,6 +245,42 @@ def test_nemotron_thinking_switch_is_sent_in_body():
 
     make_client(handler, providers=(nemo,)).chat([{"role": "user", "content": "x"}], tools=TOOLS)
     assert seen["body"]["chat_template_kwargs"] == {"enable_thinking": False} and seen["body"]["tools"] == TOOLS
+
+
+# --- OpenRouter 제공자 (12/3) ---------------------------------------------------------------
+
+
+def test_openrouter_is_used_only_when_ordered_and_keyed():
+    s = LLMSettings(_env_file=None, gemini_api_key="", nemotron_api_key="", openrouter_api_key="k3",
+                    llm_provider_order="gemini,nemotron")
+    assert s.providers() == []  # 순서에 없으면 키가 있어도 쓰지 않음
+    s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="g", nemotron_api_key="", openrouter_api_key="k3")
+    assert [p.name for p in s.providers()] == ["openrouter", "gemini"]  # 기본 순서는 딥시크(openrouter) 먼저 (12/3)
+    s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="g", nemotron_api_key="", openrouter_api_key="")
+    assert [p.name for p in s.providers()] == ["gemini"]  # OpenRouter 키가 비면 건너뜀
+    s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="g", nemotron_api_key="", openrouter_api_key="k3",
+                    llm_provider_order="openrouter,gemini")
+    assert [(p.name, p.model) for p in s.providers()] == [("openrouter", "deepseek/deepseek-v4.1-flash-1017"), ("gemini", "g")]
+
+
+def test_openrouter_always_denies_data_collection():
+    s = LLMSettings(_env_file=None, gemini_api_key="", nemotron_api_key="", openrouter_api_key="k3",
+                    llm_provider_order="openrouter")
+    assert s.providers()[0].extra_body == {"provider": {"data_collection": "deny"}}
+    only = LLMSettings(_env_file=None, gemini_api_key="", nemotron_api_key="", openrouter_api_key="k3",
+                       llm_provider_order="openrouter", openrouter_providers="deepinfra, together")
+    router = only.providers()[0]
+    assert router.extra_body == {"provider": {"data_collection": "deny", "only": ["deepinfra", "together"]}}
+
+    seen = {}
+
+    def handler(req):
+        seen["url"], seen["body"] = str(req.url), json.loads(req.content)
+        return ok_text()
+
+    make_client(handler, providers=(router,)).chat([{"role": "user", "content": "x"}], tools=TOOLS)
+    assert seen["url"] == "https://openrouter.ai/api/v1/chat/completions"
+    assert seen["body"]["provider"]["data_collection"] == "deny" and seen["body"]["model"] == "deepseek/deepseek-v4.1-flash-1017"
 
 
 def test_reasoning_content_is_not_echoed_back():
@@ -337,3 +388,102 @@ def test_when_every_model_is_cooling_they_are_still_tried():
 def test_cooldown_comes_from_settings():
     s = LLMSettings(_env_file=None, gemini_api_key="k", llm_rate_limit_cooldown_seconds=30)
     assert LLMClient.from_settings(s).rate_limit_cooldown == 30
+
+
+# ------------------------------------------------------------------ 스트리밍 (12/1, on_text)
+def sse(*chunks, done=True):
+    lines = [f"data: {json.dumps(c, ensure_ascii=False)}" for c in chunks] + (["data: [DONE]"] if done else [])
+    return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=("\n\n".join(lines) + "\n\n").encode())
+
+
+def delta(**d):
+    return {"model": "m", "choices": [{"index": 0, "delta": d, "finish_reason": None}]}
+
+
+def test_stream_text_pieces_and_same_result():
+    seen = {}
+
+    def handler(req):
+        seen["body"] = json.loads(req.content)
+        return sse(delta(role="assistant", reasoning_content="think"), delta(content="Hello"), delta(content=" there"),
+                   {"model": "m", "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]},
+                   {"model": "m", "choices": [], "usage": {"prompt_tokens": 7, "completion_tokens": 2}})
+
+    pieces = []
+    res = make_client(handler).chat([{"role": "user", "content": "hi"}], on_text=pieces.append)
+    assert seen["body"]["stream"] is True
+    assert pieces == ["Hello", " there"]  # 숨은 생각 글(reasoning)은 보내지 않음
+    assert res.text == "Hello there" and res.finish_reason == "stop" and res.prompt_tokens == 7 and res.tool_calls == []
+    assert "reasoning_content" not in res.message_extra
+
+
+def test_stream_tool_call_pieces_are_joined_by_index_and_keep_extra():
+    def handler(req):
+        return sse(
+            delta(tool_calls=[{"index": 0, "id": "c1", "type": "function", "function": {"name": "search_hospitals", "arguments": '{"depart'}}]),
+            delta(tool_calls=[{"index": 0, "function": {"arguments": 'ment": "피부과"}'}}]),
+            # index 없이 통째로 오는 호출 + 제공자 고유 필드 (Gemini thought_signature 같은)
+            delta(tool_calls=[{"id": "c2", "type": "function", "function": {"name": "get_hospital", "arguments": '{"id": 1}'},
+                               "extra_content": {"google": {"thought_signature": "sig"}}}]),
+        )
+
+    pieces = []
+    res = make_client(handler).chat([{"role": "user", "content": "x"}], tools=TOOLS, on_text=pieces.append)
+    assert pieces == [] and res.text is None
+    assert [(c.id, c.name, c.arguments) for c in res.tool_calls] == [("c1", "search_hospitals", {"department": "피부과"}),
+                                                                     ("c2", "get_hospital", {"id": 1})]
+    assert res.tool_calls[1].extra == {"extra_content": {"google": {"thought_signature": "sig"}}}
+    assert res.as_assistant_message()["tool_calls"][1]["extra_content"]["google"]["thought_signature"] == "sig"
+
+
+def test_stream_cut_off_retries_and_clears_sent_text():
+    calls = {"n": 0}
+
+    def handler(req):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return sse(delta(content="Hal"), done=False)  # 조각 뒤 [DONE] 없이 끊김 → 그래도 글이 있으면 결과로 인정
+        return sse(delta(content="Hello"))
+
+    pieces = []
+    res = make_client(handler).chat([{"role": "user", "content": "hi"}], on_text=pieces.append)
+    assert res.text == "Hal" and pieces == ["Hal"]
+
+    calls["n"] = 0
+
+    def broken(req):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=b'data: {"choices": [{"index": 0, "delta": {"content": "Hal"}}]}\n\ndata: {broken\n\n')
+        return sse(delta(content="Hello"))
+
+    pieces = []
+    res = make_client(broken).chat([{"role": "user", "content": "hi"}], on_text=pieces.append)
+    assert res.text == "Hello" and pieces == ["Hal", None, "Hello"]  # 깨진 조각 → 재시도 전에 None(지우기)
+
+
+def test_stream_error_status_falls_back_like_normal_call():
+    def handler(req):
+        if "gemini" in str(req.url):
+            return httpx.Response(429, json={"error": "quota"})
+        return sse(delta(content="from nim"))
+
+    pieces = []
+    res = make_client(handler).chat([{"role": "user", "content": "hi"}], on_text=pieces.append)
+    assert res.provider == "nemotron" and pieces == ["from nim"]
+
+
+def test_stream_with_no_answer_is_transient_then_all_fail():
+    client = make_client(lambda req: sse(delta(role="assistant")))
+    with pytest.raises(AllProvidersFailed):
+        client.chat([{"role": "user", "content": "hi"}], on_text=lambda p: None)
+
+
+def test_max_tokens_is_sent_only_when_set():
+    # 출력 길이 상한 (12/2): 설정 기본값은 보냄, 0이면 안 보냄
+    from ai.llm.config import LLMSettings
+
+    p = ProviderConfig("gemini", "https://x", "k", "m")
+    assert "max_tokens" not in LLMClient([p])._body(p, [], None, None, None)
+    assert LLMClient([p], max_tokens=500)._body(p, [], None, None, None)["max_tokens"] == 500
+    assert LLMSettings(_env_file=None).llm_max_tokens == 4096

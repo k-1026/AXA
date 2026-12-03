@@ -144,16 +144,17 @@ def main() -> None:
 
         # 1) 요청만 보냄 (오늘) + 방문 전 질문
         p = patient(db, 1, "Mei", "zh-TW", "TW", "Asia/Taipei", kst(d(-1), 21))
-        c = kst(d(0), 8, 40)
+        now = datetime.now(KST).replace(second=0, microsecond=0)
+        c = now - timedelta(hours=2)  # 응답 기한 48시간(결정 46) — 돌린 때 기준이라 어느 시각에 돌려도 대기로 남음
         r = booking(db, p, t, "TW", c, kst(d(5), 11), "laser_toning", "想做雷射淨膚，請問需要做幾次？", [])
         db.add(BookingQuestion(request_id=r.id, text_original="當天可以刷卡嗎？", text_translated="당일 카드 결제가 되나요?",
                                created_at=c + timedelta(minutes=5)))
 
         # 2) 병원이 다른 시간 제안 → 환자 답 기다림
         p = patient(db, 2, "Minh", "vi", "VN", "Asia/Ho_Chi_Minh", kst(d(-4), 10))
-        c = kst(d(-3), 10, 15)
+        c = now - timedelta(hours=8)  # 제안은 5시간 전 → 48시간 기한 안
         booking(db, p, t, "VN", c, kst(d(4), 10), "melasma", "Tôi muốn điều trị nám, ngày nào còn chỗ?",
-                [("proposed", c + timedelta(hours=4), "staff", kst(d(4), 15))])
+                [("proposed", c + timedelta(hours=3), "staff", kst(d(4), 15))])
 
         # 3) 확정 (사흘 뒤 방문) + 병원 답장
         p = patient(db, 3, "Yuki", "ja", "JP", "Asia/Tokyo", kst(d(-6), 19))
@@ -188,7 +189,7 @@ def main() -> None:
                     [("confirmed", c + timedelta(hours=15), "staff", v), ("visited", v + timedelta(hours=2), "staff", None),
                      ("paid", v + timedelta(hours=2, minutes=15), "staff", None)],
                     paid=(1_860_000, "cash"))
-        th = AftercareThread(request_id=r.id, tenant_id=t.id, status="in_progress", tags=["redness"],
+        th = AftercareThread(request_id=r.id, tenant_id=t.id, status="in_progress", tags=["붉은기"],
                              created_at=kst(d(-19), 9), last_message_at=kst(d(-18), 10, 20))
         db.add(th)
         db.flush()

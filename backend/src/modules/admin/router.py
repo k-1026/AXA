@@ -76,6 +76,14 @@ def update(tenant_id: uuid.UUID, data: TenantUpdateIn, db: Db):
             "premium_end": t.premium_end, "premium_paid": t.premium_paid, "requests_enabled": t.requests_enabled}
 
 
+@router.post("/tenants/{tenant_id}/plan-request/{decision}")
+def decide_plan_request(tenant_id: uuid.UUID, decision: Literal["approve", "reject"], db: Db):
+    """병원이 보낸 등급 변경 요청을 수락(등급이 바뀜)·거절(그대로) (12/2). 대기 중인 요청이 없으면 422."""
+    t = service.decide_plan_request(db, tenant_id, decision == "approve")
+    return {"id": t.id, "plan": t.plan, "plan_request": service.pending_plan(t), "premium_start": t.premium_start,
+            "premium_end": t.premium_end, "premium_paid": t.premium_paid}
+
+
 @router.get("/tenants/{tenant_id}/settlement")
 def settlement(tenant_id: uuid.UUID, db: Db, month: str | None = Query(None)):
     """그 달 결제 확인 건별 내역 (예약번호 앞 8자리·결제 확인 시각·금액·수수료). 환자 정보 없음."""

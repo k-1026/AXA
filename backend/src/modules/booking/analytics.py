@@ -202,10 +202,20 @@ SMALL_AVG = 3  # 첫 답변 중앙값·평균: 응답 3건 미만이면 숨김 (
 DAY_CODES = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 
+DATE_MIN, DATE_MAX = date(2000, 1, 1), date(2100, 12, 31)  # 받을 수 있는 날짜 (밖이면 시간대 계산에서 OverflowError → 500이었음, 11/30)
+
+
+def check_date_bounds(*days: date | None) -> None:
+    """2000-01-01~2100-12-31 밖이면 422 validation."""
+    if any(d is not None and not DATE_MIN <= d <= DATE_MAX for d in days):
+        raise AppError(422, "validation", "날짜가 올바르지 않습니다", {"errors": [{"loc": ["from"], "type": "range"}]})
+
+
 def period(start: date | None, end: date | None, today: date, limit: int | None = PERIOD_MAX_DAYS) -> tuple[date, date]:
     """기본 이번 달 1일~오늘 (한국 날짜). from > to 이거나 limit일 넘으면 422 (limit None = 제한 없음)."""
     end = end or today
     start = start or end.replace(day=1)
+    check_date_bounds(start, end)
     if start > end or (limit is not None and (end - start).days + 1 > limit):
         raise AppError(422, "validation", "기간이 올바르지 않습니다", {"errors": [{"loc": ["from"], "type": "range"}]})
     return start, end
@@ -469,8 +479,12 @@ def aftercare(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> dict
 
 def _satisfaction(db: Session, tenant_id: uuid.UUID, start: date, end: date) -> dict:
     """기간 안 낸 만족도 (11/30 B·C 묶음): 평균(소수 1자리)·응답 수·칩 (4~5점 = 좋았던 점, 1~3점 = 아쉬운 점).
-    3건 미만이면 평균과 칩을 숨김 — 누가 무엇을 골랐는지 짐작되지 않게."""
-    a, b = _utc_range(start, end)
+    3건 미만이면 평균과 칩을 숨김 — 누가 무엇을 골랐는지 짐작되지 않게.
+    기간은 걸친 달 전체로 묶음 (11/30 코드 검증): 하루씩 범위를 바꿔 빼면 한 명의 별점·칩이 나와서.
+    대시보드는 늘 "이번 달"로 부름. 남은 한계: 진행 중인 달을 매일 보면 하루 사이 늘어난 1건은 여전히 짐작 가능"""
+    first = start.replace(day=1)
+    last = (end.replace(day=1) + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    a, b = _utc_range(first, last)
     rows = db.execute(select(Satisfaction.score, Satisfaction.tags)
                       .join(BookingRequest, BookingRequest.id == Satisfaction.request_id)
                       .where(BookingRequest.tenant_id == tenant_id, Satisfaction.created_at >= a, Satisfaction.created_at < b)).all()

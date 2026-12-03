@@ -33,7 +33,7 @@ class StoredSession:
 class StoredMessage:
     role: str  # "user" | "assistant"
     content: str  # 개인정보를 가린 텍스트
-    refused: bool = False  # 거절·차단이 있었던 턴
+    refused: bool = False  # 고정 문구 턴 (응급 차단·지원 안 하는 언어 — AI 생성 아님, 11/30)
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 

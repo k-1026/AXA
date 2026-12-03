@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LegalLinks } from '../features/legal/LegalLinks';
 import { useHospitals } from '../features/hospital/useHospitals';
 import { HospitalThumb } from '../features/consult/HospitalThumb';
 import { bookingDateFull } from '../features/consult/format';
 import { VisitForm } from '../features/mypage/VisitForm';
+import { SatisfactionForm } from '../features/mypage/SatisfactionForm';
 import { ArrowLeftIcon, CalendarIcon, LockIcon } from '../features/mypage/icons';
 import { useVisitLog } from '../features/mypage/visitLog';
 import { useVisitedBookings } from '../features/mypage/visitedBookings';
@@ -56,7 +56,7 @@ export function VisitsPage() {
       <section className="mp-saved-list">
         {visited.length === 0 && <p className="mp-saved-empty">{t('mypage.visits.none')}</p>}
         {visited.map(({ thread, message, booking }) => {
-          const key = message.id;
+          const key = booking.serverId ?? message.id; // 서버 예약은 요청서 id (화면 메시지 id는 새로고침마다 바뀌어 메모가 안 보였음, 11/30 검증)
           const note = noteFor(key);
           const inData = hospitals.some((h) => h.id === thread.hospitalId);
           const name = text(thread.name);
@@ -77,7 +77,7 @@ export function VisitsPage() {
                     <time dateTime={booking.date}>{bookingDateFull(booking.date, booking.time, i18n.language)}</time>
                   </p>
                   <p className="visit-meta">
-                    <span className={`mp-tag dept-${thread.dept}`}>{t(`dept.${thread.dept}`)}</span>
+                    <span className={`mp-tag dept-${booking.dept ?? thread.dept}`}>{t(`dept.${booking.dept ?? thread.dept}`)}</span>
                     {booking.treatment && (
                       <span>
                         {t('mypage.visits.treatment')}: {text(booking.treatment)}
@@ -86,6 +86,13 @@ export function VisitsPage() {
                   </p>
                 </div>
               </div>
+
+              {/* 방문 뒤 만족도 (서버 예약만, 병원에만 전달·비공개 — 11/30) */}
+              {booking.serverId && (
+                <div className="visit-sat">
+                  <SatisfactionForm serverId={booking.serverId} done={!!booking.satisfactionDone} />
+                </div>
+              )}
 
               {/* 환자가 쓰는 부분: 나의 경험 */}
               <div className="visit-mine">
@@ -146,8 +153,6 @@ export function VisitsPage() {
         })}
         <p className="visit-device-note">{t('mypage.visits.deviceNote')}</p>
       </section>
-
-      <LegalLinks />
     </div>
   );
 }

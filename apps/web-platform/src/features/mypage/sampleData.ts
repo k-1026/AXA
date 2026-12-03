@@ -17,6 +17,8 @@ export interface ScheduleItem {
   place: Localized[]; // " · "로 이어 붙여 표시
   addedBy: 'user';
   mapQuery?: string; // 길찾기 링크용 검색어
+  /** 내 병원 예약에서 자동으로 온 일정 (12/2): 예약 상태 표시 + 예약 관리로 가는 링크. 지우기는 예약 관리에서(취소) */
+  bookingStatus?: 'pending' | 'proposed' | 'confirmed';
 }
 
 export interface ChecklistItem {

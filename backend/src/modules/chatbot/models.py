@@ -62,7 +62,7 @@ class ChatMessage(Base):
     session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("chat_sessions.id", ondelete="CASCADE"))
     role: Mapped[str] = mapped_column(String(9))
     content: Mapped[str] = mapped_column(Text)  # 개인정보를 가린 텍스트
-    refused: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # 거절·차단이 있었던 턴
+    refused: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # 고정 문구 턴 (응급 차단·지원 안 하는 언어 — AI 생성 아님, 11/30)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
     __table_args__ = (

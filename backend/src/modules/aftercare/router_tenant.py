@@ -12,6 +12,7 @@ from core.db import get_db
 from core.errors import AppError
 from core.security import StaffPrincipal, current_staff
 from modules.aftercare import service
+from modules.agent import assist
 from modules.audit import service as audit
 from modules.media import service as media
 
@@ -81,6 +82,9 @@ def _out(thread, req, last=None, unanswered=0, messages=None) -> ThreadOut:
 
 @router.get("", response_model=list[ThreadOut])
 def list_threads(db: Db, staff: Staff, status: str | None = None):
+    # 목록에도 대화마다 마지막 글(건강정보일 수 있음)이 보여 열람 기록을 남김 (결정 24, 11/30 코드 검증).
+    # 목록을 만들기 전에 기록·commit (목록 계산 중 바뀐 값이 같이 저장되지 않게)
+    audit.log_and_commit(db, _tenant(staff), staff.staff_id, "aftercare.list", "aftercare_threads")
     return [_out(r["thread"], r["request"], r["last"], r["unanswered"]) for r in service.tenant_list(db, _tenant(staff), status)]
 
 
@@ -99,8 +103,20 @@ def reply(thread_id: uuid.UUID, data: ReplyIn, db: Db, staff: Staff):
     return _out(thread, req, messages=msgs)
 
 
+@router.post("/{thread_id}/summary", response_model=ThreadOut)
+def summarize(thread_id: uuid.UUID, db: Db, staff: Staff):
+    """AI 요약·키워드 (12/1, 직원이 누를 때). 요약은 summary에, 키워드는 tags 뒤에 더함.
+    번역 동의가 없으면 422 consent.required, 사진만 있으면 422 validation, LLM 실패 503 agent.unavailable"""
+    assist.aftercare_summary(db, _tenant(staff), thread_id)
+    thread, req, msgs = service.tenant_messages(db, _tenant(staff), thread_id)
+    audit.log_and_commit(db, _tenant(staff), staff.staff_id, "aftercare.summary", f"aftercare_thread:{thread_id}")
+    return _out(thread, req, messages=msgs)
+
+
 @router.patch("/{thread_id}", response_model=ThreadOut)
 def update_thread(thread_id: uuid.UUID, data: ThreadUpdate, db: Db, staff: Staff):
     service.tenant_update(db, _tenant(staff), thread_id, data.status, data.tags)
     thread, req, msgs = service.tenant_messages(db, _tenant(staff), thread_id)
+    # 응답에 전체 메시지가 들어가므로 열람 기록 (11/30 코드 검증 — 전엔 PATCH로 기록 없이 볼 수 있었음)
+    audit.log_and_commit(db, _tenant(staff), staff.staff_id, "aftercare.update", f"aftercare_thread:{thread_id}")
     return _out(thread, req, messages=msgs)

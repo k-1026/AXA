@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { readStaffToken } from '../../../features/staff/staffSession';
 import { REPEAT_CHANGES } from './sample';
+import { monthRange, previewMode, useAnalytics, type BookingRes } from './analyticsApi';
 import { fmt, goToCard } from './ui';
 import { staffGet } from './staffGet';
 
@@ -39,6 +40,7 @@ export default function BookingStatusTiles({ rev = 0, onExpired }: { rev?: numbe
         if (!alive) return;
         const [mon, sun] = thisWeekKst();
         const inWeek = (r: Req) => { if (!r.confirmed_slot) return false; const d = kday(new Date(r.confirmed_slot)); return d >= mon && d <= sun; };
+        setError(false); // 한 번 실패한 뒤 다시 되면 오류 표시를 지움 (11/30 검증)
         setCounts({ pending: pending.length, proposed: proposed.length, thisWeek: done.flat().filter(inWeek).length });
       })
       .catch((e: Error) => {
@@ -49,13 +51,17 @@ export default function BookingStatusTiles({ rev = 0, onExpired }: { rev?: numbe
     return () => { alive = false; };
   }, [onExpired, rev]);
 
+  // 반복 변경 = 이번 달 요청 중 병원 시간 제안이 2번 이상 (GET /tenant/analytics/booking, 11/30)
+  const bk = useAnalytics<BookingRes>(`/tenant/analytics/booking?${monthRange()}`);
+  const preview = previewMode();
+  const repeat = preview ? fmt(REPEAT_CHANGES) : bk.data ? fmt(bk.data.repeatChanges) : bk.failed ? '—' : '…';
   const v = (n: number | undefined) => (counts ? fmt(n ?? 0) : error ? '—' : '…');
   // 누르면 같은 탭 안의 카드로 이동 (예전에는 옛 대시보드 /dashboard/legacy 로 갔음)
   const tiles = [
     { label: '대기', val: v(counts?.pending), go: counts?.pending ? '확정·시간 제안하러 가기 →' : '대기 중인 요청 없음 →', alert: (counts?.pending ?? 0) > 0, live: true, to: '요청 목록' },
     { label: '시간 제안함', val: v(counts?.proposed), go: '환자 답을 기다리는 중 →', live: true, to: '요청 목록' },
     { label: '이번 주 확정', val: v(counts?.thisWeek), go: `${thisWeekKst().map((d) => `${+d.slice(5, 7)}/${+d.slice(8)}`).join('~')} 진료 예약 →`, live: true, to: '예약 캘린더' },
-    { label: '반복 변경 (2회 이상)', val: fmt(REPEAT_CHANGES), go: '취소·변경 사유 보기 →', live: false, to: '예약 취소·변경 사유' },
+    { label: '반복 변경 (2회 이상)', val: repeat, go: '취소·변경 사유 보기 →', live: !preview, to: '예약 취소·변경 사유' },
   ];
 
   return (

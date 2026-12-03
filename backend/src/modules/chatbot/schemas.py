@@ -31,6 +31,8 @@ class MessageOut(BaseModel):
     content: str  # 개인정보를 가린 텍스트
     refused: bool
     created_at: datetime
+    # 글 종류 (12/2): booking_sent = 예약 신청 완료 안내 (서버 고정 문구) → 화면이 [예약 관리로] 버튼을 붙임. 그 밖은 None
+    kind: Literal["booking_sent"] | None = None
 
 
 class SessionDetail(SessionOut):

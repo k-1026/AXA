@@ -8,17 +8,20 @@
 """
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from core.db import get_db
+from core.db import get_db, utcnow
 from core.security import PatientPrincipal, current_patient, patient_uuid
 from core.errors import AppError
 from modules.aftercare import service
+from modules.aftercare.models import AftercareMessage, AftercareThread
+from modules.booking.models import BookingRequest
 from modules.media import service as media
 
 router = APIRouter(tags=["aftercare"])
@@ -106,9 +109,29 @@ def get_mine(request_id: uuid.UUID, db: Db, me: Me):
     return _out(thread, msgs)
 
 
+# 사후관리 글 보내기 상한 (12/3, LLM10): 보낼 때마다 번역 LLM을 부르므로. 저장된 내 글 수로 센다 (서버가 여러 개여도 같음)
+SEND_LIMITS = ((timedelta(minutes=1), 10, "minute"), (timedelta(days=1), 200, "day"))
+
+
+def _check_send_limit(db: Session, pid: uuid.UUID) -> None:
+    now = utcnow()
+    for window, limit, name in SEND_LIMITS:
+        n = db.scalar(
+            select(func.count()).select_from(AftercareMessage)
+            .join(AftercareThread, AftercareThread.id == AftercareMessage.thread_id)
+            .join(BookingRequest, BookingRequest.id == AftercareThread.request_id)
+            .where(BookingRequest.patient_id == pid, AftercareMessage.sender == "patient",
+                   AftercareMessage.created_at > now - window)
+        ) or 0
+        if n >= limit:
+            raise AppError(429, "rate_limited", "메시지를 너무 많이 보냈습니다. 잠시 뒤 다시 시도하세요",
+                           {"retry_after": int(window.total_seconds()), "limit": name})
+
+
 @router.post("/me/booking-requests/{request_id}/aftercare/messages", response_model=PatientThreadOut, status_code=201)
 def send(request_id: uuid.UUID, body: PatientMessageIn, db: Db, me: Me):
     pid = patient_uuid(me)
+    _check_send_limit(db, pid)
     # 썸네일 표시는 사진만 (경로는 원본에서 정해지므로 저장은 thumb: true만)
     atts = [{**a.model_dump(exclude={"thumb"}), **({"thumb": True} if a.thumb and a.kind == "image" else {})}
             for a in body.attachments]

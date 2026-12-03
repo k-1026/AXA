@@ -28,7 +28,13 @@ export function AftercareMessages({ messages, hospital, sample }: { messages: Af
   return (
     <div className="chat-log consult-log" role="log" aria-live="polite">
       {sample && <p className="chat-sample-note">{t('aftercare.sampleNote')}</p>}
-      {messages.length === 0 && <p className="consult-empty">{t('aftercare.empty')}</p>}
+      {messages.length === 0 && (
+        <p className="consult-empty">
+          {t('aftercare.what')}
+          <br />
+          {t('aftercare.empty')}
+        </p>
+      )}
       {messages.map((m, i) => {
         const showDay = i === 0 || kstDay(m.at) !== kstDay(messages[i - 1].at);
         return (

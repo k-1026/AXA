@@ -5,12 +5,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { TabProps } from './props';
 import { Card, Locked, fmt } from '../ui';
-import { useTier } from '../membership';
+import { tierFromServer, useTierState } from '../membership';
 import { Expired, call, errText, kday, reqId, reqTitle, reqWho, todayKst, type DbReq } from '../bookingShared';
 import { useStaffExpired } from '../useStaffExpired';
 import { useAutoRefresh } from '../autoRefresh';
 import MonthlyRevenueChart from '../MonthlyRevenueChart';
 import { MONTHLY_REVENUE } from '../sample';
+import { previewMode, useAnalytics, type RevenueRes } from '../analyticsApi';
 
 const METHODS = { card: '카드', cash: '현금', transfer: '계좌이체', other: '기타' } as const;
 type Method = keyof typeof METHODS;
@@ -22,7 +23,8 @@ const mdShort = (d: string) => (d ? `${+d.slice(5, 7)}/${+d.slice(8)}` : '—');
 
 export default function ReceiptTab({ mode }: TabProps) {
   const operating = mode === 'operating';
-  const tier = useTier(); // 회원 등급은 "마이 병원"에서 바꿈
+  // 회원 등급: 로그인한 병원은 서버 값(관리자 정산과 같음), 미리보기는 "마이 병원"에서 바꾼 값. 받기 전에는 수수료를 '…'로 (12/2)
+  const { tier, loaded: tierReady } = useTierState();
   const onExpired = useStaffExpired();
   const auto = useAutoRefresh();
   const [rows, setRows] = useState<DbReq[] | null>(null);
@@ -31,6 +33,9 @@ export default function ReceiptTab({ mode }: TabProps) {
   const [edit, setEdit] = useState<DbReq | null>(null);
   const rate = tier === 'basic' ? 0.13 : 0.08;
   const pct = Math.round(rate * 100);
+  // 월별 매출 추이: 결제 확인 금액을 방문 월별로 최근 12개월 (GET /tenant/analytics/revenue, 11/30). 미리보기는 예시값
+  const preview = previewMode();
+  const rev12 = useAnalytics<RevenueRes>(operating && !preview ? '/tenant/analytics/revenue?months=12' : null);
   const tierName = tier === 'basic' ? '기본' : '프리미엄';
 
   const load = useCallback(async () => {
@@ -71,20 +76,22 @@ export default function ReceiptTab({ mode }: TabProps) {
         <header className="card-head">
           <span className="badge badge-live">실제</span>
           <h3>결제 확인 현황</h3>
-          <a className="mini" href="#myhospital">{tierName} 회원 · 수수료 {pct}% (마이 병원에서 변경)</a>
+          <a className="mini" href="#myhospital">{tierName} 회원 · 수수료 {pct}% (마이 병원에서 {tierFromServer() ? '변경 요청' : '변경'})</a>
           {error && <span className="today-err">{error}</span>}
         </header>
         <div className="today-tiles">
           <div className="today-tile is-static"><span className="today-label">이번 달 결제 확인 진료비</span><span className="today-val">{rows ? short(stats.revenue) : '…'}</span><span className="today-go">{stats.count}건 (방문일 기준)</span></div>
-          <div className="today-tile is-static"><span className="today-label">이번 달 수수료</span><span className="today-val">{rows ? won(commission) : '…'}</span><span className="today-go">{tierName} {pct}% · 결제 확인된 진료비 × 요율</span></div>
+          <div className="today-tile is-static"><span className="today-label">이번 달 수수료</span><span className="today-val">{rows && tierReady ? won(commission) : '…'}</span><span className="today-go">{tierName} {pct}% · 결제 확인된 진료비 × 요율</span></div>
           <div className={`today-tile is-static${stats.waiting ? ' is-alert' : ''}`}><span className="today-label">입력 대기</span><span className="today-val">{rows ? `${stats.waiting}건` : '…'}</span><span className="today-go">{stats.waiting ? '방문 완료 → 결제 금액 입력 필요' : '모두 입력함'}</span></div>
           <div className="today-tile is-static"><span className="today-label">결제 확인 (전체)</span><span className="today-val">{rows ? `${stats.all}건` : '…'}</span><span className="today-go">환자 금액 확인·이의 제기는 다음 단계</span></div>
         </div>
       </section>
 
-      <Card title="월별 매출 추이" kind="example" wide>
-        <MonthlyRevenueChart rows={MONTHLY_REVENUE} rate={rate} monthlyFee={fee} />
-        <p className="mini">수수료 = 확인 완료 진료비 × {tierName} 요율 {pct}% · 예시 데이터 (월별 실제 값 연결은 다음 단계)</p>
+      <Card title="월별 매출 추이" kind={preview ? 'example' : 'live'} wide>
+        {preview ? <MonthlyRevenueChart rows={MONTHLY_REVENUE} rate={rate} monthlyFee={fee} />
+          : rev12.data ? <MonthlyRevenueChart rows={rev12.data.months} rate={rate} monthlyFee={fee} />
+          : <p className="mini">{rev12.failed ? '서버에서 불러오지 못했어요' : '불러오는 중…'}</p>}
+        <p className="mini">수수료 = 확인 완료 진료비 × {tierName} 요율 {pct}% · 방문 월 기준, 결제 확인된 진료비(부가세 제외){preview ? ' · 예시 데이터' : ''}</p>
       </Card>
 
       <Card title={`방문 완료·결제 확인 — ${rows?.length ?? 0}건`} kind="live" wide>

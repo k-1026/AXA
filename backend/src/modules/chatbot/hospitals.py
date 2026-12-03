@@ -19,10 +19,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ai.agent.session_store import JSON
-from ai.agent.tools.chat_tools import DEPT_CODES
+from ai.agent.tools.chat_tools import DEPT_CODES, name_matches
 from core.errors import AppError
 from modules.hospital import service as hospital_service
 from modules.hospital.models import Hospital
+from modules.tenant import router as tenant_api
 from modules.tenant.models import Tenant
 
 DEMO_FILE = Path(__file__).resolve().parents[4] / "data" / "processed" / "demo" / "demo_hospitals.json"
@@ -46,8 +47,20 @@ def _district(sggu: str | None) -> str:
     return (sggu or "").removeprefix("대구")
 
 
-def _brief(h) -> JSON:
+def _family(codes: list[str]) -> list[str]:
+    """병원 입력 코드 → 챗봇 응대 언어 코드: 중국어는 간체·번체를 나누지 않음(`zh`), 한국어는 뺌."""
+    out: list[str] = []
+    for c in codes:
+        c = "zh" if c.startswith("zh") else c
+        if c != "ko" and c not in out:
+            out.append(c)
+    return out
+
+
+def _brief(h, langs: dict[int, tuple[list[str], list[str]]] | None = None) -> JSON:
     extra = _demo_extra().get(h.id, {})
+    # 병원이 대시보드에서 직접 입력한 응대·통역 언어가 있으면 그 값 (12/2). 없으면 가상 병원 자료의 예시값
+    mine = (langs or {}).get(h.id)
     return {
         "hospital_id": h.id,
         "name_ko": h.name_ko,
@@ -57,7 +70,8 @@ def _brief(h) -> JSON:
         "is_registered_facility": h.is_registered_facility,
         "tel": h.tel or "",  # 목록에서 바로 전화번호 안내 (국내 거주자 안내 때 상세를 병원마다 다시 부르지 않게)
         # 응대 언어·AI 번역은 가상 병원 자료에만 있음. 실제 병원은 데이터가 없어 비움 (목록·추천이 같은 값을 보게, 2026-11-26)
-        "staff_languages": extra.get("staff_languages", []),
+        "staff_languages": mine[0] if mine else extra.get("staff_languages", []),
+        "interpreter_languages": mine[1] if mine else [],
         "ai_translation_chat": extra.get("ai_translation_chat", False),
     }
 
@@ -83,14 +97,24 @@ def _lunch(rows) -> dict[str, str]:
 class HospitalGateway:
     def __init__(self, db: Session):
         self.db = db
+        self._lang_map: dict[int, tuple[list[str], list[str]]] | None = None
 
-    def search(self, *, dept_code: str, district: str | None, registered_only: bool, open_on: str | None,
-               limit: int) -> JSON:
+    def _langs(self) -> dict[int, tuple[list[str], list[str]]]:
+        """병원 id → (직접 응대, 통역 지원). 병원이 입력한 곳만. 한 요청 안에서 한 번만 읽음."""
+        if self._lang_map is None:
+            self._lang_map = {x.hospital_id: (_family(x.direct), _family(x.interpret)) for x in tenant_api.language_support(self.db)}
+        return self._lang_map
+
+    def search(self, *, dept_code: str | None, district: str | None, registered_only: bool, open_on: str | None,
+               limit: int, name: str | None = None) -> JSON:
+        """`name`이 있으면 이름(한·영)에 그 말이 들어간 병원만 (12/2 — 이름으로 물으면 찾지 못했음). 진료과 없이 이름만도 됨."""
         rows = hospital_service.list_hospitals(
             self.db, dept=dept_code, sggu=f"대구{district}" if district else None,
             registered=True if registered_only else None, open_on=open_on,
         )
-        return {"count": len(rows), "hospitals": [_brief(h) for h in rows[:limit]]}
+        if name:
+            rows = [h for h in rows if name_matches(name, h.name_ko, h.name_en)]
+        return {"count": len(rows), "hospitals": [_brief(h, self._langs()) for h in rows[:limit]]}
 
     def _detail(self, hospital_id: int):
         try:
@@ -105,7 +129,7 @@ class HospitalGateway:
         if d is None:
             return None
         return {
-            **_brief(d),
+            **_brief(d, self._langs()),
             "hours": _hours(d.hours),
             "address_en": d.addr_en or d.addr_ko or "",
             "tel": d.tel or "",
@@ -135,7 +159,8 @@ class HospitalGateway:
         return {
             "id": d["hospital_id"], "name_ko": d["name_ko"], "name_en": d["name_en"], "district": d["district"],
             "departments": d["departments"], "is_registered_facility": d["is_registered_facility"],
-            "staff_languages": extra.get("staff_languages", []), "ai_translation_chat": extra.get("ai_translation_chat", False),
+            "staff_languages": d["staff_languages"], "interpreter_languages": d["interpreter_languages"],
+            "ai_translation_chat": extra.get("ai_translation_chat", False),
             "hours": d["hours"], "lunch": _lunch(detail.hours), "address_en": d["address_en"], "tel": d["tel"],
             "accepts_requests": hospital_id in self._accepting_demo_ids(),
         }

@@ -18,6 +18,9 @@ export function displayStatus(b: Pick<BookingRequest, 'status' | 'date' | 'time'
   return b.status;
 }
 
+/** 방문을 마친 예약 (방문 완료 · 결제 확인). 결제 확인은 방문 완료 다음 단계라 방문 기록·사후관리·예약번호에서 똑같이 본다 (11/30 검증) */
+export const isVisitDone = (s: DisplayStatus) => s === 'visited' || s === 'paid';
+
 export interface BookingRequest {
   date: string; // YYYY-MM-DD (한국 시간)
   time: string; // HH:mm
@@ -29,6 +32,10 @@ export interface BookingRequest {
   treatment?: ChatText; // 병원이 기록한 진료·시술 이름 (방문 완료로 보일 때 표시)
   serverId?: string; // 실제 회원: 백엔드 예약 요청 id (POST /hospitals/{id}/booking-requests)
   rejectReason?: RejectReason; // 거절 사유 코드 (병원이 고름, 없을 수 있음)
+  satisfactionDone?: boolean; // 방문 뒤 만족도를 냈는지 (서버 예약만, 11/30)
+  // 요청서의 진료과·관심 진료항목 (서버 예약만). 상담(병원)의 dept는 그 병원 첫 진료과라, 진료과가 여럿인 병원은 요청마다 다를 수 있음 (11/30 검증)
+  dept?: DepartmentKey;
+  treatmentCode?: string;
 }
 
 // 병원 거절 사유 (docs/backend-contracts.md 2절) → 문장은 bookings.rejectReason.*

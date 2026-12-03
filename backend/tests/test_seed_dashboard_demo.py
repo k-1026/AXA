@@ -16,7 +16,6 @@ from modules.booking.models import BookingRequest
 from modules.notification.models import Notification, StaffNotification
 from modules.pageview.models import PageEvent
 from modules.patient.models import Patient
-from modules.promo.models import PromoLink
 from modules.question.models import BookingQuestion
 from modules.satisfaction.models import Satisfaction
 from modules.tenant.models import Tenant
@@ -65,8 +64,8 @@ def test_build_twice_same_counts_and_remove(seed, db):
     b = seed.build(db, TODAY, (9001, 9002))
     assert a == b
     assert a["paid"] > 0 and a["page_events"] > 0 and a["threads"] > 0 and a["replies"] > 0
-    # 11/30 B·C 묶음: 홍보 링크·상세 버튼·관심 진료항목·방문 전 질문·만족도
-    assert all(a[k] > 0 for k in ("promo_links", "clicks", "interests", "questions", "satisfaction")), a
+    # 11/30 B·C 묶음: 상세 버튼·관심 진료항목·방문 전 질문·만족도
+    assert all(a[k] > 0 for k in ("clicks", "interests", "questions", "satisfaction")), a
     assert a["requests"] == db.scalar(select(func.count()).select_from(BookingRequest))
     assert seed.remove(db) > 0
     assert db.scalar(select(func.count()).select_from(Patient).where(Patient.email.like("dash-demo-%"))) == 0
@@ -80,7 +79,6 @@ def test_build_only_demo_hospitals_and_leaves_others(seed, db):
     seed.build(db, TODAY, (9001, 1234))
     assert db.scalar(select(func.count()).select_from(BookingRequest).where(BookingRequest.tenant_id == real.id)) == 1
     assert db.scalar(select(func.count()).select_from(PageEvent).where(PageEvent.hospital_id == 1234)) == 0
-    assert db.scalar(select(func.count()).select_from(PromoLink).where(PromoLink.tenant_id == real.id)) == 0
     seed.remove(db)
     assert db.scalar(select(func.count()).select_from(BookingRequest).where(BookingRequest.tenant_id == real.id)) == 1
 
@@ -117,18 +115,13 @@ def test_open_requests_at_most_2_on_any_run_day(seed, db, run_day):
         assert open_n <= 2, (run_day, hid, open_n)
 
 
-def test_remove_cleans_new_tables_but_keeps_staff_links(seed, db):
-    # 시연 중 직원이 직접 만든 홍보 링크는 남기고, 스크립트가 넣은 것만 지움
+def test_remove_cleans_new_tables(seed, db):
     _demo(db)
-    t = db.scalar(select(Tenant).where(Tenant.hospital_id == 9001))
-    db.add(PromoLink(tenant_id=t.id, name="직원이 만든 링크", code="staff001"))
-    db.commit()
     seed.build(db, TODAY, (9001, 9002))
     seed.remove(db)
     for model in (Satisfaction, BookingQuestion):
         assert db.scalar(select(func.count()).select_from(model)) == 0, model
     assert db.scalar(select(func.count()).select_from(PageEvent).where(PageEvent.type != "view")) == 0
-    assert [x.code for x in db.scalars(select(PromoLink))] == ["staff001"]
 
 
 def test_new_records_use_known_codes(seed, db):
@@ -162,3 +155,48 @@ def test_demo_day_cards_not_empty(seed, db, run_day):
     sat = analytics.aftercare(db, t.id, start, run_day)["satisfaction"]
     assert sat["n"] >= 3 and sat["avg"] is not None, sat
     assert analytics.inflow(db, t.id, start, run_day)["buttons"] is not None
+
+
+@pytest.mark.parametrize("run_day", [date(2026, 12, 1), date(2026, 12, 3), date(2026, 12, 4)])
+def test_last_month_aftercare_tag_reaches_insight_threshold(seed, db, run_day):
+    # 대시보드 "지난달 한마디"(12/1): 시연 병원 9001 사후관리 탭 카드가 뜨게 — 지난달 '붓기' 5건 이상, 그 전달보다 많음
+    from modules.booking import analytics
+
+    _demo(db)
+    seed.build(db, run_day, (9001,))
+    t = db.scalar(select(Tenant).where(Tenant.hospital_id == 9001))
+    now = analytics.aftercare(db, t.id, date(2026, 11, 1), date(2026, 11, 30))["keywords"]
+    prev = analytics.aftercare(db, t.id, date(2026, 10, 1), date(2026, 10, 31))["keywords"]
+    n = {k["tag"]: k["now"] for k in now}
+    p = {k["tag"]: k["now"] for k in prev}
+    assert n.get("붓기", 0) >= 5, now
+    assert n["붓기"] > p.get("붓기", 0), (now, prev)
+    assert max(n.values()) == n["붓기"], now  # 한마디 1등이 붓기
+
+
+@pytest.mark.parametrize("run_day", [date(2026, 12, 1), date(2026, 12, 2), date(2026, 12, 4)])
+def test_this_month_aftercare_first_reply_is_shown_early_in_the_month(seed, db, run_day):
+    # 12/1: 월초에 다시 넣어도 사후관리 처리 현황 '평균 첫 답변'이 "집계 전"이 아니게 (서버는 3건부터)
+    from modules.booking import analytics
+
+    _demo(db)
+    seed.build(db, run_day, (9001,))
+    t = db.scalar(select(Tenant).where(Tenant.hospital_id == 9001))
+    fr = analytics.aftercare(db, t.id, date(2026, 12, 1), run_day)["firstReply"]
+    assert fr["n"] >= 3 and fr["avgMin"] is not None, fr
+
+
+@pytest.mark.parametrize("run_day", [date(2026, 11, 26), date(2026, 12, 3), date(2026, 12, 4)])
+def test_open_requests_survive_answer_deadline_for_a_day(seed, db, run_day):
+    # 12/3 결정 46: 대기·제안이 48시간 답이 없으면 만료 → 넣은 날과 다음 날(시연)까지 처리 전 요청이 남아야 함
+    from datetime import time as _time, timedelta
+    from zoneinfo import ZoneInfo
+    from modules.booking import service as booking
+
+    _demo(db)
+    seed.build(db, run_day, (9001, 9002))
+    db.commit()
+    now = datetime.combine(run_day, _time(17), ZoneInfo("Asia/Seoul"))
+    open_before = db.scalar(select(func.count()).select_from(BookingRequest).where(BookingRequest.status.in_(("pending", "proposed"))))
+    assert open_before >= 2
+    assert booking.expire_due(db, now + timedelta(hours=24)) == 0

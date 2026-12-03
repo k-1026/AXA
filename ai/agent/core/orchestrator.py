@@ -2,7 +2,7 @@
 
 흐름 (subject/plan.md 12-3)
     사용자 메시지 → (앞단 안전 검사 safety.check) → LLM이 도구 선택 → 도구 실행 → 결과를 LLM에 돌려줌 → … → 최종 답
-- 도구 호출은 한 턴에 max_steps번까지. 넘으면 도구 없이 답만 받는다
+- 도구 호출은 한 턴에 max_steps번까지, 시간은 turn_budget초까지 (12/2). 넘으면 도구 없이 답만 받는다
 - 화면 카드는 **도구 결과에서 코드가 만든다** (LLM이 숫자·병원 정보를 다시 쓰지 않음)
 - 대화 상태(ConversationState)는 호출하는 쪽(백엔드)이 저장·복원한다. 여기서는 메모리 객체만 다룸
 - 챗봇(handle)은 요청서 **초안**(state.booking_draft)까지만 만든다. 제출은 환자가 화면의 [제출] 버튼을 눌렀을 때
@@ -11,17 +11,22 @@
 
 from __future__ import annotations
 
+import logging
 import re
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timezone
+from time import monotonic
 from typing import Any, Callable, Protocol
 
 from ai.agent.prompts.orchestrator import LANGUAGE_NAMES, build_system_prompt
 from ai.agent.tools.booking_store import BookingError, BookingGateway, BookingStore
 from ai.agent.tools.registry import JSON, ToolContext, ToolRegistry
 from ai.llm import safety
-from ai.llm.client import LLMResponse, Message, tool_result_message
+from ai.llm.config import get_settings
+from ai.llm.client import LLMResponse, Message, TextFn, tool_result_message
+
+log = logging.getLogger(__name__)
 
 # 도구 이름 → 화면 카드 종류. 결과가 오류이거나 비어 있으면 카드를 만들지 않는다
 CARD_TYPES = {
@@ -36,6 +41,11 @@ CARD_TYPES = {
     "open_aftercare_thread": "aftercare_thread",
     "draft_hospital_question": "hospital_question",
 }
+
+
+# 진행 상태 알림 (12/1, 챗봇 스트리밍): 도구를 부르기 직전에 도구 이름, 번역 직전에 "translate".
+# 화면이 "병원 찾는 중…"처럼 보여 주는 데만 쓴다 — 도구 인자·결과·대화 글은 넘기지 않는다
+ProgressFn = Callable[[str], None]
 
 
 class ChatLLM(Protocol):
@@ -85,6 +95,10 @@ def _card(tool: str, result: JSON) -> JSON | None:
     kind = CARD_TYPES.get(tool)
     if not kind or "error" in result:
         return None
+    if tool == "prepare_booking_request" and result.get("status") == "needs_info" and result.get("hospital_id"):
+        # 빈칸이 있으면 글로 묻지 않고 화면 예약 폼으로 (12/1, human in the loop): 아는 값은 채우고 빈칸은 환자가 직접
+        return {"type": "booking_form", "data": {"hospital_id": result["hospital_id"], "hospital_name_en": result.get("hospital_name_en"),
+                                                 "known": result.get("known") or {}, "missing": result.get("missing") or []}}
     if tool == "prepare_booking_request" and result.get("status") != "draft":
         return None
     if tool == "open_aftercare_thread" and result.get("status") != "opened":
@@ -169,12 +183,16 @@ class Orchestrator:
         today: Callable[[], date] = date.today,
         store: BookingGateway | None = None,
         hospitals: Any = None,  # 실제 병원 DB 게이트웨이 (ToolContext.hospitals). 없으면 가상 병원
+        turn_budget: float | None = None,  # 한 턴에서 도구를 더 부를 수 있는 시간(초). None이면 설정값, 0이면 제한 없음
+        clock: Callable[[], float] = monotonic,
     ):
         self.store = store or BookingStore()
         self.hospitals = hospitals  # 백엔드 booking.service가 생기면 교체
         self.llm = llm
         self.registry = registry
         self.max_steps = max_steps
+        self.turn_budget = get_settings().chat_turn_budget_seconds if turn_budget is None else turn_budget
+        self._clock = clock
         self.max_history = max_history
         self.safety_check = safety_check  # ai/llm/safety.py — None이면 검사 없이 통과 (테스트용)
         self._today = today
@@ -208,8 +226,34 @@ class Orchestrator:
             state.history.append({"role": "assistant", "content": text})
         return SubmitResult(True, booking=booking, text=text)
 
-    def handle(self, state: ConversationState, user_text: str, extra_context: str | None = None) -> ChatReply:
-        """extra_context: 이번 턴에만 시스템 프롬프트에 덧붙이는 맥락 (보여 준 병원 목록, 요청서 초안, 제출 알림 등)."""
+    def handle(self, state: ConversationState, user_text: str, extra_context: str | None = None,
+               on_progress: ProgressFn | None = None, on_text: TextFn | None = None) -> ChatReply:
+        """extra_context: 이번 턴에만 시스템 프롬프트에 덧붙이는 맥락 (보여 준 병원 목록, 요청서 초안, 제출 알림 등).
+        on_progress: 진행 상태 알림 (위 ProgressFn). on_text: 답 글 조각 (ai/llm/client.py TextFn — None = 지금까지 보낸 글 지우기).
+        LLM이 글을 쓰다가 도구를 부르거나, 답을 번역해야 하면 None을 보낸다 → 최종 글은 ChatReply.text가 기준.
+        알림이 실패해도 답은 만든다"""
+        def progress(step: str) -> None:
+            if on_progress is None:
+                return
+            try:
+                on_progress(step)
+            except Exception:  # noqa: BLE001 — 화면 알림 실패가 답을 막으면 안 됨
+                log.warning("progress callback failed", exc_info=False)
+
+        streamed = False  # 지금 화면에 이번 호출의 글 조각이 나가 있는지
+
+        def text_piece(piece: str | None) -> None:
+            nonlocal streamed
+            streamed = piece is not None
+            try:
+                on_text(piece)  # type: ignore[misc]
+            except Exception:  # noqa: BLE001
+                log.warning("text callback failed", exc_info=False)
+
+        def clear_text() -> None:
+            if streamed:
+                text_piece(None)
+
         verdict = self.safety_check(user_text, state.language) if self.safety_check else None
         if verdict and verdict.action == "block":
             # 응급: LLM 호출 없이 고정 문구. 기록에는 원문 대신 표시만 남긴다
@@ -265,17 +309,24 @@ class Orchestrator:
             lang = [{"role": "system", "content": f"Write your reply to the user in {name} only, whatever language "
                                                   "the user wrote in; translate Korean tool text, and use name_en for hospitals unless replying in Korean."}] if name else []
             msgs = [system, *base, *lang, *extra, *turn]  # guard 지시가 사용자 글 바로 앞
-            return self.llm.chat(msgs, tools=specs if with_tools else None, service="chatbot")
+            kw = {"on_text": text_piece} if on_text is not None else {}  # 글 조각을 받을 쪽이 있을 때만 stream
+            res = self.llm.chat(msgs, tools=specs if with_tools else None, service="chatbot", **kw)
+            if res.tool_calls:
+                clear_text()  # 도구를 부르기 전 "찾아볼게요" 같은 글은 최종 답이 아님
+            return res
 
+        started = self._clock()
         res = ask(True)
         steps = 0
         while res.tool_calls:
-            if steps >= self.max_steps:
+            # 횟수 한도 또는 시간 한도 (12/2): 모델이 느린 날 도구를 계속 부르며 한 턴이 1분을 넘기지 않게
+            if steps >= self.max_steps or (self.turn_budget and self._clock() - started > self.turn_budget):
                 truncated = True
                 break
             steps += 1
             turn.append(res.as_assistant_message())
             for tc in res.tool_calls:
+                progress(tc.name)
                 result = self.registry.run(tc.name, tc.arguments, ctx)
                 trace.append(ToolTrace(tc.name, tc.arguments, ok="error" not in result))
                 turn.append(tool_result_message(tc.id, tc.name, result))
@@ -287,7 +338,7 @@ class Orchestrator:
 
         if truncated:
             # 도구를 더 부르려 했지만 한도 → 호출 요청은 버리고, 지금까지 결과로만 답하게 한다
-            turn.append({"role": "user", "content": "(system) Tool limit reached. Answer now with what you have, and say what is still missing."})
+            turn.append({"role": "user", "content": "(system) Tool or time limit reached. Answer now with what you have, and say what is still missing."})
             res = ask(False)
             turn.pop()
 
@@ -295,6 +346,8 @@ class Orchestrator:
         if needs_translation(text, state.language):
             # 설정 언어로 한 번 더 옮긴다 (도구 없이 1번). 실패하면 원래 답 그대로
             name = LANGUAGE_NAMES[state.language]
+            clear_text()  # 다른 언어로 쓴 글은 지우고 번역본을 최종 답으로
+            progress("translate")
             try:
                 fixed = self.llm.chat([
                     {"role": "system", "content": f"Translate the assistant message into {name}. Keep hospital names in "

@@ -7,7 +7,13 @@ export function useVisualViewport() {
     const vv = window.visualViewport;
     const root = document.documentElement;
     const apply = () => {
-      root.style.setProperty('--chat-vh', `${vv ? vv.height : window.innerHeight}px`);
+      const h = vv ? vv.height : window.innerHeight;
+      root.style.setProperty('--chat-vh', `${h}px`);
+      // 좁은 화면에서 보이는 높이가 낮으면 대화가 안 보였음 (12/2 사용자 테스트: 휴대폰에서 대화창이 안 보임)
+      //  520px 미만(키보드가 열림)이면 사이트 머리말·안내 문구·빠른 버튼을 접어 대화와 입력칸만
+      //  (메뉴 줄은 햄버거 메뉴로 바뀌어 평소에도 자리를 차지하지 않음)
+      const narrow = window.innerWidth <= 860;
+      root.classList.toggle('chat-typing', narrow && h < 520);
       // 키보드가 열릴 때 브라우저가 페이지를 위로 밀어 올린 만큼 되돌린다
       if (vv && vv.offsetTop > 0) window.scrollTo(0, 0);
     };
@@ -21,6 +27,7 @@ export function useVisualViewport() {
       vv?.removeEventListener('scroll', apply);
       window.removeEventListener('resize', apply);
       root.style.removeProperty('--chat-vh');
+      root.classList.remove('chat-typing');
       document.body.classList.remove('chat-open');
     };
   }, []);

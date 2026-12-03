@@ -10,7 +10,7 @@ export type DbReq = {
   paid_amount?: number | null; paid_method?: string | null; // 결제 확인 (paid, 11/27)
   message_original: string | null; message_translated: string | null;
   translation_allowed?: boolean; // 번역 동의가 있는지 — 번역이 비면 "동의 없음"과 "번역 실패(다시 시도)" 구분 (11/27)
-  replies?: { text_ko: string; text_translated: string | null; sent_at: string }[];
+  replies?: { text_ko: string; text_translated: string | null; sent_at: string; ai_draft?: boolean }[]; // ai_draft: AI 초안에서 시작해 직원이 보낸 답장 (12/1)
   questions?: { text_original: string; text_translated: string | null; created_at: string }[];
 };
 export type ActionMode = 'confirm' | 'propose' | 'reject' | 'visited' | 'no_show';
@@ -22,12 +22,40 @@ export const ST: Record<string, string> = {
 export const NAT: Record<string, string> = { KR: '한국', TW: '대만', CN: '중국', JP: '일본', MN: '몽골', VN: '베트남', US: '미국', TH: '태국' };
 export const LANG: Record<string, string> = { 'zh-TW': '번체', 'zh-CN': '간체', en: '영어', vi: '베트남어', ja: '일본어', ko: '한국어' };
 export const DEPT: Record<string, string> = { dermatology: '피부과', plastic: '성형외과', ophthalmology: '안과', internal: '내과', dental: '치과', korean_medicine: '한방' };
-export const TRT: Record<string, string> = { laser_toning: '레이저 토닝', acne_scar: '여드름 흉터', botox: '보톡스', melasma: '기미 치료', filler: '필러' };
+export const TRT: Record<string, string> = {
+  laser_toning: '레이저 토닝', acne_scar: '여드름 흉터', botox: '보톡스', melasma: '기미 치료', filler: '필러',
+  lasik: '라식·라섹', smile_lasik: '스마일 라식', cataract: '백내장', dry_eye: '안구건조증', // 안과 (시연 데이터, 11/30)
+};
+// 집계 카드 라벨 (11/30): 환자 취소 사유(booking CANCEL_REASONS, 없으면 none) · 희망 요일 코드
+export const CANCEL_REASON: Record<string, string> = {
+  schedule: '일정 변경', cost: '비용', interpreter: '통역', transport: '교통', other_hospital: '다른 병원 선택', other: '기타', none: '미응답',
+};
+// 11/30 B·C 묶음 라벨: 상세 버튼 · 방문 전 질문 주제(+ 개선 제안) · 만족도 칩
+export const BUTTON: Record<string, string> = {
+  reserve: '예약하기', consult: '상담하기', call: '전화', homepage: '홈페이지', instagram: '인스타그램', email: '이메일',
+};
+export const TOPIC: Record<string, { name: string; fix: string }> = {
+  interpreter: { name: '통역·언어', fix: '상세페이지에 응대 가능 언어 표시' },
+  payment: { name: '결제 수단', fix: '카드·해외 결제 가능 여부 안내' },
+  location: { name: '위치·가는 길', fix: '지하철역 기준 길 안내 추가' },
+  parking: { name: '주차', fix: '주차 가능 여부·요금 안내' },
+  cost: { name: '예상 비용', fix: '항목별 가격 범위 등록' },
+  schedule: { name: '시간·예약 변경', fix: '변경·지각 규칙 미리 안내' },
+  preparation: { name: '방문 전 준비', fix: '시술 전 준비사항 안내문 추가' },
+  other: { name: '기타', fix: '자주 오는 질문은 FAQ로' },
+};
+export const SAT_TAG: Record<string, string> = {
+  kind: '친절', explain: '설명', interpreter: '통역·소통', wait: '대기 시간', price: '비용 안내', facility: '시설·청결', aftercare: '사후관리',
+};
+export const DAY_KO: Record<string, string> = { mon: '월', tue: '화', wed: '수', thu: '목', fri: '금', sat: '토', sun: '일' };
 export const REJECT: Record<string, string> = { fully_booked: '예약이 마감됐어요', not_offered: '하지 않는 진료예요', needs_consult: '대면 상담이 먼저 필요해요', other: '기타' };
 export const ERR: Record<string, string> = {
   'booking.invalid_transition': '이미 다른 상태로 바뀐 예약이에요. 목록을 새로 불러왔어요',
+  'booking.too_early': '예약한 날부터 방문 완료·미방문으로 바꿀 수 있어요', // 서버 invalid_transition + detail.reason too_early (12/2)
   validation: '입력값을 확인해 주세요', not_found: '예약을 찾을 수 없어요 (다른 곳에서 바뀌었을 수 있어요)',
   'auth.forbidden': '이 계정으로는 할 수 없어요',
+  'consent.required': '번역(해외 AI) 동의가 없는 요청이라 AI를 쓸 수 없어요',
+  'agent.unavailable': '지금은 AI가 답하지 않아요. 잠시 뒤 다시 눌러 주세요',
 };
 export const TIMES = Array.from({ length: 21 }, (_, i) => `${String(9 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`); // 09:00~19:00
 
@@ -56,7 +84,7 @@ export const ACTIONS: Record<string, { mode: ActionMode; label: string }[]> = {
 export class Expired extends Error {}
 // GET은 여러 카드가 같이 쓰도록 묶어서 (staffGet), 처리(POST 등) 뒤에는 묶어 둔 값을 비움
 export async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  let status: number, ok: boolean, body: { code?: string };
+  let status: number, ok: boolean, body: { code?: string; detail?: { reason?: string } };
   if (!init?.method || init.method === 'GET') {
     ({ status, ok, body } = await staffGet(path));
   } else {
@@ -70,7 +98,7 @@ export async function call<T>(path: string, init?: RequestInit): Promise<T> {
     body = await res.json().catch(() => ({}));
   }
   if (status === 401) throw new Expired();
-  if (!ok) throw new Error(body.code || String(status));
+  if (!ok) throw new Error(body.detail?.reason === 'too_early' ? 'booking.too_early' : body.code || String(status));
   return body as T;
 }
 
@@ -92,8 +120,13 @@ function ActionForm({ req, mode, day, busy, onCancel, act }: {
   const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
 
+  // 방문 완료·미방문은 예약한 날(한국 날짜)부터 — 서버도 막음 (12/2)
+  const visitDay = req.confirmed_slot ? kday(req.confirmed_slot) : '';
+  const tooEarly = (mode === 'visited' || mode === 'no_show') && !!visitDay && visitDay > todayKst();
+
   const submit = () => {
     setErr('');
+    if (tooEarly) return setErr(`예약한 날(${md(visitDay)})부터 바꿀 수 있어요`);
     if (mode === 'confirm') {
       if (!slot) return setErr('확정할 시간을 골라 주세요');
       return act(req, 'confirm', { slot }, `예약을 확정했어요: ${slotLabel(slot)}`);
@@ -139,10 +172,11 @@ function ActionForm({ req, mode, day, busy, onCancel, act }: {
       {(mode === 'visited' || mode === 'no_show') && (
         <p className="note">확정 시간 {req.confirmed_slot ? slotLabel(req.confirmed_slot) : '—'} 예약을 {mode === 'visited' ? '방문 완료' : '미방문'}로 바꿀까요?{mode === 'no_show' && ' 되돌릴 수 없어요.'}</p>
       )}
+      {tooEarly && !err && <p className="dlg-err">아직 예약한 날({md(visitDay)}) 전이에요. 그날부터 바꿀 수 있어요</p>}
       {err && <p className="dlg-err">{err}</p>}
       <div className="day-acts">
         <button type="button" className="btn-ghost" onClick={onCancel} disabled={busy}>취소</button>
-        <button type="button" className={mode === 'reject' || mode === 'no_show' ? 'btn is-danger' : 'btn'} onClick={submit} disabled={busy}>
+        <button type="button" className={mode === 'reject' || mode === 'no_show' ? 'btn is-danger' : 'btn'} onClick={submit} disabled={busy || tooEarly}>
           {busy ? '처리 중…' : ({ confirm: '예약 확정', propose: '시간 제안 보내기', reject: '거절', visited: '방문 완료', no_show: '미방문', manual: '' } as const)[mode]}
         </button>
       </div>
@@ -209,3 +243,7 @@ export async function retryTranslations(): Promise<boolean> {
   }
 }
 export const TR_RETRYING = '번역 실패 · 다시 번역하는 중…';
+// 상담 언어가 한국어(ko)면 환자·병원 모두 한국어 → 서버가 번역하지 않음 (11/30, 결정 39)
+// → "번역 실패"로 보이지 않고 다시 번역도 부르지 않음. 환자 글은 번역 줄 없이, 병원 글은 아래 문구
+export const isKoConsult = (lang?: string | null) => lang === 'ko';
+export const TR_KO_CONSULT = '한국어 원문 그대로 (한국어 상담 · 번역 필요 없음)';

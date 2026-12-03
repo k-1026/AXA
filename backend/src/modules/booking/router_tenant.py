@@ -6,15 +6,16 @@ from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import AwareDatetime
 from sqlalchemy.orm import Session
 
 from core.db import get_db
 from core.errors import AppError
 from core.security import StaffPrincipal, current_staff
-from modules.agent import translate
+from modules.agent import assist, translate
 from modules.audit import service as audit
 from modules.booking import analytics, service
-from modules.booking.schemas import BookingOut, ReplyIn, ReplyOut, StaffAction, TenantBookingOut
+from modules.booking.schemas import BookingOut, ReplyDraftOut, ReplyIn, ReplyOut, StaffAction, TenantBookingOut
 from modules.question import service as question_service
 
 router = APIRouter(prefix="/tenant", tags=["tenant"])
@@ -51,8 +52,8 @@ def list_requests(
     db: Db,
     staff: Staff,
     status: str | None = None,
-    start: Annotated[datetime | None, Query(alias="from")] = None,
-    end: Annotated[datetime | None, Query(alias="to")] = None,
+    start: Annotated[AwareDatetime | None, Query(alias="from")] = None,  # 시간대 필수 (11/30 코드 검증)
+    end: Annotated[AwareDatetime | None, Query(alias="to")] = None,
 ):
     rows = _with_replies(db, service.staff_list(db, _tenant(staff), status, start, end))
     audit.log_and_commit(db, _tenant(staff), staff.staff_id, "booking.list", f"booking_requests:{len(rows)}")
@@ -70,9 +71,18 @@ def get_request(request_id: uuid.UUID, db: Db, staff: Staff):
 @router.post("/booking-requests/{request_id}/replies", response_model=ReplyOut, status_code=201)
 def reply(request_id: uuid.UUID, body: ReplyIn, db: Db, staff: Staff):
     """상담 답장 저장·발송 (직원이 확인 창에서 보내기 = 승인). 환자는 GET /me/booking-requests의 replies로 봄"""
-    out = service.staff_reply(db, _tenant(staff), staff.staff_id, request_id, body.text)
+    out = service.staff_reply(db, _tenant(staff), staff.staff_id, request_id, body.text, ai_draft=body.ai_draft)
     audit.log_and_commit(db, _tenant(staff), staff.staff_id, "booking.reply", f"booking_request:{request_id}")
     return out
+
+
+@router.post("/booking-requests/{request_id}/reply-draft", response_model=ReplyDraftOut)
+def reply_draft(request_id: uuid.UUID, db: Db, staff: Staff):
+    """AI 답장 초안 (12/1). 저장하지 않음 → 직원이 고쳐 POST .../replies {text, ai_draft: true}로 보냄.
+    번역 동의가 없으면 422 consent.required, LLM 실패 503 agent.unavailable"""
+    text = assist.reply_draft(db, _tenant(staff), request_id)
+    audit.log_and_commit(db, _tenant(staff), staff.staff_id, "booking.draft", f"booking_request:{request_id}")
+    return ReplyDraftOut(text=text)
 
 
 @router.post("/booking-requests/{request_id}/{action}", response_model=BookingOut)

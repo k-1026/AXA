@@ -1,9 +1,10 @@
 // 사후관리 "사후관리 채팅" (운영 후 모드). 옛 /dashboard/legacy 사후관리 채팅을 새 디자인으로 (상담 채팅과 같은 모양)
 // - 목록: GET /tenant/aftercare · 대화 열기: GET /tenant/aftercare/{id} (열람 기록이 남으므로 직원이 고를 때만 엶 — 자동으로 열지 않음)
 // - 답장: POST /tenant/aftercare/{id}/messages (확인 단계 후 발송) · 상태: PATCH /tenant/aftercare/{id} {status, tags}
+// - AI 요약 (12/1): POST /tenant/aftercare/{id}/summary → 요약 한 줄은 summary, 키워드는 태그 뒤에 더해 저장 (번역 동의 있는 대화만)
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readStaffToken } from '../../../features/staff/staffSession';
-import { Expired, LANG, NAT, TRT, call, errText, slotLabel, retryTranslations } from './bookingShared';
+import { Expired, LANG, NAT, TRT, TR_KO_CONSULT, call, errText, isKoConsult, slotLabel, retryTranslations } from './bookingShared';
 import { WaitBadge, WaitLegend, clinicMinutes, useClinicClock, waitLevel } from './waitTime';
 
 type Status = 'new' | 'in_progress' | 'resolved';
@@ -32,6 +33,8 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
   const [list, setList] = useState<Thread[] | null>(null);
   const [error, setError] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
+  const selRef = useRef(sel); // 대화를 불러오는 사이 다른 대화를 골랐는지 볼 때
+  selRef.current = sel;
   const [thread, setThread] = useState<ThreadFull | null>(null);
   const [loadingThread, setLoadingThread] = useState(false);
   const [text, setText] = useState('');
@@ -39,6 +42,7 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
   const [statusPanel, setStatusPanel] = useState<Status | null>(null);
   const [tags, setTags] = useState('');
   const [busy, setBusy] = useState(false);
+  const [summarizing, setSummarizing] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; msg: string } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const { hours, now } = useClinicClock();
@@ -68,11 +72,14 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
   const openThread = useCallback(async (id: string) => {
     setLoadingThread(true);
     try {
+      // 늦게 온 응답은 버림: 그 사이 다른 대화를 골랐으면 화면(그 대화)과 보내는 곳(sel)이 어긋나지 않게 (11/30 검증)
+      const show = (t: ThreadFull) => { if (selRef.current === id) setThread(t); };
       const t = await call<ThreadFull>(`/tenant/aftercare/${id}`);
-      setThread(t);
-      // 번역이 빠진 글이 있으면 서버에 다시 번역을 맡기고(동의 있는 것만), 된 게 있으면 다시 불러옴 (11/27)
-      const gap = t.messages.some((m) => !m.text_translated && !(m.sender === 'patient' && isKo(m.text_original)) && m.text_original !== '📷');
-      if (gap && (await retryTranslations())) setThread(await call<ThreadFull>(`/tenant/aftercare/${id}`));
+      show(t);
+      // 번역이 빠진 글이 있으면 서버에 다시 번역을 맡기고(동의 있는 것만), 된 게 있으면 다시 불러옴 (11/27). 한국어 상담은 번역 안 함 (11/30)
+      const gap = !isKoConsult(t.lang)
+        && t.messages.some((m) => !m.text_translated && !(m.sender === 'patient' && isKo(m.text_original)) && m.text_original !== '📷');
+      if (gap && selRef.current === id && (await retryTranslations())) show(await call<ThreadFull>(`/tenant/aftercare/${id}`));
     }
     catch (e) { if (!fail(e)) setNote({ ok: false, msg: '대화를 열지 못했어요: ' + errText((e as Error).message) }); }
     finally { setLoadingThread(false); }
@@ -103,6 +110,21 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
     } finally { setBusy(false); }
   };
 
+  const summarize = async () => {
+    if (!sel) return;
+    const id = sel;
+    setSummarizing(true); setNote(null);
+    try {
+      const t = await call<ThreadFull>(`/tenant/aftercare/${id}/summary`, { method: 'POST' });
+      if (selRef.current === id) setThread(t);
+      setNote({ ok: true, msg: 'AI 요약을 저장했어요 (키워드는 태그에 더했어요)' });
+      await loadList();
+      onChanged();
+    } catch (e) {
+      if (!fail(e)) setNote({ ok: false, msg: 'AI 요약을 만들지 못했어요: ' + errText((e as Error).message) });
+    } finally { setSummarizing(false); }
+  };
+
   const changeStatus = async () => {
     if (!sel || !statusPanel) return;
     setBusy(true); setNote(null);
@@ -117,7 +139,11 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
     } finally { setBusy(false); }
   };
 
-  const cur = thread ?? list?.find((t) => t.id === sel) ?? null;
+  // 상세 응답에는 미답변 수·마지막 글이 없어(서버 _out 기본값) 목록 값을 함께 씀 — 열면 대기 배지·요약이 사라지던 것 (11/30 검증)
+  const item = list?.find((t) => t.id === sel) ?? null;
+  const cur = thread?.id === sel
+    ? { ...thread, unanswered: item?.unanswered ?? thread.unanswered, last_message: item?.last_message ?? thread.last_message }
+    : item;
 
   return (
     <section className="card">
@@ -179,7 +205,11 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
             )}
 
             <div className="chat-sum">
-              <b>요약</b> {cur.summary || cur.last_message || '요약 없음'}
+              <b>{cur.summary ? 'AI 요약' : '요약'}</b> {cur.summary || cur.last_message || '요약 없음'}
+              <button type="button" className="btn-ghost" onClick={summarize} disabled={summarizing || busy}
+                title="환자와 주고받은 글을 AI가 한 줄로 정리하고 키워드를 태그에 더해요 (의료 판단 없음, 번역 동의가 있는 대화만)">
+                {summarizing ? 'AI 요약 중…' : cur.summary ? 'AI 다시 요약' : 'AI 요약'}
+              </button>
               <span className="chat-chips">{(cur.tags.length ? cur.tags : [TRT[cur.treatment ?? ''] || '태그 없음']).map((t) => <span key={t} className="chip">{t}</span>)}</span>
             </div>
 
@@ -188,7 +218,9 @@ export default function AftercareChat({ rev, onExpired, onChanged }: { rev: numb
                 : thread?.messages.length ? thread.messages.map((m) => {
                   const patient = m.sender === 'patient';
                   const files = (m.attachments ?? []).filter((a) => https(a.url));
-                  const tr = patient ? (m.text_translated || (isKo(m.text_original) ? null : TR_MISSING)) : (m.text_translated || TR_MISSING);
+                  const ko = isKoConsult(thread.lang);
+                  const tr = patient ? (m.text_translated || (ko || isKo(m.text_original) ? null : TR_MISSING))
+                    : (m.text_translated || (ko ? TR_KO_CONSULT : TR_MISSING));
                   return (
                     <div key={m.id} className={`msg msg-${patient ? 'patient' : 'staff'}`}>
                       {!(m.text_original === '📷' && files.length) && <p>{m.text_original}</p>}
