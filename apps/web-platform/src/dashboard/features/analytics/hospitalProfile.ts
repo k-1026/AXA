@@ -1,7 +1,7 @@
-// 로그인한 병원 정보: GET /tenant/me(이름·hospital_id) + /data/hospitals.json(구·진료시간·점심·가상 여부)
+// 로그인한 병원 정보: GET /tenant/me(이름·hospital_id·병원이 고친 병원 정보) + /data/hospitals.json(공공데이터 기본값: 구·진료시간·점심·가상 여부)
 // 헤더 병원 이름·진료과, 대기 시간(진료시간 기준) 계산이 같이 씀. 토큰별로 한 번만 불러와 재사용 (다른 계정으로 로그인하면 토큰이 바뀌어 새로 불러옴)
 import { call } from './bookingShared';
-import { applyOverride } from '../../../features/hospital/overrides';
+import { applyOverride, editFromInfo, type HospitalInfo } from '../../../features/hospital/overrides';
 import type { Hospital } from '../../../features/hospital/types';
 
 export type HospitalProfile = {
@@ -28,10 +28,11 @@ export function loadHospitalProfile(token: string | null): Promise<HospitalProfi
   const p = (async (): Promise<HospitalProfile | null> => {
     try {
       const me = await call<{ hospital_id: number; display_name: string; status?: string; reject_reason?: string | null; plan?: string;
-        direct_languages?: string[] | null; interpret_languages?: string[] | null }>('/tenant/me');
+        direct_languages?: string[] | null; interpret_languages?: string[] | null; hospital_info?: HospitalInfo | null }>('/tenant/me');
       const d = await fetch('/data/hospitals.json').then((r) => r.json()).catch(() => ({}));
       const raw = (d.items ?? []).find((x: { id: string | number }) => x.id === `DEMO-${me.hospital_id}` || String(x.id) === String(me.hospital_id));
-      const h: Hospital | undefined = raw ? applyOverride(raw) : undefined; // 마이 병원에서 고친 진료시간 등 반영
+      // 마이 병원에서 고친 주소·진료시간 등 반영 (서버 값, 12/3 — 전에는 이 브라우저 저장값)
+      const h: Hospital | undefined = raw ? applyOverride(raw, me.hospital_info ? { [raw.id]: editFromInfo(me.hospital_info) } : {}) : undefined;
       const m = /(\d{2}:\d{2})~(\d{2}:\d{2})/.exec(h?.lunchWeek || '');
       return {
         hospital: h ?? null,
