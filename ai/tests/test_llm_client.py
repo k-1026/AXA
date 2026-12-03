@@ -211,7 +211,8 @@ def test_unknown_provider_name():
 
 
 def test_comma_separated_models_become_fallback_chain():
-    s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="a, b", nemotron_api_key="k2", nemotron_model="n")
+    s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="a, b", nemotron_api_key="k2", nemotron_model="n",
+                    llm_provider_order="gemini,nemotron")
     assert [(p.name, p.model) for p in s.providers()] == [("gemini", "a"), ("gemini", "b"), ("nemotron", "nvidia/n")]
 
 
@@ -231,7 +232,7 @@ def test_nemotron_thinking_switch_is_sent_in_body():
     on = LLMSettings(_env_file=None, gemini_api_key="", nemotron_api_key="k2", nemotron_model="n")
     assert on.providers()[0].extra_body == {}  # 기본은 켬 (정확도 유지)
     s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="g", nemotron_api_key="k2", nemotron_model="n",
-                    nemotron_thinking=False)
+                    nemotron_thinking=False, llm_provider_order="gemini,nemotron")
     gem, nemo = s.providers()
     assert gem.extra_body == {}
     assert nemo.extra_body == {"chat_template_kwargs": {"enable_thinking": False}}
@@ -250,8 +251,13 @@ def test_nemotron_thinking_switch_is_sent_in_body():
 
 
 def test_openrouter_is_used_only_when_ordered_and_keyed():
-    s = LLMSettings(_env_file=None, gemini_api_key="", nemotron_api_key="", openrouter_api_key="k3")
-    assert s.providers() == []  # 기본 순서(gemini,nemotron)에 없으면 키가 있어도 쓰지 않음 → 지금 동작 그대로
+    s = LLMSettings(_env_file=None, gemini_api_key="", nemotron_api_key="", openrouter_api_key="k3",
+                    llm_provider_order="gemini,nemotron")
+    assert s.providers() == []  # 순서에 없으면 키가 있어도 쓰지 않음
+    s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="g", nemotron_api_key="", openrouter_api_key="k3")
+    assert [p.name for p in s.providers()] == ["openrouter", "gemini"]  # 기본 순서는 딥시크(openrouter) 먼저 (12/3)
+    s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="g", nemotron_api_key="", openrouter_api_key="")
+    assert [p.name for p in s.providers()] == ["gemini"]  # OpenRouter 키가 비면 건너뜀
     s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="g", nemotron_api_key="", openrouter_api_key="k3",
                     llm_provider_order="openrouter,gemini")
     assert [(p.name, p.model) for p in s.providers()] == [("openrouter", "deepseek/deepseek-v4.1-flash-1017"), ("gemini", "g")]
