@@ -1,0 +1,1005 @@
+[
+ {
+  "name": "alembic_version",
+  "cols": [
+   {
+    "name": "version_num",
+    "type": "varchar",
+    "pk": true,
+    "req": true
+   }
+  ]
+ },
+ {
+  "name": "exchange_rates",
+  "cols": [
+   {
+    "name": "currency",
+    "type": "varchar",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "rate",
+    "type": "float8",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "base_date",
+    "type": "date",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "applied_on",
+    "type": "date",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "fetched_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   }
+  ]
+ },
+ {
+  "name": "hospitals",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "ykiho",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "name_ko",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "name_en",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "type_code",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "type_name_ko",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "sggu",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "addr_ko",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "addr_en",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "tel",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "lat",
+    "type": "float8",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "lng",
+    "type": "float8",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "homepage",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "is_registered_facility",
+    "type": "bool",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "status_verdict",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "is_demo",
+    "type": "bool",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "source",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "fetched_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   }
+  ]
+ },
+ {
+  "name": "hospital_hours",
+  "cols": [
+   {
+    "name": "hospital_id",
+    "type": "int8",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "day",
+    "type": "varchar",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "day_order",
+    "type": "int4",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "open_time",
+    "type": "time",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "close_time",
+    "type": "time",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "lunch_start",
+    "type": "time",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "lunch_end",
+    "type": "time",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "memo_ko",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "state",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "source",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "checked_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   }
+  ]
+ },
+ {
+  "name": "tenants",
+  "cols": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "hospital_id",
+    "type": "int8",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "display_name",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "registration_no",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "requests_enabled",
+    "type": "bool",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "aftercare_enabled",
+    "type": "bool",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "joined_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "status",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "reject_reason",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "reviewed_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "plan",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "requested_plan",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "premium_start",
+    "type": "date",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "premium_end",
+    "type": "date",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "premium_paid",
+    "type": "bool",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "direct_languages",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "interpret_languages",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   }
+  ]
+ },
+ {
+  "name": "staff_users",
+  "cols": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "tenant_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "email",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "password_hash",
+    "type": "text",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "role",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "disabled_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "last_login_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false
+   }
+  ]
+ },
+ {
+  "name": "booking_requests",
+  "cols": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "patient_id",
+    "type": "uuid",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "tenant_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "hospital_id",
+    "type": "int8",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "status",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "lang",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "nationality",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "contact_method",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "preferred_slots",
+    "type": "jsonb",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "department_code",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "treatment",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "visa_needed",
+    "type": "bool",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "message_original",
+    "type": "text",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "message_translated",
+    "type": "text",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "health_info",
+    "type": "text",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "patient_timezone",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "channel",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "confirmed_slot",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "paid_amount",
+    "type": "int4",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "paid_method",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   }
+  ]
+ },
+ {
+  "name": "booking_events",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "request_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "from_status",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "to_status",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "actor_type",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "actor_id",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "proposed_slot",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "reason",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   }
+  ]
+ },
+ {
+  "name": "replies",
+  "cols": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "request_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "kind",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "text_ko",
+    "type": "text",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "text_translated",
+    "type": "text",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "ai_draft",
+    "type": "bool",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "approved_by",
+    "type": "uuid",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "sent_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   }
+  ]
+ },
+ {
+  "name": "aftercare_threads",
+  "cols": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "request_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "tenant_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "status",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "tags",
+    "type": "jsonb",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "summary",
+    "type": "text",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "last_message_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "resolved_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false
+   }
+  ]
+ },
+ {
+  "name": "aftercare_messages",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "thread_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "sender",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "staff_id",
+    "type": "uuid",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "text_original",
+    "type": "text",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "text_translated",
+    "type": "text",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "has_photo",
+    "type": "bool",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "attachments",
+    "type": "jsonb",
+    "pk": false,
+    "req": true
+   }
+  ]
+ },
+ {
+  "name": "audit_logs",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "tenant_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "actor",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "action",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "ref",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   }
+  ]
+ },
+ {
+  "name": "notifications",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "patient_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "kind",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "request_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "status",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "read_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false
+   }
+  ]
+ },
+ {
+  "name": "booking_questions",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "request_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "text_original",
+    "type": "text",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "text_translated",
+    "type": "text",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   }
+  ]
+ },
+ {
+  "name": "staff_notifications",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "tenant_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "kind",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "request_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "status",
+    "type": "varchar",
+    "pk": false,
+    "req": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   }
+  ]
+ },
+ {
+  "name": "translation_attempts",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "source",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "row_id",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "attempts",
+    "type": "int4",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "last_tried_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   }
+  ]
+ },
+ {
+  "name": "site_visits",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true
+   },
+   {
+    "name": "visitor_key",
+    "type": "varchar",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "pk": false,
+    "req": true
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true
+   }
+  ]
+ }
+]

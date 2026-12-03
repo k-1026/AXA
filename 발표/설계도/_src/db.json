@@ -1,0 +1,2260 @@
+{
+ "departments": {
+  "unique": [],
+  "check": [],
+  "cols": [
+   {
+    "name": "code",
+    "type": "VARCHAR(30)",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "hira_code",
+    "type": "VARCHAR(4)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "exchange_rates": {
+  "unique": [],
+  "check": [],
+  "cols": [
+   {
+    "name": "currency",
+    "type": "VARCHAR(3)",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "rate",
+    "type": "FLOAT",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "base_date",
+    "type": "DATE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "applied_on",
+    "type": "DATE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "fetched_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "hospitals": {
+  "unique": [
+   [
+    "ykiho"
+   ]
+  ],
+  "check": [],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "ykiho",
+    "type": "VARCHAR(200)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "name_ko",
+    "type": "VARCHAR(200)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "name_en",
+    "type": "VARCHAR(200)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "type_code",
+    "type": "VARCHAR(4)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "type_name_ko",
+    "type": "VARCHAR(40)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "sggu",
+    "type": "VARCHAR(40)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "addr_ko",
+    "type": "VARCHAR(400)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "addr_en",
+    "type": "VARCHAR(400)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "tel",
+    "type": "VARCHAR(40)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "lat",
+    "type": "FLOAT",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "lng",
+    "type": "FLOAT",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "homepage",
+    "type": "VARCHAR(400)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "is_registered_facility",
+    "type": "BOOLEAN",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "status_verdict",
+    "type": "VARCHAR(10)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "is_demo",
+    "type": "BOOLEAN",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "source",
+    "type": "VARCHAR(200)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "fetched_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "patients": {
+  "unique": [
+   [
+    "email"
+   ]
+  ],
+  "check": [
+   "preferred_lang IN ('ko', 'en', 'zh-TW', 'zh-CN', 'vi', 'ja')",
+   "residency IS NULL OR residency IN ('short_term', 'resident')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "UUID",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "email",
+    "type": "VARCHAR(254)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "password_hash",
+    "type": "TEXT",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "display_name",
+    "type": "VARCHAR(30)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "preferred_lang",
+    "type": "VARCHAR(8)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "timezone",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "age14_confirmed_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "residency",
+    "type": "VARCHAR(16)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "residence_country",
+    "type": "VARCHAR(2)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "residency_answered_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "site_visits": {
+  "unique": [
+   [
+    "visitor_key",
+    "day"
+   ]
+  ],
+  "check": [],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "visitor_key",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "day",
+    "type": "DATE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "translation_attempts": {
+  "unique": [
+   [
+    "source",
+    "row_id"
+   ]
+  ],
+  "check": [
+   "source IN ('booking_requests', 'booking_questions', 'replies', 'aftercare_messages')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "source",
+    "type": "VARCHAR(20)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "row_id",
+    "type": "VARCHAR(36)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "attempts",
+    "type": "INTEGER",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "last_tried_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "auth_sessions": {
+  "unique": [],
+  "check": [],
+  "cols": [
+   {
+    "name": "id",
+    "type": "UUID",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "patient_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "patients.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "expires_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "revoked_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "chat_sessions": {
+  "unique": [],
+  "check": [
+   "lang IN ('ko', 'en', 'zh-TW', 'zh-CN', 'vi', 'ja')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "UUID",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "patient_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "patients.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "lang",
+    "type": "VARCHAR(8)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "title",
+    "type": "VARCHAR(60)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "state",
+    "type": "JSONB",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "last_message_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "hospital_departments": {
+  "unique": [],
+  "check": [],
+  "cols": [
+   {
+    "name": "hospital_id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [
+     "hospitals.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "dept_code",
+    "type": "VARCHAR(30)",
+    "pk": true,
+    "null": false,
+    "fk": [
+     "departments.code"
+    ],
+    "ondelete": [
+     null
+    ]
+   }
+  ]
+ },
+ "hospital_hours": {
+  "unique": [],
+  "check": [],
+  "cols": [
+   {
+    "name": "hospital_id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [
+     "hospitals.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "day",
+    "type": "VARCHAR(3)",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "day_order",
+    "type": "INTEGER",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "open_time",
+    "type": "TIME WITHOUT TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "close_time",
+    "type": "TIME WITHOUT TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "lunch_start",
+    "type": "TIME WITHOUT TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "lunch_end",
+    "type": "TIME WITHOUT TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "memo_ko",
+    "type": "VARCHAR(200)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "state",
+    "type": "VARCHAR(10)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "source",
+    "type": "VARCHAR(200)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "checked_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "page_events": {
+  "unique": [
+   [
+    "hospital_id",
+    "type",
+    "target",
+    "visitor_key",
+    "day"
+   ]
+  ],
+  "check": [
+   "type IN ('view', 'click', 'interest')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "hospital_id",
+    "type": "BIGINT",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "hospitals.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "type",
+    "type": "VARCHAR(20)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "target",
+    "type": "VARCHAR(40)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "visitor_key",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "day",
+    "type": "DATE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "lang",
+    "type": "VARCHAR(8)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "push_subscriptions": {
+  "unique": [
+   [
+    "endpoint"
+   ]
+  ],
+  "check": [],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "patient_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "patients.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "endpoint",
+    "type": "TEXT",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "p256dh",
+    "type": "VARCHAR(200)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "auth",
+    "type": "VARCHAR(100)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "tenants": {
+  "unique": [
+   [
+    "hospital_id"
+   ]
+  ],
+  "check": [
+   "plan IN ('basic', 'premium')",
+   "status IN ('pending', 'approved', 'rejected', 'suspended')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "UUID",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "hospital_id",
+    "type": "BIGINT",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "hospitals.id"
+    ],
+    "ondelete": [
+     null
+    ]
+   },
+   {
+    "name": "display_name",
+    "type": "VARCHAR(100)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "registration_no",
+    "type": "VARCHAR(40)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "requests_enabled",
+    "type": "BOOLEAN",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "aftercare_enabled",
+    "type": "BOOLEAN",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "joined_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(10)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "reject_reason",
+    "type": "VARCHAR(20)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "reviewed_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "plan",
+    "type": "VARCHAR(10)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "requested_plan",
+    "type": "VARCHAR(10)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "premium_start",
+    "type": "DATE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "premium_end",
+    "type": "DATE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "premium_paid",
+    "type": "BOOLEAN",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "direct_languages",
+    "type": "VARCHAR(80)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "interpret_languages",
+    "type": "VARCHAR(80)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "admin_logs": {
+  "unique": [],
+  "check": [
+   "action IN ('approve', 'reject', 'update', 'memo')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "tenant_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "tenants.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "action",
+    "type": "VARCHAR(10)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "detail",
+    "type": "TEXT",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "audit_logs": {
+  "unique": [],
+  "check": [],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "tenant_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "tenants.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "actor",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "action",
+    "type": "VARCHAR(40)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "ref",
+    "type": "VARCHAR(80)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "booking_requests": {
+  "unique": [],
+  "check": [
+   "paid_amount IS NULL OR paid_amount > 0",
+   "status IN ('pending', 'proposed', 'confirmed', 'rejected', 'cancelled', 'expired', 'visited', 'no_show', 'paid')",
+   "paid_method IS NULL OR paid_method IN ('card', 'cash', 'transfer', 'other')",
+   "lang IN ('ko', 'en', 'zh-TW', 'zh-CN', 'vi', 'ja')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "UUID",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "patient_id",
+    "type": "UUID",
+    "pk": false,
+    "null": true,
+    "fk": [
+     "patients.id"
+    ],
+    "ondelete": [
+     "SET NULL"
+    ]
+   },
+   {
+    "name": "tenant_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "tenants.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "hospital_id",
+    "type": "BIGINT",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "hospitals.id"
+    ],
+    "ondelete": [
+     null
+    ]
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(12)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "lang",
+    "type": "VARCHAR(8)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "nationality",
+    "type": "VARCHAR(2)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "contact_method",
+    "type": "VARCHAR(20)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "preferred_slots",
+    "type": "JSONB",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "department_code",
+    "type": "VARCHAR(30)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "treatment",
+    "type": "VARCHAR(60)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "visa_needed",
+    "type": "BOOLEAN",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "message_original",
+    "type": "TEXT",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "message_translated",
+    "type": "TEXT",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "health_info",
+    "type": "TEXT",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "patient_timezone",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "channel",
+    "type": "VARCHAR(20)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "confirmed_slot",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "paid_amount",
+    "type": "INTEGER",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "paid_method",
+    "type": "VARCHAR(12)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "chat_messages": {
+  "unique": [],
+  "check": [
+   "role IN ('user', 'assistant')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "session_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "chat_sessions.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "role",
+    "type": "VARCHAR(9)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "content",
+    "type": "TEXT",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "refused",
+    "type": "BOOLEAN",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "manual_bookings": {
+  "unique": [],
+  "check": [
+   "status IN ('confirmed', 'visited', 'no_show', 'cancelled')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "UUID",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "tenant_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "tenants.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "slot",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR(40)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "treatment",
+    "type": "VARCHAR(60)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "memo",
+    "type": "VARCHAR(500)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(10)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "promo_links": {
+  "unique": [
+   [
+    "code"
+   ]
+  ],
+  "check": [],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "tenant_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "tenants.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR(30)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "code",
+    "type": "VARCHAR(12)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "disabled_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "staff_users": {
+  "unique": [
+   [
+    "email"
+   ]
+  ],
+  "check": [
+   "role IN ('owner', 'staff')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "UUID",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "tenant_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "tenants.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "email",
+    "type": "VARCHAR(254)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "password_hash",
+    "type": "TEXT",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "role",
+    "type": "VARCHAR(10)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "disabled_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "last_login_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "aftercare_threads": {
+  "unique": [
+   [
+    "request_id"
+   ]
+  ],
+  "check": [
+   "status IN ('new', 'in_progress', 'resolved')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "UUID",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "request_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "booking_requests.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "tenant_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "tenants.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(12)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "tags",
+    "type": "JSONB",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "summary",
+    "type": "TEXT",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "last_message_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "resolved_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "booking_events": {
+  "unique": [],
+  "check": [
+   "to_status IN ('pending', 'proposed', 'confirmed', 'rejected', 'cancelled', 'expired', 'visited', 'no_show', 'paid')",
+   "actor_type IN ('patient', 'staff', 'system')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "request_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "booking_requests.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "from_status",
+    "type": "VARCHAR(12)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "to_status",
+    "type": "VARCHAR(12)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "actor_type",
+    "type": "VARCHAR(8)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "actor_id",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "proposed_slot",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "reason",
+    "type": "VARCHAR(20)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "booking_questions": {
+  "unique": [],
+  "check": [],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "request_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "booking_requests.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "text_original",
+    "type": "TEXT",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "text_translated",
+    "type": "TEXT",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "consents": {
+  "unique": [],
+  "check": [
+   "kind IN ('terms', 'privacy', 'health', 'overseas_transfer')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "UUID",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "patient_id",
+    "type": "UUID",
+    "pk": false,
+    "null": true,
+    "fk": [
+     "patients.id"
+    ],
+    "ondelete": [
+     "SET NULL"
+    ]
+   },
+   {
+    "name": "booking_request_id",
+    "type": "UUID",
+    "pk": false,
+    "null": true,
+    "fk": [
+     "booking_requests.id"
+    ],
+    "ondelete": [
+     "SET NULL"
+    ]
+   },
+   {
+    "name": "kind",
+    "type": "VARCHAR(24)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "version",
+    "type": "VARCHAR(16)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "lang",
+    "type": "VARCHAR(8)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "agreed_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "withdrawn_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "notifications": {
+  "unique": [],
+  "check": [
+   "kind IN ('status', 'reply', 'aftercare', 'reminder')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "patient_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "patients.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "kind",
+    "type": "VARCHAR(12)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "request_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "booking_requests.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(12)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "read_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "replies": {
+  "unique": [],
+  "check": [
+   "kind IN ('template', 'free')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "UUID",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "request_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "booking_requests.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "kind",
+    "type": "VARCHAR(10)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "text_ko",
+    "type": "TEXT",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "text_translated",
+    "type": "TEXT",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "ai_draft",
+    "type": "BOOLEAN",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "approved_by",
+    "type": "UUID",
+    "pk": false,
+    "null": true,
+    "fk": [
+     "staff_users.id"
+    ],
+    "ondelete": [
+     "SET NULL"
+    ]
+   },
+   {
+    "name": "sent_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "satisfaction": {
+  "unique": [
+   [
+    "request_id"
+   ]
+  ],
+  "check": [
+   "score BETWEEN 1 AND 5"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "request_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "booking_requests.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "score",
+    "type": "SMALLINT",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "tags",
+    "type": "JSONB",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "staff_notifications": {
+  "unique": [],
+  "check": [
+   "kind IN ('request', 'status', 'question', 'aftercare')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "tenant_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "tenants.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "kind",
+    "type": "VARCHAR(12)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "request_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "booking_requests.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(12)",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ },
+ "aftercare_messages": {
+  "unique": [],
+  "check": [
+   "sender IN ('patient', 'staff')"
+  ],
+  "cols": [
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "pk": true,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "thread_id",
+    "type": "UUID",
+    "pk": false,
+    "null": false,
+    "fk": [
+     "aftercare_threads.id"
+    ],
+    "ondelete": [
+     "CASCADE"
+    ]
+   },
+   {
+    "name": "sender",
+    "type": "VARCHAR(8)",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "staff_id",
+    "type": "UUID",
+    "pk": false,
+    "null": true,
+    "fk": [
+     "staff_users.id"
+    ],
+    "ondelete": [
+     "SET NULL"
+    ]
+   },
+   {
+    "name": "text_original",
+    "type": "TEXT",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "text_translated",
+    "type": "TEXT",
+    "pk": false,
+    "null": true,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "has_photo",
+    "type": "BOOLEAN",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "attachments",
+    "type": "JSONB",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "null": false,
+    "fk": [],
+    "ondelete": []
+   }
+  ]
+ }
+}

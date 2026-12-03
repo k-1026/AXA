@@ -1,0 +1,848 @@
+[
+ {
+  "method": "GET",
+  "path": "/health",
+  "auth": "-",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/patient/signup",
+  "auth": "-",
+  "body": [
+   "email*",
+   "password*",
+   "display_name",
+   "age14_confirmed*",
+   "preferred_lang",
+   "timezone",
+   "consents",
+   "residency"
+  ],
+  "query": [],
+  "status": "201"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/patient/login",
+  "auth": "-",
+  "body": [
+   "email*",
+   "password*"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/patient/logout",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "204"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/staff/signup",
+  "auth": "-",
+  "body": [
+   "email*",
+   "password*",
+   "hospital_id*",
+   "registration_no*",
+   "consents",
+   "plan"
+  ],
+  "query": [],
+  "status": "201"
+ },
+ {
+  "method": "POST",
+  "path": "/auth/staff/login",
+  "auth": "-",
+  "body": [
+   "email*",
+   "password*"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/me",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "PATCH",
+  "path": "/me",
+  "auth": "환자",
+  "body": [
+   "display_name",
+   "preferred_lang",
+   "timezone"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "PUT",
+  "path": "/me/residency",
+  "auth": "환자",
+  "body": [
+   "country*",
+   "nationality",
+   "alien_registration*",
+   "domestic_residence*",
+   "health_insurance*"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "DELETE",
+  "path": "/me",
+  "auth": "환자",
+  "body": [
+   "password*"
+  ],
+  "query": [],
+  "status": "204"
+ },
+ {
+  "method": "GET",
+  "path": "/exchange-rates",
+  "auth": "-",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/hospitals",
+  "auth": "-",
+  "body": [],
+  "query": [
+   "sggu",
+   "dept",
+   "registered",
+   "open_on",
+   "ids",
+   "sort",
+   "lat",
+   "lng"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/hospitals/{hospital_id}",
+  "auth": "-",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/site-visits",
+  "auth": "-",
+  "body": [
+   "visitor_key*"
+  ],
+  "query": [],
+  "status": "204"
+ },
+ {
+  "method": "POST",
+  "path": "/hospitals/page-views",
+  "auth": "-",
+  "body": [
+   "hospital*",
+   "visitor_key*",
+   "lang",
+   "type",
+   "target"
+  ],
+  "query": [],
+  "status": "204"
+ },
+ {
+  "method": "POST",
+  "path": "/chatbot/ask",
+  "auth": "환자",
+  "body": [
+   "session_id",
+   "message*",
+   "language"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/chatbot/ask/stream",
+  "auth": "환자",
+  "body": [
+   "session_id",
+   "message*",
+   "language"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/chatbot/sessions",
+  "auth": "환자",
+  "body": [],
+  "query": [
+   "limit"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/chatbot/sessions/{session_id}",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/chatbot/sessions/{session_id}/booking-sent",
+  "auth": "환자",
+  "body": [],
+  "query": [
+   "language"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "DELETE",
+  "path": "/chatbot/sessions/{session_id}",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "204"
+ },
+ {
+  "method": "GET/POST",
+  "path": "/internal/purge",
+  "auth": "내부 키",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET/POST",
+  "path": "/internal/reminders",
+  "auth": "내부 키",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET/POST",
+  "path": "/internal/translations",
+  "auth": "내부 키",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/hospitals/{hospital_id}/booking-requests",
+  "auth": "환자",
+  "body": [
+   "department_code*",
+   "preferred_slots*",
+   "patient_timezone*",
+   "lang*",
+   "nationality*",
+   "contact_method*",
+   "visa_needed",
+   "treatment",
+   "message",
+   "health_info",
+   "residency*",
+   "consents"
+  ],
+  "query": [],
+  "status": "201"
+ },
+ {
+  "method": "GET",
+  "path": "/me/booking-requests",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/me/booking-requests/{request_id}",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/me/booking-requests/{request_id}/accept",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/me/booking-requests/{request_id}/cancel",
+  "auth": "환자",
+  "body": [
+   "reason"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/me/booking-requests/{request_id}/questions",
+  "auth": "환자",
+  "body": [
+   "text*"
+  ],
+  "query": [],
+  "status": "201"
+ },
+ {
+  "method": "POST",
+  "path": "/me/booking-requests/{request_id}/satisfaction",
+  "auth": "환자",
+  "body": [
+   "score*",
+   "tags"
+  ],
+  "query": [],
+  "status": "201"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/booking-requests",
+  "auth": "직원",
+  "body": [],
+  "query": [
+   "status",
+   "from",
+   "to"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/booking-requests/{request_id}",
+  "auth": "직원",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/tenant/booking-requests/{request_id}/replies",
+  "auth": "직원",
+  "body": [
+   "text*",
+   "ai_draft"
+  ],
+  "query": [],
+  "status": "201"
+ },
+ {
+  "method": "POST",
+  "path": "/tenant/booking-requests/{request_id}/reply-draft",
+  "auth": "직원",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/tenant/booking-requests/{request_id}/{action}",
+  "auth": "직원",
+  "body": [
+   "slot",
+   "reason",
+   "amount",
+   "method"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/analytics/summary",
+  "auth": "직원",
+  "body": [],
+  "query": [
+   "from",
+   "to"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/analytics/series",
+  "auth": "직원",
+  "body": [],
+  "query": [
+   "from",
+   "to",
+   "daily"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/analytics/inflow",
+  "auth": "직원",
+  "body": [],
+  "query": [
+   "from",
+   "to"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/analytics/booking",
+  "auth": "직원",
+  "body": [],
+  "query": [
+   "from",
+   "to"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/analytics/aftercare",
+  "auth": "직원",
+  "body": [],
+  "query": [
+   "from",
+   "to"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/analytics/revenue",
+  "auth": "직원",
+  "body": [],
+  "query": [
+   "months"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/analytics/share",
+  "auth": "직원",
+  "body": [],
+  "query": [
+   "from",
+   "to",
+   "dept"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/tenant/translations/retry",
+  "auth": "직원",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/me",
+  "auth": "직원",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "PATCH",
+  "path": "/tenant/me",
+  "auth": "직원",
+  "body": [
+   "aftercare_enabled",
+   "direct_languages",
+   "interpret_languages"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/language-support",
+  "auth": "-",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/tenant/me/plan-request",
+  "auth": "직원",
+  "body": [
+   "plan*"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "DELETE",
+  "path": "/tenant/me/plan-request",
+  "auth": "직원",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/aftercare",
+  "auth": "직원",
+  "body": [],
+  "query": [
+   "status"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/aftercare/{thread_id}",
+  "auth": "직원",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/tenant/aftercare/{thread_id}/messages",
+  "auth": "직원",
+  "body": [
+   "text*"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/tenant/aftercare/{thread_id}/summary",
+  "auth": "직원",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "PATCH",
+  "path": "/tenant/aftercare/{thread_id}",
+  "auth": "직원",
+  "body": [
+   "status",
+   "tags"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/me/aftercare",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/me/booking-requests/{request_id}/aftercare",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/me/booking-requests/{request_id}/aftercare/messages",
+  "auth": "환자",
+  "body": [
+   "text*",
+   "photo",
+   "attachments"
+  ],
+  "query": [],
+  "status": "201"
+ },
+ {
+  "method": "POST",
+  "path": "/me/booking-requests/{request_id}/aftercare/uploads",
+  "auth": "환자",
+  "body": [
+   "name",
+   "content_type*",
+   "size*",
+   "thumb"
+  ],
+  "query": [],
+  "status": "201"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/audit-logs",
+  "auth": "직원",
+  "body": [],
+  "query": [
+   "limit"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/me/notifications",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/me/notifications/read",
+  "auth": "환자",
+  "body": [
+   "ids"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/me/notifications/realtime-token",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/me/push/key",
+  "auth": "환자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/me/push/subscriptions",
+  "auth": "환자",
+  "body": [
+   "endpoint*",
+   "keys*"
+  ],
+  "query": [],
+  "status": "204"
+ },
+ {
+  "method": "DELETE",
+  "path": "/me/push/subscriptions",
+  "auth": "환자",
+  "body": [
+   "endpoint*"
+  ],
+  "query": [],
+  "status": "204"
+ },
+ {
+  "method": "POST",
+  "path": "/tenant/notifications/realtime-token",
+  "auth": "직원",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/summary",
+  "auth": "관리자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/tenants",
+  "auth": "관리자",
+  "body": [],
+  "query": [
+   "status",
+   "month"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/tenants/{tenant_id}/approve",
+  "auth": "관리자",
+  "body": [
+   "plan"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/tenants/{tenant_id}/reject",
+  "auth": "관리자",
+  "body": [
+   "reason*"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "PATCH",
+  "path": "/admin/tenants/{tenant_id}",
+  "auth": "관리자",
+  "body": [
+   "plan",
+   "premium_start",
+   "premium_end",
+   "premium_paid",
+   "status"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/tenants/{tenant_id}/plan-request/{decision}",
+  "auth": "관리자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/tenants/{tenant_id}/settlement",
+  "auth": "관리자",
+  "body": [],
+  "query": [
+   "month"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/admin/tenants/{tenant_id}/logs",
+  "auth": "관리자",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/admin/tenants/{tenant_id}/memo",
+  "auth": "관리자",
+  "body": [
+   "text*"
+  ],
+  "query": [],
+  "status": "204"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/promo-links",
+  "auth": "직원",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/tenant/promo-links",
+  "auth": "직원",
+  "body": [
+   "name*"
+  ],
+  "query": [],
+  "status": "201"
+ },
+ {
+  "method": "POST",
+  "path": "/tenant/promo-links/{link_id}/disable",
+  "auth": "직원",
+  "body": [],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "GET",
+  "path": "/tenant/manual-bookings",
+  "auth": "직원",
+  "body": [],
+  "query": [
+   "from",
+   "to"
+  ],
+  "status": "200"
+ },
+ {
+  "method": "POST",
+  "path": "/tenant/manual-bookings",
+  "auth": "직원",
+  "body": [
+   "slot*",
+   "name*",
+   "treatment",
+   "memo",
+   "status"
+  ],
+  "query": [],
+  "status": "201"
+ },
+ {
+  "method": "PATCH",
+  "path": "/tenant/manual-bookings/{booking_id}",
+  "auth": "직원",
+  "body": [
+   "slot",
+   "name",
+   "treatment",
+   "memo",
+   "status"
+  ],
+  "query": [],
+  "status": "200"
+ },
+ {
+  "method": "DELETE",
+  "path": "/tenant/manual-bookings/{booking_id}",
+  "auth": "직원",
+  "body": [],
+  "query": [],
+  "status": "204"
+ },
+ {
+  "method": "GET",
+  "path": "/",
+  "auth": "-",
+  "body": [],
+  "query": [],
+  "status": "200"
+ }
+]
