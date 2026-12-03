@@ -39,7 +39,6 @@ from modules.hospital.models import Hospital, HospitalDepartment  # noqa: E402
 from modules.notification.models import Notification, StaffNotification  # noqa: E402
 from modules.pageview.models import PageEvent  # noqa: E402
 from modules.patient.models import Patient  # noqa: E402
-from modules.promo.models import PromoLink  # noqa: E402
 from modules.question.models import BookingQuestion  # noqa: E402
 from modules.satisfaction.models import Satisfaction  # noqa: E402
 from modules.tenant.models import StaffUser, Tenant  # noqa: E402
@@ -124,10 +123,8 @@ STAFF = [
      "zh-CN": "建议4周后再来，请告诉我们方便的日期。", "ja": "次回は4週間後をおすすめします。ご都合のよい日をお知らせください。"},
 ]
 
-# ---------- 11/30 B·C 묶음: 홍보 링크·상세 버튼·관심 진료항목·방문 전 질문·만족도 ----------
+# ---------- 11/30 B·C 묶음: 상세 버튼·관심 진료항목·방문 전 질문·만족도 ----------
 # 새 기록은 따로 둔 난수(SEED+1)로 → A 묶음 때 SQL로 맞춰 본 요청·결제·취소 숫자는 그대로
-PROMO = (("ig", "인스타그램"), ("bl", "블로그"), ("ag", "유치업체 A"))  # 코드 = dm{병원}{ig·bl·ag} (지울 때 이 코드만)
-PROMO_CODES = tuple(f"dm{hid}{k}" for hid in HOSPITALS for k, _ in PROMO)
 CLICKS = [("consult", 30), ("reserve", 25), ("call", 15), ("homepage", 15), ("instagram", 10), ("email", 5)]
 SAT_SCORES = [(5, 45), (4, 30), (3, 13), (2, 7), (1, 5)]
 SAT_GOOD = [("kind", 30), ("explain", 25), ("interpreter", 20), ("facility", 10), ("aftercare", 10), ("price", 5)]
@@ -223,7 +220,6 @@ def remove(db: Session) -> int:
         db.execute(delete(Consent).where(Consent.patient_id.in_(pids)))
         db.execute(delete(Patient).where(Patient.id.in_(pids)))
     db.execute(delete(PageEvent).where(PageEvent.visitor_key.like(VISITOR_PREFIX + "%")))
-    db.execute(delete(PromoLink).where(PromoLink.code.in_(PROMO_CODES)))  # 직원이 직접 만든 링크는 남김
     db.flush()
     return len(pids)
 
@@ -513,7 +509,13 @@ class _Seeder:
                     c = self.now - timedelta(hours=rng.randint(1, 8))
                 created.append((c, mi))
         created.sort()
-        recent = [i for i, (c, _) in enumerate(created) if c > self.now - timedelta(days=3)][-OPEN_MAX:]
+        # 처리 전으로 남길 마지막 요청은 최근 20시간 안으로 (응답 기한 48시간 — 결정 46: 더 오래되면 시연 전에 만료됨)
+        for i in range(max(0, len(created) - OPEN_MAX), len(created)):
+            c, mi = created[i]
+            if c < self.now - timedelta(hours=20):
+                created[i] = (self.now - timedelta(hours=rng.randint(4, 20), minutes=rng.randint(0, 59)), mi)
+        created.sort()
+        recent = [i for i, (c, _) in enumerate(created) if c > self.now - timedelta(hours=20)][-OPEN_MAX:]
         open_kind = dict(zip(recent, ("proposed", "pending")))  # 가장 최근 = 확인 대기
         self.visits, self.rated = [], {}
         self.threaded: set = set()  # 사후관리 대화가 있는 요청서 (병원별)
@@ -523,10 +525,6 @@ class _Seeder:
         self.top_up_satisfaction()
         self.top_up_aftercare(t, week, staff_id)
         self.page_views(hid, menu)
-        for n, (code, name) in enumerate(PROMO):  # 홍보 링크 (저장만 — 방문·요청서 경로는 그대로 direct)
-            db.add(PromoLink(tenant_id=t.id, name=name, code=f"dm{hid}{code}",
-                             created_at=(self.now - timedelta(days=90 - 30 * n)).astimezone(timezone.utc)))
-            self.counts["promo_links"] += 1
 
 
 def build(db: Session, today: date, hospitals: tuple[int, ...] = HOSPITALS) -> dict[str, int]:
@@ -537,7 +535,7 @@ def build(db: Session, today: date, hospitals: tuple[int, ...] = HOSPITALS) -> d
         s.hospital(hid)
     db.flush()
     keys = ("patients", "requests", "paid", "cancelled", "rejected", "replies", "threads", "page_events",
-            "promo_links", "clicks", "interests", "questions", "satisfaction")
+            "clicks", "interests", "questions", "satisfaction")
     return {k: s.counts[k] for k in keys}
 
 

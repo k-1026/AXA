@@ -27,7 +27,10 @@ def test_settings(monkeypatch):
     monkeypatch.setattr(translate, "_llm", lambda: None)
     from modules.auth import attempts
 
-    attempts.reset_all()  # 로그인 시도 기록은 모듈 전역 → 테스트마다 비움
+    attempts.reset_all()  # 로그인·가입 시도 기록은 모듈 전역 → 테스트마다 비움
+    from modules.agent import assist
+
+    assist.reset_rate()  # AI 초안·요약 호출 수도 모듈 전역
     # 방문 완료·노쇼는 예약한 날부터 (12/2). 다른 기능 테스트는 미래 예약을 바로 방문 완료하므로 기본은 "먼 미래 오늘"
     # 날짜 규칙을 보는 테스트(test_booking_visit_date.py)만 오늘을 정해서 바꿈
     from datetime import date

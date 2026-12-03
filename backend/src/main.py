@@ -10,7 +10,6 @@ from fastapi.responses import RedirectResponse
 from core.config import get_settings
 from core.errors import register_error_handlers
 from modules.admin.router import router as admin_router
-from modules.promo.router import router as promo_router
 from modules.manual_booking.router import router as manual_booking_router
 from modules.aftercare.router_patient import router as aftercare_patient_router
 from modules.aftercare.router_tenant import router as aftercare_tenant_router
@@ -64,7 +63,6 @@ api.include_router(notification_router)
 api.include_router(push_router)
 api.include_router(notification_staff_router)
 api.include_router(admin_router)
-api.include_router(promo_router)
 api.include_router(manual_booking_router)
 
 app.include_router(api)

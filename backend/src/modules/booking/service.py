@@ -123,15 +123,32 @@ def _is_past(r: BookingRequest, now: datetime) -> bool:
     return bool(held) and max(held) <= _utc(now)
 
 
+ANSWER_HOURS = 48  # 12/3 사용자 결정: 상대가 2일 안에 답하지 않으면 만료 (대기 = 병원, 제안 = 환자)
+
+
+def _since(db: Session, r: BookingRequest) -> datetime:
+    """지금 상태가 된 시각 (그 상태로 바뀐 마지막 이벤트, 없으면 요청 시각)."""
+    at = db.scalar(select(func.max(BookingEvent.created_at)).where(
+        BookingEvent.request_id == r.id, BookingEvent.to_status == r.status))
+    return _utc(at or r.created_at)
+
+
 def expire_due(db: Session, now: datetime | None = None) -> int:
-    """희망 날짜(제안 시간)가 모두 지난 대기·제안 요청을 expired로 (시스템, 환자에게 알림). 바꾼 수.
-    매시간 /maintenance/reminders에서 부름 (.github/workflows/reminders.yml)."""
-    now = now or utcnow()
-    due = [r for r in db.scalars(select(BookingRequest).where(BookingRequest.status.in_(("pending", "proposed")))).all()
-           if _is_past(r, now)]
-    for r in due:
-        _move(db, r, "expire", "system", None)
-    return len(due)
+    """대기·제안 요청을 expired로 (시스템, 환자에게 알림). 바꾼 수.
+    - 희망 날짜(제안 시간)가 모두 지남 → reason 없음
+    - 그 상태가 된 지 48시간이 지나도록 상대가 답하지 않음 → reason `no_answer`
+    30분마다(예약 시간 단위와 같음) /maintenance/reminders에서 부름 (Supabase pg_cron, 예비로 .github/workflows/reminders.yml)."""
+    now = _utc(now or utcnow())
+    n = 0
+    for r in db.scalars(select(BookingRequest).where(BookingRequest.status.in_(("pending", "proposed")))).all():
+        if _is_past(r, now):
+            _move(db, r, "expire", "system", None)
+        elif now - _since(db, r) >= timedelta(hours=ANSWER_HOURS):
+            _move(db, r, "expire", "system", None, reason="no_answer")
+        else:
+            continue
+        n += 1
+    return n
 
 
 def _held_slots(r: BookingRequest) -> list[datetime]:

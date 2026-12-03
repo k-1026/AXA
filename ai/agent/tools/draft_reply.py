@@ -29,6 +29,11 @@ _AMOUNT = re.compile(
     r"|(₩|\$|USD|KRW|NT\$)\s*\d",
     re.IGNORECASE,
 )
+# 링크·도메인 (12/3, LLM01·05): 환자 글에 심은 "결제는 이 링크로" 같은 주소가 초안에 옮겨지지 않게 금액처럼 문장째 뺀다
+_URL = re.compile(
+    r"https?://|www\.|\b[\w-]+(\.[\w-]+)*\.(com|net|org|kr|co|io|me|ly|info|biz|xyz|top|cn|jp|vn|tw|link|site|shop|app)\b(/\S*)?",
+    re.IGNORECASE,
+)
 _SENTENCE_END = re.compile(r"(?<=[.!?。！？])[ \t]+")
 
 
@@ -49,7 +54,7 @@ class ReplyContext:
 
 
 def _masked(text: str | None) -> str:
-    return safety.mask_pii((text or "").strip()[:MAX_INPUT_CHARS])[0]
+    return safety.mask_pii(safety.neutralize_sections((text or "").strip()[:MAX_INPUT_CHARS]))[0]
 
 
 def build_prompt(ctx: ReplyContext) -> str:
@@ -87,13 +92,13 @@ def build_prompt(ctx: ReplyContext) -> str:
 
 
 def clean_draft(text: str | None) -> str | None:
-    """따옴표·코드 블록을 벗기고, 금액이 든 문장을 빼고, 길이를 자른다. 남는 글이 없으면 None."""
+    """따옴표·코드 블록을 벗기고, 금액·링크가 든 문장을 빼고, 길이를 자른다. 남는 글이 없으면 None."""
     text = (text or "").strip().strip("`").strip()
     if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'“”":
         text = text[1:-1].strip()
     kept_lines = []
     for line in text.splitlines():
-        sentences = [s for s in _SENTENCE_END.split(line) if s.strip() and not _AMOUNT.search(s)]
+        sentences = [s for s in _SENTENCE_END.split(line) if s.strip() and not _AMOUNT.search(s) and not _URL.search(s)]
         if sentences:
             kept_lines.append(" ".join(s.strip() for s in sentences))
     text = "\n".join(kept_lines).strip()

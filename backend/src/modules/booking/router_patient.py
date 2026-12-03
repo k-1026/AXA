@@ -6,18 +6,19 @@
 """
 
 import uuid
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from core.db import get_db
+from core.db import get_db, utcnow
 from core.errors import AppError
 from core.security import PatientPrincipal, current_patient, patient_uuid
 from modules.agent import translate
 from modules.booking import service
-from modules.booking.models import BookingEvent, Reply
+from modules.booking.models import BookingEvent, BookingRequest, Reply
 from modules.booking.schemas_patient import (
     BookingCreate, CancelIn, PatientBookingOut, QuestionIn, QuestionOut, ReplyOut, SatisfactionIn,
 )
@@ -43,6 +44,20 @@ def _required_consents(body: BookingCreate) -> list[str]:
     if (body.message or body.health_info) and translate.needed(body.lang):
         kinds.append("overseas_transfer")
     return kinds
+
+
+# 요청서 보내기 상한 (12/3, LLM10): 글이 있으면 보낼 때마다 번역 LLM을 부르므로. 저장된 내 요청서 수로 센다 (취소해도 행은 남음)
+CREATE_LIMITS = ((timedelta(hours=1), 10, "hour"), (timedelta(days=1), 30, "day"))
+
+
+def _check_create_limit(db: Session, patient_id: uuid.UUID) -> None:
+    now = utcnow()
+    for window, limit, name in CREATE_LIMITS:
+        n = db.scalar(select(func.count()).select_from(BookingRequest).where(
+            BookingRequest.patient_id == patient_id, BookingRequest.created_at > now - window)) or 0
+        if n >= limit:
+            raise AppError(429, "rate_limited", "요청서를 너무 많이 보냈습니다. 잠시 뒤 다시 시도하세요",
+                           {"retry_after": int(window.total_seconds()), "limit": name})
 
 
 def _out(db: Session, req) -> PatientBookingOut:
@@ -80,6 +95,7 @@ def create(hospital_id: int, body: BookingCreate, db: Db, me: Me):
     missing = [k for k in _required_consents(body) if k not in given]
     if missing:
         raise AppError(422, "consent.required", "필수 동의가 없습니다", {"missing": missing})
+    _check_create_limit(db, patient_id)
 
     req = service.create_request(
         db,
