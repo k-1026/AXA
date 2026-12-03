@@ -1,6 +1,6 @@
 """모델명·온도·타임아웃 설정. 값은 .env에서 읽는다.
 
-제공자 순서: LLM_PROVIDER_ORDER (기본 "gemini,nemotron")
+제공자 순서: LLM_PROVIDER_ORDER (기본 "openrouter,nemotron,gemini", 12/3 딥시크 우선으로 변경)
 - gemini     : Google AI Studio 무료 키, OpenAI 호환 엔드포인트
 - nemotron   : NVIDIA build(NIM) 체험 API, OpenAI 호환 엔드포인트
 - openrouter : OpenRouter 유료 키 (기본 DeepSeek V4.1 Flash 1017), 입력 수집 서버 제외 조건을 항상 붙임
@@ -36,7 +36,7 @@ class LLMSettings(BaseSettings):
         env_file=ROOT_ENV, env_file_encoding="utf-8", extra="ignore", env_ignore_empty=True
     )  # 빈 값(GEMINI_MODEL= 등)은 기본값 사용
 
-    llm_provider_order: str = "gemini,nemotron"
+    llm_provider_order: str = "openrouter,nemotron,gemini"
 
     gemini_api_key: str = ""
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
