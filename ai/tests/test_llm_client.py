@@ -246,6 +246,37 @@ def test_nemotron_thinking_switch_is_sent_in_body():
     assert seen["body"]["chat_template_kwargs"] == {"enable_thinking": False} and seen["body"]["tools"] == TOOLS
 
 
+# --- OpenRouter 제공자 (12/3) ---------------------------------------------------------------
+
+
+def test_openrouter_is_used_only_when_ordered_and_keyed():
+    s = LLMSettings(_env_file=None, gemini_api_key="", nemotron_api_key="", openrouter_api_key="k3")
+    assert s.providers() == []  # 기본 순서(gemini,nemotron)에 없으면 키가 있어도 쓰지 않음 → 지금 동작 그대로
+    s = LLMSettings(_env_file=None, gemini_api_key="k", gemini_model="g", nemotron_api_key="", openrouter_api_key="k3",
+                    llm_provider_order="openrouter,gemini")
+    assert [(p.name, p.model) for p in s.providers()] == [("openrouter", "deepseek/deepseek-v4.1-flash-1017"), ("gemini", "g")]
+
+
+def test_openrouter_always_denies_data_collection():
+    s = LLMSettings(_env_file=None, gemini_api_key="", nemotron_api_key="", openrouter_api_key="k3",
+                    llm_provider_order="openrouter")
+    assert s.providers()[0].extra_body == {"provider": {"data_collection": "deny"}}
+    only = LLMSettings(_env_file=None, gemini_api_key="", nemotron_api_key="", openrouter_api_key="k3",
+                       llm_provider_order="openrouter", openrouter_providers="deepinfra, together")
+    router = only.providers()[0]
+    assert router.extra_body == {"provider": {"data_collection": "deny", "only": ["deepinfra", "together"]}}
+
+    seen = {}
+
+    def handler(req):
+        seen["url"], seen["body"] = str(req.url), json.loads(req.content)
+        return ok_text()
+
+    make_client(handler, providers=(router,)).chat([{"role": "user", "content": "x"}], tools=TOOLS)
+    assert seen["url"] == "https://openrouter.ai/api/v1/chat/completions"
+    assert seen["body"]["provider"]["data_collection"] == "deny" and seen["body"]["model"] == "deepseek/deepseek-v4.1-flash-1017"
+
+
 def test_reasoning_content_is_not_echoed_back():
     def handler(req):
         return httpx.Response(200, json={"model": "m", "choices": [{"finish_reason": "tool_calls", "message": {
