@@ -136,13 +136,16 @@ export default function KpiTrends({ onExpired, onSummary }: { onExpired: () => v
     let alive = true;
     setState('loading');
     onSummary?.(null);
+    // 숫자(summary)와 그래프(series)를 같이 출발 (12/3: 전에는 숫자를 받은 뒤에 그래프를 불러 한 번 더 기다렸음)
+    const bucketsP = loadBuckets(from, to);
+    bucketsP.catch(() => {}); // 실패는 아래 체인에서 처리 — 숫자가 먼저 실패해도 처리 안 된 오류로 남지 않게
     getSummary(from, to)
       .then(async (summary) => {
         if (!alive) return;
         setData({ summary, buckets: [], size: 0 }); // 숫자 먼저
         setState('ok');
         onSummary?.(summary);
-        const b = await loadBuckets(from, to);
+        const b = await bucketsP;
         if (alive) setData({ summary, ...b });
       })
       // 실패하면 앞 기간 숫자를 지움 — 새 기간 숫자처럼 보이지 않게 (11/30 검증)
