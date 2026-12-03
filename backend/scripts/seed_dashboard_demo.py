@@ -509,7 +509,13 @@ class _Seeder:
                     c = self.now - timedelta(hours=rng.randint(1, 8))
                 created.append((c, mi))
         created.sort()
-        recent = [i for i, (c, _) in enumerate(created) if c > self.now - timedelta(days=3)][-OPEN_MAX:]
+        # 처리 전으로 남길 마지막 요청은 최근 20시간 안으로 (응답 기한 48시간 — 결정 46: 더 오래되면 시연 전에 만료됨)
+        for i in range(max(0, len(created) - OPEN_MAX), len(created)):
+            c, mi = created[i]
+            if c < self.now - timedelta(hours=20):
+                created[i] = (self.now - timedelta(hours=rng.randint(4, 20), minutes=rng.randint(0, 59)), mi)
+        created.sort()
+        recent = [i for i, (c, _) in enumerate(created) if c > self.now - timedelta(hours=20)][-OPEN_MAX:]
         open_kind = dict(zip(recent, ("proposed", "pending")))  # 가장 최근 = 확인 대기
         self.visits, self.rated = [], {}
         self.threaded: set = set()  # 사후관리 대화가 있는 요청서 (병원별)

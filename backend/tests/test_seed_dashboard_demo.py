@@ -184,3 +184,19 @@ def test_this_month_aftercare_first_reply_is_shown_early_in_the_month(seed, db, 
     t = db.scalar(select(Tenant).where(Tenant.hospital_id == 9001))
     fr = analytics.aftercare(db, t.id, date(2026, 12, 1), run_day)["firstReply"]
     assert fr["n"] >= 3 and fr["avgMin"] is not None, fr
+
+
+@pytest.mark.parametrize("run_day", [date(2026, 11, 26), date(2026, 12, 3), date(2026, 12, 4)])
+def test_open_requests_survive_answer_deadline_for_a_day(seed, db, run_day):
+    # 12/3 결정 46: 대기·제안이 48시간 답이 없으면 만료 → 넣은 날과 다음 날(시연)까지 처리 전 요청이 남아야 함
+    from datetime import time as _time, timedelta
+    from zoneinfo import ZoneInfo
+    from modules.booking import service as booking
+
+    _demo(db)
+    seed.build(db, run_day, (9001, 9002))
+    db.commit()
+    now = datetime.combine(run_day, _time(17), ZoneInfo("Asia/Seoul"))
+    open_before = db.scalar(select(func.count()).select_from(BookingRequest).where(BookingRequest.status.in_(("pending", "proposed"))))
+    assert open_before >= 2
+    assert booking.expire_due(db, now + timedelta(hours=24)) == 0
