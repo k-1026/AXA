@@ -1351,20 +1351,29 @@ a {
   display: block;
 }
 
-/* 두 칸 배너: 두 자리 전체를 쓰고 원본 비율 그대로 (자르지 않음) */
+/* 두 칸 배너: 두 자리 전체를 쓰고, 높이는 한 칸 배너 두 개가 나올 때와 같게 (넘어갈 때 높이가 흔들리지 않게).
+   두 칸 배너 그림은 2000×352 (한 칸 배너 두 개 + 사이 16px와 거의 같은 비율)라 거의 잘리지 않음 */
+.ad-rotator {
+  container-type: inline-size;
+}
+
 .ad-slot.ad-wide {
   grid-column: 1 / -1;
 }
 
 .ad-slot.ad-wide img {
   aspect-ratio: auto;
-  height: auto;
+  height: calc((100cqw - 16px) / 2 * 716 / 2000);
 }
 
-/* 배너는 AdRotator가 5초마다 두 칸씩 넘김. 태블릿 이하는 한 자리만 */
+/* 배너는 AdRotator가 5초마다 두 칸씩 넘김. 태블릿 이하는 한 자리만 → 두 칸 배너는 원본 비율 */
 @media (max-width: 860px) {
   .ad-rotator > .ad-second {
     display: none;
+  }
+
+  .ad-slot.ad-wide img {
+    height: auto;
   }
 }
 
