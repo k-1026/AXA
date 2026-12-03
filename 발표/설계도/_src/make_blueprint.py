@@ -110,8 +110,7 @@ class Page:
 
     def render(self, no, total):
         mk = "".join(f'<marker id="m{k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{v}"/></marker>' for k, v in COL.items())
-        mk += ('<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6a80"/></marker>'
-               '<marker id="one" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M6 1V11" stroke="#5b6a80" stroke-width="1.6"/></marker>'
+        mk += ('<marker id="one" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M6 1V11" stroke="#5b6a80" stroke-width="1.6"/></marker>'
                '<marker id="many" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 6L12 1M2 6L12 11M2 6H12" stroke="#5b6a80" stroke-width="1.6" fill="none"/></marker>')
         return (f'<section class="sheet"><div class="pg">'
                 f'<div class="abs hd"><i>{self.chap}</i><b>{self.title}</b><span>{self.lede}</span></div>' + "".join(self.html)
@@ -189,7 +188,7 @@ def arch():
     p.box(422, 592, 424, 58, "Vercel Cron", "매일 오전 10시: 환율 갱신 · 오래된 대화와 파일 삭제", "c")
     # 오른쪽
     p.zone(1000, 104, 352, 250); p.text(1000, 114, 352, "Supabase", "h c")
-    p.box(1016, 146, 320, 58, "PostgreSQL", "테이블 29개 · 서버만 접근 (RLS 켬)", "c"); p.box(1016, 214, 320, 58, "Realtime", "새 알림을 화면에 바로 전달", "c"); p.box(1016, 282, 320, 58, "Storage (비공개)", "사후관리 사진·영상, 파일당 50MB", "c")
+    p.box(1016, 146, 320, 58, "PostgreSQL", "테이블 29개 · 알림 말고는 서버만 접근", "c"); p.box(1016, 214, 320, 58, "Realtime", "새 알림을 화면에 바로 전달", "c"); p.box(1016, 282, 320, 58, "Storage (비공개)", "사후관리 사진·영상, 파일당 50MB", "c")
     p.zone(1000, 374, 352, 290); p.text(1000, 384, 352, "외부 서비스", "h c")
     p.box(1016, 416, 320, 112, "LLM 3곳 (앞에서부터)", "OpenRouter: DeepSeek V4.1 Flash<br>NVIDIA NIM: Nemotron 3.5<br>Google: Gemini 3.5 Flash", "vio c")
     p.box(1016, 538, 155, 54, "한국은행 ECOS", "환율", "c"); p.box(1181, 538, 155, 54, "웹 푸시 서비스", "브라우저 회사", "c")
@@ -412,48 +411,35 @@ def erd():
 
 
 def supa():
-    """Supabase Schema Visualizer에서 내보낸 SVG(supabase.json으로 추린 것)를 같은 카드 모양으로, 한 쪽에 들어오게 자리만 바꿔 그림"""
+    """Supabase에서 내보낸 schema.md(supabase.json으로 옮긴 것)를 코드에서 뽑은 db.json과 대조하고 카드로 그림"""
     tb = {t["name"]: t["cols"] for t in json.loads((SRC / "supabase.json").read_text(encoding="utf-8"))}
-    n, k = len(tb) - 1, sum(len(v) for t, v in tb.items() if t in DB)
-    p = Page("3-2", "실제 DB 스키마 (Supabase)", f"운영 DB에서 내보낸 그림을 한 쪽에 맞게 배치. 내보낸 범위의 테이블 {n}개", "근거: Supabase Schema Visualizer (2026-12-03 내보냄) · backend 모델과 대조")
-    W, RH, HH = 178, 17.4, 21
-    X = [48 + i * 225 for i in range(6)]
-    cols = [["aftercare_messages", "translation_attempts", "site_visits", "exchange_rates", "alembic_version"], ["aftercare_threads", "replies", "booking_questions"], ["booking_events", "notifications", "staff_notifications"],
-            ["booking_requests", "staff_users"], ["tenants", "audit_logs"], ["hospitals", "hospital_hours"]]
-    pos = {}
-    key = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#1f6feb" stroke-width="2.4"><path d="m2 21 9.6-9.6M5 18l3 3"/><circle cx="15.5" cy="7.5" r="5.5"/></svg>'
-    dia = lambda f: f'<svg width="9" height="9" viewBox="0 0 24 24" fill="{"#3a4a63" if f else "none"}" stroke="#3a4a63" stroke-width="2"><path d="M12 2L22 12L12 22L2 12z"/></svg>'
-    for i, c in enumerate(cols):
-        y = 132
-        for t in c:
-            h = HH + RH * len(tb[t])
-            rows = "".join(f'<div style="display:grid;grid-template-columns:11px 10px 1fr auto;column-gap:3px;align-items:center;height:{RH}px;border-top:1px solid #e6eaf0;padding:0 6px"><span style="line-height:0">{key if a["pk"] else ""}</span><span style="line-height:0">{dia(a["req"])}</span><span style="font-weight:600;color:#172b4d">{a["name"]}</span><span style="font:9.2px Menlo;color:#5b6a80">{a["type"]}</span></div>' for a in tb[t])
-            p.html.append(f'<div class="abs" style="left:{X[i]}px;top:{y}px;width:{W}px;border:1.2px solid #9aa7b8;border-radius:5px;background:#fff;font-size:11.5px;line-height:{RH}px;overflow:hidden;white-space:nowrap"><div style="height:{HH}px;line-height:{HH}px;background:#eef2f7;padding:0 7px;font-weight:700;font-size:12.5px">{t}</div>{rows}</div>')
-            for j, a in enumerate(tb[t]):
-                pos[t, a["name"]] = (i, y + HH + RH * (j + .5) + 1)
-            y += h + 22
-    G = lambda i, f: X[i] + W + 47 * f
-    def line(src, dst, lane, top=None, lane0=None):
-        (i, y), (j, z) = pos[src], pos[dst]
-        a, b = (X[i] + W, y), (X[j], z)
-        pts = [a, (lane0, y), (lane0, top), (lane, top), (lane, z), b] if top else [a, (lane, y), (lane, z), b]
-        p.svg.append(f'<path d="M{" L".join(f"{u:.1f} {v:.1f}" for u, v in pts)}" fill="none" stroke="#5b6a80" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#mk)"/>')
-    B = ("booking_requests", "id"); V = ("tenants", "id"); H = ("hospitals", "id"); U = ("staff_users", "id")
-    line(("aftercare_messages", "thread_id"), ("aftercare_threads", "id"), G(0, .7))
-    for t in ("aftercare_threads", "replies", "booking_questions"):
-        line((t, "request_id"), B, G(2, .75), 122, G(1, .72))
-    for t in ("booking_events", "notifications", "staff_notifications"):
-        line((t, "request_id"), B, G(2, .75))
-    line(("aftercare_threads", "tenant_id"), V, G(3, .75), 112, G(1, .42)); line(("staff_notifications", "tenant_id"), V, G(3, .75), 112, G(2, .45))
-    line(("booking_requests", "tenant_id"), V, G(3, .75)); line(("staff_users", "tenant_id"), V, G(3, .75))
-    line(("booking_requests", "hospital_id"), H, G(4, .75), 102, G(3, .4)); line(("tenants", "hospital_id"), H, G(4, .75))
-    bot = 800
-    line(("aftercare_messages", "staff_id"), U, G(2, .2), bot, G(0, .35)); line(("replies", "approved_by"), U, G(2, .2), bot, G(1, .2))
-    for t, c, d, i in (("audit_logs", "tenant_id", V, 4), ("hospital_hours", "hospital_id", H, 5)):  # 같은 열: 오른쪽으로 돌아감
-        x, y, z = X[i] + W, pos[t, c][1], pos[d][1]
-        p.svg.append(f'<path d="M{x} {y} L{x + 10} {y} L{x + 10} {z} L{x} {z}" fill="none" stroke="#5b6a80" stroke-width="1.4" marker-end="url(#mk)"/>')
-    p.text(48, 822, 640, T([["코드와 대조", f"이 그림의 {n}개 테이블, 컬럼 {k}개의 이름·자료형·필수 여부·기본 키가 백엔드 모델과 <b>모두 같음</b>"], ["빠진 테이블", "내보낼 때 화면 밖에 있던 13개(환자, 챗봇, 동의 등)는 3-1 ERD와 부록 A에 있음"]], cls="tb", w=(100,)), "")
-    p.text(712, 822, 640, T([["기호", f"{key} 기본 키 &nbsp; {dia(1)} 꼭 있어야 함 &nbsp; {dia(0)} 비어도 됨 &nbsp; 화살표는 가리키는 테이블 쪽"], ["alembic_version", "DB 변경 이력 도구가 만드는 표. 서비스 데이터가 아니라서 29개에 넣지 않음"]], cls="tb", w=(120,)), "")
+    short = {"bigint": "int8", "integer": "int4", "smallint": "int2", "boolean": "bool", "float": "float8", "time without time zone": "time"}
+    ty = lambda t: (lambda x: "timestamptz" if x.startswith("timestamp") else short.get(x, x))(t.split("(")[0].strip().lower())
+    key = lambda n, t, pk, req: (n, t, bool(pk), bool(req))
+    assert set(tb) - {"alembic_version"} == set(DB), set(tb) ^ set(DB)
+    for t in DB:
+        x, y = {key(c["name"], c["type"], c["pk"], c["req"]) for c in tb[t]}, {key(c["name"], ty(c["type"]), c["pk"], not c["null"]) for c in DB[t]["cols"]}
+        assert x == y, (t, x ^ y)
+    n, k = len(DB), sum(len(tb[t]) for t in DB)
+    p = Page("3-2", "실제 DB 스키마 (Supabase)", f"운영 DB에서 내보낸 테이블 {n}개 · 컬럼 {k}개", "근거: Supabase 스키마 내보내기 (2026-12-03) · backend 모델과 대조")
+    W, RH, HH, GAP = 206, 14.7, 18, 9
+    ki = '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#1f6feb" stroke-width="2.8"><path d="m2 21 9.6-9.6M5 18l3 3"/><circle cx="15.5" cy="7.5" r="5.5"/></svg>'
+    fk = '<b style="font-size:8.5px;color:#15803d">FK</b>'
+    dia = lambda f: f'<svg width="8" height="8" viewBox="0 0 24 24" fill="{"#3a4a63" if f else "none"}" stroke="#3a4a63" stroke-width="2"><path d="M12 2L22 12L12 22L2 12z"/></svg>'
+    order, cols = list(tb), [[0, []] for _ in range(6)]
+    for t in sorted(order, key=lambda t: -len(tb[t])):
+        c = min(cols, key=lambda c: c[0]); c[0] += HH + RH * len(tb[t]) + GAP + 2; c[1].append(t)
+    cols.sort(key=lambda c: min(order.index(t) for t in c[1]))
+    for i, (_, c) in enumerate(cols):
+        y = 94
+        for t in sorted(c, key=order.index):
+            fks = {a["name"] for a in DB[t]["cols"] if a["fk"]} if t in DB else set()
+            rows = "".join(f'<div style="display:grid;grid-template-columns:{"24px" if fks and any(a["pk"] and a["name"] in fks for a in tb[t]) else "13px"} 10px 1fr auto;column-gap:3px;align-items:center;height:{RH}px;border-top:1px solid #e6eaf0;padding:0 6px"><span style="line-height:{RH}px">{ki if a["pk"] else ""}{fk if a["name"] in fks else ""}</span><span style="line-height:0">{dia(a["req"])}</span><span style="font-weight:600;color:#172b4d">{a["name"]}</span><span style="font:8.6px Menlo;color:#5b6a80">{a["type"]}</span></div>' for a in tb[t])
+            p.html.append(f'<div class="abs" style="left:{48 + i * 219.6:.1f}px;top:{y:.1f}px;width:{W}px;border:1px solid #9aa7b8;border-radius:5px;background:#fff;font-size:11px;line-height:{RH}px;overflow:hidden;white-space:nowrap"><div style="height:{HH}px;line-height:{HH}px;background:#eef2f7;padding:0 7px;font-weight:700;font-size:12.5px">{t}</div>{rows}</div>')
+            y += HH + RH * len(tb[t]) + GAP + 2
+    assert y and max(c[0] for c in cols) < 760, cols
+    p.text(48, 856, 640, T([["코드와 대조", f"테이블 {n}개, 컬럼 {k}개의 이름·자료형·필수 여부·기본 키가 백엔드 모델과 <b>모두 같음</b>"], ["직접 읽기 권한", "브라우저는 알림 테이블 2개만, 자기 것만 읽음 (RLS). 나머지는 서버만"]], cls="tb", w=(110,)), "")
+    p.text(712, 856, 640, T([["기호", f"{ki} 기본 키 &nbsp; {fk} 다른 테이블을 가리킴 (3-1) &nbsp; {dia(1)} 필수 &nbsp; {dia(0)} 비어도 됨"], ["alembic_version", "DB 변경 이력 도구의 표. 서비스 데이터가 아니라 29개에 넣지 않음"]], cls="tb", w=(120,)), "")
     return p
 
 

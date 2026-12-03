@@ -6,7 +6,198 @@
     "name": "version_num",
     "type": "varchar",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "patients",
+  "cols": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "email",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "password_hash",
+    "type": "text",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "display_name",
+    "type": "varchar",
+    "pk": false,
+    "req": false,
+    "uq": false
+   },
+   {
+    "name": "preferred_lang",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "timezone",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "age14_confirmed_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "residency",
+    "type": "varchar",
+    "pk": false,
+    "req": false,
+    "uq": false
+   },
+   {
+    "name": "residence_country",
+    "type": "varchar",
+    "pk": false,
+    "req": false,
+    "uq": false
+   },
+   {
+    "name": "residency_answered_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "auth_sessions",
+  "cols": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "patient_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "expires_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "revoked_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "consents",
+  "cols": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "patient_id",
+    "type": "uuid",
+    "pk": false,
+    "req": false,
+    "uq": false
+   },
+   {
+    "name": "booking_request_id",
+    "type": "uuid",
+    "pk": false,
+    "req": false,
+    "uq": false
+   },
+   {
+    "name": "kind",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "version",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "lang",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "agreed_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "withdrawn_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false,
+    "uq": false
    }
   ]
  },
@@ -17,31 +208,137 @@
     "name": "currency",
     "type": "varchar",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "rate",
     "type": "float8",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "base_date",
     "type": "date",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "applied_on",
     "type": "date",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "fetched_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "chat_sessions",
+  "cols": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "patient_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "lang",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "title",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "state",
+    "type": "jsonb",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "last_message_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "chat_messages",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "session_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "role",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "content",
+    "type": "text",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "refused",
+    "type": "bool",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
    }
   ]
  },
@@ -52,115 +349,172 @@
     "name": "id",
     "type": "int8",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "ykiho",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": true
    },
    {
     "name": "name_ko",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "name_en",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "type_code",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "type_name_ko",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "sggu",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "addr_ko",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "addr_en",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "tel",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "lat",
     "type": "float8",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "lng",
     "type": "float8",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "homepage",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "is_registered_facility",
     "type": "bool",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "status_verdict",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "is_demo",
     "type": "bool",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "source",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "fetched_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "updated_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "departments",
+  "cols": [
+   {
+    "name": "code",
+    "type": "varchar",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "hira_code",
+    "type": "varchar",
+    "pk": false,
+    "req": false,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "hospital_departments",
+  "cols": [
+   {
+    "name": "hospital_id",
+    "type": "int8",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "dept_code",
+    "type": "varchar",
+    "pk": true,
+    "req": true,
+    "uq": false
    }
   ]
  },
@@ -171,67 +525,78 @@
     "name": "hospital_id",
     "type": "int8",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "day",
     "type": "varchar",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "day_order",
     "type": "int4",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "open_time",
     "type": "time",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "close_time",
     "type": "time",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "lunch_start",
     "type": "time",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "lunch_end",
     "type": "time",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "memo_ko",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "state",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "source",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "checked_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    }
   ]
  },
@@ -242,109 +607,127 @@
     "name": "id",
     "type": "uuid",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "hospital_id",
     "type": "int8",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "display_name",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "registration_no",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "requests_enabled",
     "type": "bool",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "aftercare_enabled",
     "type": "bool",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "joined_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "status",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "reject_reason",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "reviewed_at",
     "type": "timestamptz",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "plan",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "requested_plan",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "premium_start",
     "type": "date",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "premium_end",
     "type": "date",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "premium_paid",
     "type": "bool",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "direct_languages",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "interpret_languages",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    }
   ]
  },
@@ -355,49 +738,57 @@
     "name": "id",
     "type": "uuid",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "tenant_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "email",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "password_hash",
     "type": "text",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "role",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "disabled_at",
     "type": "timestamptz",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "last_login_at",
     "type": "timestamptz",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    }
   ]
  },
@@ -408,133 +799,155 @@
     "name": "id",
     "type": "uuid",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "patient_id",
     "type": "uuid",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "tenant_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "hospital_id",
     "type": "int8",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "status",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "lang",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "nationality",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "contact_method",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "preferred_slots",
     "type": "jsonb",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "department_code",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "treatment",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "visa_needed",
     "type": "bool",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "message_original",
     "type": "text",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "message_translated",
     "type": "text",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "health_info",
     "type": "text",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "patient_timezone",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "channel",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "confirmed_slot",
     "type": "timestamptz",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "updated_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "paid_amount",
     "type": "int4",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "paid_method",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    }
   ]
  },
@@ -545,55 +958,64 @@
     "name": "id",
     "type": "int8",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "request_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "from_status",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "to_status",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "actor_type",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "actor_id",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "proposed_slot",
     "type": "timestamptz",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "reason",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    }
   ]
  },
@@ -604,55 +1026,64 @@
     "name": "id",
     "type": "uuid",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "request_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "kind",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "text_ko",
     "type": "text",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "text_translated",
     "type": "text",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "ai_draft",
     "type": "bool",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "approved_by",
     "type": "uuid",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "sent_at",
     "type": "timestamptz",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    }
   ]
  },
@@ -663,55 +1094,64 @@
     "name": "id",
     "type": "uuid",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "request_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "tenant_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "status",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "tags",
     "type": "jsonb",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "summary",
     "type": "text",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "last_message_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "resolved_at",
     "type": "timestamptz",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    }
   ]
  },
@@ -722,55 +1162,64 @@
     "name": "id",
     "type": "int8",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "thread_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "sender",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "staff_id",
     "type": "uuid",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "text_original",
     "type": "text",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "text_translated",
     "type": "text",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "has_photo",
     "type": "bool",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "attachments",
     "type": "jsonb",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    }
   ]
  },
@@ -781,37 +1230,43 @@
     "name": "id",
     "type": "int8",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "tenant_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "actor",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "action",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "ref",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    }
   ]
  },
@@ -822,43 +1277,97 @@
     "name": "id",
     "type": "int8",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "patient_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "kind",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "request_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "status",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "read_at",
     "type": "timestamptz",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "push_subscriptions",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "patient_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "endpoint",
+    "type": "text",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "p256dh",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "auth",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
    }
   ]
  },
@@ -869,31 +1378,36 @@
     "name": "id",
     "type": "int8",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "request_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "text_original",
     "type": "text",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "text_translated",
     "type": "text",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    }
   ]
  },
@@ -904,37 +1418,104 @@
     "name": "id",
     "type": "int8",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "tenant_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "kind",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "request_id",
     "type": "uuid",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "status",
     "type": "varchar",
     "pk": false,
-    "req": false
+    "req": false,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "page_events",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "hospital_id",
+    "type": "int8",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "type",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "visitor_key",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "day",
+    "type": "date",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "lang",
+    "type": "varchar",
+    "pk": false,
+    "req": false,
+    "uq": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "target",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
    }
   ]
  },
@@ -945,31 +1526,36 @@
     "name": "id",
     "type": "int8",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "source",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "row_id",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "attempts",
     "type": "int4",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "last_tried_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    }
   ]
  },
@@ -980,25 +1566,224 @@
     "name": "id",
     "type": "int8",
     "pk": true,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "visitor_key",
     "type": "varchar",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "day",
     "type": "date",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
    },
    {
     "name": "created_at",
     "type": "timestamptz",
     "pk": false,
-    "req": true
+    "req": true,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "admin_logs",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "tenant_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "action",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "detail",
+    "type": "text",
+    "pk": false,
+    "req": false,
+    "uq": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "promo_links",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "tenant_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "name",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "code",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": true
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "disabled_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": false,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "manual_bookings",
+  "cols": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "tenant_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "slot",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "name",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "treatment",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "memo",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "status",
+    "type": "varchar",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
+   }
+  ]
+ },
+ {
+  "name": "satisfaction",
+  "cols": [
+   {
+    "name": "id",
+    "type": "int8",
+    "pk": true,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "request_id",
+    "type": "uuid",
+    "pk": false,
+    "req": true,
+    "uq": true
+   },
+   {
+    "name": "score",
+    "type": "int2",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "tags",
+    "type": "jsonb",
+    "pk": false,
+    "req": true,
+    "uq": false
+   },
+   {
+    "name": "created_at",
+    "type": "timestamptz",
+    "pk": false,
+    "req": true,
+    "uq": false
    }
   ]
  }
