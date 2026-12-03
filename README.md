@@ -112,15 +112,37 @@ subject/  docs/       기획(plan.md)·규칙(compliance.md)·백엔드 문서
 
 ## 8. 실행
 
+챗봇·예약까지 쓰려면 **백엔드(8000)와 환자 웹(5173)을 둘 다** 켭니다. 준비물: Python 3.12 + [uv](https://docs.astral.sh/uv/), Node.js.
+
+**① 환경변수** (`.env`·`.env.local`은 커밋하지 않음)
+
+| 파일 | 만드는 법 | 꼭 채울 값 |
+|---|---|---|
+| 루트 `.env` | `.env.example` 복사 | `JWT_SECRET`(32자 이상, 없으면 서버가 안 켜짐) · `DATABASE_URL`(Supabase) · 챗봇용 LLM 키 1개 이상(`LLM_PROVIDER_ORDER`에 적힌 제공자) |
+| `apps/web-platform/.env.local` | `apps/web-platform/.env.example` 복사 | `VITE_API_URL=http://localhost:8000` (비워도 같은 값) |
+
+**② 백엔드** — 저장소 맨 위 폴더에서 실행 (`ai/` 패키지를 불러오기 때문)
+
 ```bash
-# 환자 웹
-cd apps/web-platform
-npm install
-npm run dev        # http://localhost:5173
+uv sync                                                  # 처음 한 번
+uv run alembic -c backend/alembic.ini upgrade head       # DB 테이블 (처음·마이그레이션 추가 때)
+uv run python backend/scripts/load_hospitals.py          # 병원 목록 적재 (처음 한 번)
+uv run python -m uvicorn main:app --app-dir backend/src --reload --port 8000
+# 확인: http://localhost:8000/docs
 ```
 
-- 백엔드·AI: Python 3.12 + uv (`pyproject.toml`, `uv.lock`). 실행 방법은 [backend/AGENTS.md](backend/AGENTS.md)와 각 폴더 문서 참고
-- 환경변수: `.env.example`을 복사해 `.env` 작성 (**`.env`는 커밋하지 않음**)
+**③ 환자 웹** — 새 터미널에서
+
+```bash
+cd apps/web-platform
+npm install
+npm run dev        # http://localhost:5173  (병원 대시보드는 /dashboard)
+```
+
+- Windows에서 서버가 켜질 때 psycopg(DB 드라이버) 오류가 나면, 같은 터미널에서 `$env:PSYCOPG_IMPL="python"`(PowerShell) 또는 `set PSYCOPG_IMPL=python`(cmd)을 먼저 실행한 뒤 다시 켜기
+- DB 없이 대시보드만 볼 때: `backend/scripts/seed_demo.py` 맨 위 설명대로 로컬 SQLite로 실행 (포트 8010)
+- 테스트: `uv run python -m pytest` (메모리 SQLite, DB 필요 없음)
+- 그 밖의 백엔드 규칙은 [backend/AGENTS.md](backend/AGENTS.md)
 - 시연은 **가상 병원·가상 환자 데이터만** 사용
 
 ## 9. 일정
