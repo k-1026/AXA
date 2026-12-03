@@ -53,6 +53,12 @@ h3{margin:0 0 8px;font-size:14px}
 .info h4{margin:0 0 4px;font-size:14px}
 .hours{display:grid;grid-template-columns:auto 1fr;gap:1px 14px;font-size:11.5px;margin:6px 0}
 .hl{background:#fef9c3;border-radius:6px;padding:4px 6px;margin-top:6px}
+.pdepts{display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12.5px;text-align:center;margin-bottom:8px}
+.pdepts span{padding:8px 0}.pdepts .on{background:var(--soft);color:var(--accent);font-weight:700}
+.pcards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11.5px;line-height:1.6}
+.pcard small{color:var(--accent);display:block}.pcard b{font-size:13px;display:block;min-height:42px}.pcard em{font-style:normal;font-weight:700;font-size:14px;display:block}.pcard u{text-decoration:none;color:var(--sub)}
+.pcard.tw em{background:#fef9c3;border-radius:5px;animation:pop .3s ease}
 .chat{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:7px;justify-content:flex-end}
 .msg{max-width:88%;padding:7px 10px;border-radius:11px;font-size:12px;line-height:1.45;animation:pop .3s ease}
 .msg.u{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:3px}
@@ -126,7 +132,7 @@ tr.new{animation:flash 2.2s ease}
   <div class="stage solo" id="stage">
     <div class="win" id="L">
       <div class="bar"><i></i><i></i><i></i><span class="url">localhost:5173 · 환자 웹</span><span class="who p">환자 · 린 (대만)</span></div>
-      <div class="top"><span class="logo">MediDaegu</span><span class="sel" id="lang">한국어 ▾</span><span class="sel">KRW ▾</span><span class="sel" id="me">린 님</span></div>
+      <div class="top"><span class="logo">MediDaegu</span><span class="sel" id="lang">한국어 ▾</span><span class="sel" id="cur">KRW ▾</span><span class="sel" id="me">린 님</span></div>
       <div class="app">
         <div class="side" id="lside"></div>
         <div class="main" id="Lmain"></div>
@@ -155,11 +161,11 @@ tr.new{animation:flash 2.2s ease}
     <button id="play">⏸ 일시정지</button>
     <button id="restart">⟲ 처음부터</button>
     <button id="speed">1배속</button>
-    <button data-j="0">① 0:00</button><button data-j="20">② 0:20</button><button data-j="60">③ 1:00</button>
+    <button data-j="0">① 0:00</button><button data-j="18">② 0:18</button><button data-j="28">③ 0:28</button><button data-j="64">④ 1:04</button>
     <div class="prog"><div id="bar"></div></div>
     <span id="time">0:00 / 2:00</span>
   </div>
-  <div class="note">리허설 영상 — <b>발표/시연-영상-시나리오-2분.md</b> 타임라인(①·②·③)을 그대로 재현한 애니메이션이에요. 실제 녹화가 아니에요. 버튼·문구는 integration-1201 웹 화면 이름을 따랐고(AI 상담 · 화면에서 같이 보기 · AI 에이전트 · 대구 중심으로), 병원은 가상 9001만 써요. ①은 12/1 실제 화면 리허설에서 확인했고, ②·③은 로그인이 필요해 아직 실제 화면으로 확인하지 못했어요.</div>
+  <div class="note">리허설 영상 — <b>발표/시연-영상-시나리오-2분.md</b> 타임라인(①~④)을 그대로 재현한 애니메이션이에요. 실제 녹화가 아니에요. 버튼·문구는 integration-1201 웹 화면 이름을 따랐고(AI 상담 · 화면에서 같이 보기 · AI 에이전트 · 대구 중심으로), 병원은 가상 9001만 써요. ①은 12/1, ②는 12/3에 실제 화면으로 확인했고, ③·④는 로그인이 필요해 아직 실제 화면으로 확인하지 못했어요.</div>
 </div>
 
 <script>
@@ -190,6 +196,13 @@ function homeView(zh){
   <div class="recenter" id="rc" title="대구 중심으로"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#1c2430" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="#1c2430"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></div>
   <div class="filters"><span class="on">${zh?'全部':'전체'}</span><span>${zh?'皮膚科':'피부과'}</span><span>${zh?'整形外科':'성형외과'}</span><span>${zh?'內科':'내과'}</span><span>${zh?'眼科':'안과'}</span></div></div>`;
 }
+// 가격·환산 금액은 2026-12-03 실제 화면 값 (환율 적용일 12/3)
+const PRICES=[['Injectables','Botox','30,000~300,000','$746~$7,461'],['Injectables','Filler','150,000~800,000','$3,730~$19,896'],['Injectables','Contouring Injection','50,000~500,000','$1,243~$12,435'],['Pigmentation & Redness','Melasma, Spot & Pigmentation Treatment','100,000~800,000','$2,487~$19,896']];
+function priceView(derm,tw){
+  $('Lmain').innerHTML=`<div class="pdepts"><span class="${derm?'':'on'}">全部</span><span id="pdept" class="${derm?'on':''}">皮膚科</span><span>整形外科</span><span>內科</span><span>眼科</span><span>韓醫</span></div>
+  <div style="font-size:11px;color:var(--sub);margin-bottom:8px">所示金額為市場價格範圍，實際費用因醫院和診療內容而異。</div><h3>皮膚科</h3>
+  <div class="pcards">${PRICES.map(([c,n,k,t],i)=>`<div class="pcard${tw?' tw':''}" id="p${i}"><small>${c}</small><b>${n}</b><em>${tw?'約 '+t:k+' 韓元'}</em>${tw?`<u>${k} 韓元</u>`:''}</div>`).join('')}</div>`;
+}
 function bookForm(id){
   return `<h3>상담/예약</h3><div class="form" id="${id}">
   <label>병원</label><div class="f" id="f_h"></div>
@@ -211,86 +224,92 @@ function init(){
   clock=0;idx=0;anims=[];last=null;
   $('end').style.display='none';arrow(false);scene('① 환자 화면 기본');
   $('stage').classList.add('solo');$('fab').style.display='none';$('rBadge').style.display='none';
-  $('lang').textContent='한국어 ▾';$('me').textContent='로그인 / 회원가입';
+  $('lang').textContent='한국어 ▾';$('cur').textContent='KRW ▾';$('me').textContent='로그인 / 회원가입';
   side('메인',false);homeView(false);
   $('Rmain').innerHTML=`<div class="tabs"><span class="tab on">요청함</span><span class="tab">캘린더</span><span class="tab">상담 채팅</span></div><table><thead><tr><th>환자</th><th>진료</th><th>희망 일시</th><th>상태</th></tr></thead><tbody id="rq"><tr><td colspan="4" class="empty">새 요청이 없어요</td></tr></tbody></table><div id="rDetail" style="margin-top:8px"></div>`;
   document.querySelectorAll('.toast,.dock').forEach(x=>x.remove());
   cap('린은 대만 사람이에요. 6개 언어로 볼 수 있어요.','0:00 · ① 언어');
   $('cursor').style.left='-40px';
 }
-const Q='수성구에서 중국어 되는 피부과 찾아줘. 다음 주 토요일 오전에 상담받고 싶어. 대만 사람이야.';
+const Q='중구에서 중국어 되는 피부과 찾아줘. 예시 피부과의원이면 좋겠어. 다음 주 토요일 오전에 상담받고 싶어. 대만 사람이야.';
 const T=[
- // ① 0:00–0:20 전체 화면
- [1,()=>{press('lang');}],
- [2.5,()=>{$('lang').textContent='繁體中文 ▾';side('메인',true);homeView(true);}],
- [5,()=>{cap('대구 병원을 지도에서 봐요. 지도를 벗어나도…','0:05 · 지도');point('tiles',.55,.5);}],
- [6,()=>{$('tiles').style.transform='translate(-38%,-30%)';}],
- [7.5,()=>{$('tiles').style.transform='translate(-70%,-55%)';}],
- [9,()=>{cap('…‘대구 중심으로’ 버튼 한 번이면 돌아와요.','0:09 · 대구 중심으로');press('rc');}],
- [9.6,()=>{$('tiles').style.transform='none';}],
- [12,()=>{cap('언제 여는지, 어떤 언어가 되는지 바로 보여요.','0:12 · 병원 정보');point('srch',.3);typeAnim('srch','예시',.8);}],
- [13.2,()=>{$('map').appendChild(h(`<div class="sugg" id="sg"><div><b>範例皮膚科診所（虛擬）</b></div><div>範例水城皮膚科（虛擬）</div></div>`));point('sg',.4,.2);}],
- [14.2,()=>{press('sg');side('병원 정보',true);
+ // ① 0:00–0:18 전체 화면
+ [0.9,()=>{press('lang');}],
+ [2.2,()=>{$('lang').textContent='繁體中文 ▾';side('메인',true);homeView(true);}],
+ [4.5,()=>{cap('대구 병원을 지도에서 봐요. 지도를 벗어나도…','0:04 · 지도');point('tiles',.55,.5);}],
+ [5.4,()=>{$('tiles').style.transform='translate(-38%,-30%)';}],
+ [6.8,()=>{$('tiles').style.transform='translate(-70%,-55%)';}],
+ [8.1,()=>{cap('…‘대구 중심으로’ 버튼 한 번이면 돌아와요.','0:08 · 대구 중심으로');press('rc');}],
+ [8.6,()=>{$('tiles').style.transform='none';}],
+ [10.8,()=>{cap('언제 여는지, 어떤 언어가 되는지 바로 보여요.','0:10 · 병원 정보');point('srch',.3);typeAnim('srch','예시',.8);}],
+ [11.9,()=>{$('map').appendChild(h(`<div class="sugg" id="sg"><div><b>範例皮膚科診所（虛擬）</b></div><div>範例水城皮膚科（虛擬）</div></div>`));point('sg',.4,.2);}],
+ [12.8,()=>{press('sg');side('병원 정보',true);
    $('Lmain').innerHTML=`<div class="info"><h4>範例皮膚科診所（虛擬 · 示範用）</h4><span class="chip">皮膚科</span> <span class="chip">整形外科</span>
    <div class="hours"><span>週一–週五</span><span>10:00 – 19:00 (午休 13:00~14:00)</span><span>週六</span><span>10:00 – 15:00</span><span>週日</span><span>休診</span></div>
    <div class="hl" id="langbox"><b>診療·諮詢語言</b> · 可直接溝通：韓語, 英語, 中文 · 提供口譯：日語</div>
    <div style="margin-top:8px"><button class="btn" id="consult">諮詢這家醫院</button></div></div>`;}],
- [16,()=>{point('langbox',.6);}],
- [19,()=>{cap('(다음 장면 전에 언어를 한국어로 돌려 둬요)','0:19');}],
- // ② 0:20–1:00 두 화면
- [20,()=>{scene('② 예약 넣기 ↔ 받기');$('stage').classList.remove('solo');$('lang').textContent='한국어 ▾';$('me').textContent='린 님';side('상담/예약',false);
-   $('Lmain').innerHTML=bookForm('form1');cap('왼쪽은 린, 오른쪽은 병원이에요. 두 화면은 실시간으로 이어져 있어요.','0:20 · ② 두 화면');}],
- [25,()=>{cap('병원·날짜·시간·진료과를 직접 고르고…','0:25 · 직접 작성');fill('f_h','예시 피부과의원 (가상)');}],
- [26.3,()=>{fill('f_d','12/12 (토)');}],
- [27.4,()=>{fill('f_t','10:00');}],
- [28.5,()=>{fill('f_dp','피부과');}],
- [29.6,()=>{fill('f_l','中文 (繁體)');}],
- [30.7,()=>{fill('f_n','대만');}],
- [31.8,()=>{fill('f_m','색소·홍조 상담');}],
- [33,()=>{check('k1');}],
- [34,()=>{check('k2');}],
- [35.2,()=>{press('send');$('L').appendChild(h(`<div class="toast" id="t1">요청을 보냈어요 · 병원 확인 대기</div>`));}],
- [36.2,()=>{cap('보내자마자 병원에 도착해요.','0:36 · 👉 오른쪽');arrow('R');$('rBadge').style.display='inline';$('rq').innerHTML=rqRow('r1','12/12 (토) 10:00');}],
- [39,()=>{arrow(false);$('t1')&&$('t1').remove();cap('확정은 병원이 해요.','0:39 · 병원 확인');press('r1');
-   $('rDetail').innerHTML=`<div class="panel"><div class="row"><span>환자</span><span>린 · 대만 · 中文</span></div><div class="row"><span>요청</span><span>피부과 · 색소·홍조 상담</span></div><div class="row"><span>희망 일시</span><span>12/12 (토) 10:00</span></div>
+ [14.4,()=>{point('langbox',.6);}],
+ // ② 0:18–0:28 가격 둘러보기 (언어는 繁體中文 그대로)
+ [18,()=>{scene('② 가격 둘러보기');cap('가기 전에 가격도 궁금하죠.','0:18 · ② 가격 가이드');press(navEl('가격 가이드'));}],
+ [18.8,()=>{side('가격 가이드',true);priceView(false,false);}],
+ [21,()=>{cap('시술마다 가격 범위를 볼 수 있어요.','0:21 · 피부과');press('pdept');}],
+ [21.5,()=>{priceView(true,false);}],
+ [23,()=>{cap('대만 달러로 바꿔 볼 수 있어요. 실제 비용은 병원이 안내해요.','0:23 · KRW → TWD');press('cur');}],
+ [24.2,()=>{$('cur').textContent='TWD ▾';priceView(true,true);point('p3',.5,.75);}],
+ // ③ 0:28–1:04 두 화면
+ [28,()=>{scene('③ 예약 넣기 ↔ 받기');$('stage').classList.remove('solo');$('lang').textContent='한국어 ▾';$('cur').textContent='KRW ▾';$('me').textContent='린 님';side('상담/예약',false);
+   $('Lmain').innerHTML=bookForm('form1');cap('왼쪽은 린, 오른쪽은 병원이에요. 두 화면은 실시간으로 이어져 있어요.','0:28 · ③ 두 화면');}],
+ [32.5,()=>{cap('병원·날짜·시간·진료과를 직접 고르고…','0:32 · 직접 작성');fill('f_h','예시 피부과의원 (가상)');}],
+ [33.7,()=>{fill('f_d','12/9 (수)');}],
+ [34.7,()=>{fill('f_t','10:00');}],
+ [35.6,()=>{fill('f_dp','피부과');}],
+ [36.6,()=>{fill('f_l','中文 (繁體)');}],
+ [37.6,()=>{fill('f_n','대만');}],
+ [38.6,()=>{fill('f_m','색소·홍조 상담');}],
+ [39.7,()=>{check('k1');}],
+ [40.6,()=>{check('k2');}],
+ [41.7,()=>{press('send');$('L').appendChild(h(`<div class="toast" id="t1">요청을 보냈어요 · 병원 확인 대기</div>`));}],
+ [42.6,()=>{cap('보내자마자 병원에 도착해요.','0:42 · 👉 오른쪽');arrow('R');$('rBadge').style.display='inline';$('rq').innerHTML=rqRow('r1','12/9 (수) 10:00');}],
+ [45.1,()=>{arrow(false);$('t1')&&$('t1').remove();cap('확정은 병원이 해요.','0:45 · 병원 확인');press('r1');
+   $('rDetail').innerHTML=`<div class="panel"><div class="row"><span>환자</span><span>린 · 대만 · 中文</span></div><div class="row"><span>요청</span><span>피부과 · 색소·홍조 상담</span></div><div class="row"><span>희망 일시</span><span>12/9 (수) 10:00</span></div>
    <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px"><button class="btn ghost">시간 제안</button><button class="btn ghost">거절</button><button class="btn ok" id="ok1">확정</button></div></div>`;}],
- [44,()=>{point('ok1');}],
- [47,()=>{press('ok1');const s=$('r1s');s.className='st ok';s.textContent='예약 확정';$('rBadge').style.display='none';}],
- [50,()=>{cap('린에게도 바로 알림이 가요.','0:50 · 👉 왼쪽');arrow('L');$('L').appendChild(h(`<div class="toast" id="t2">🔔 예시 피부과의원 (가상)이 예약을 확정했어요</div>`));}],
- [53,()=>{arrow(false);$('t2')&&$('t2').remove();side('마이페이지',false);press(navEl('마이페이지'));
-   $('Lmain').innerHTML=`<h3>예약 관리</h3><div class="panel"><div class="row"><span>병원</span><b>예시 피부과의원 (가상)</b></div><div class="row"><span>일시</span><span>12/12 (토) 10:00</span></div><div class="row"><span>상태</span><span class="st ok">예약 확정</span></div></div>`;}],
- // ③ 1:00–1:55 챗봇 자동 예약
- [60,()=>{scene('③ 챗봇 자동 예약');side('메인',false);homeView(false);$('fab').style.display='block';$('rDetail').innerHTML='';
-   cap('이번엔 직접 고르지 않고 AI에게 말로 부탁해요.','1:00 · ③ AI 상담');point('fab');}],
- [62,()=>{press('fab');$('fab').style.display='none';
+ [49.6,()=>{point('ok1');}],
+ [52.3,()=>{press('ok1');const s=$('r1s');s.className='st ok';s.textContent='예약 확정';$('rBadge').style.display='none';}],
+ [55,()=>{cap('린에게도 바로 알림이 가요.','0:55 · 👉 왼쪽');arrow('L');$('L').appendChild(h(`<div class="toast" id="t2">🔔 예시 피부과의원 (가상)이 예약을 확정했어요</div>`));}],
+ [57.7,()=>{arrow(false);$('t2')&&$('t2').remove();side('마이페이지',false);press(navEl('마이페이지'));
+   $('Lmain').innerHTML=`<h3>예약 관리</h3><div class="panel"><div class="row"><span>병원</span><b>예시 피부과의원 (가상)</b></div><div class="row"><span>일시</span><span>12/9 (수) 10:00</span></div><div class="row"><span>상태</span><span class="st ok">예약 확정</span></div></div>`;}],
+ // ④ 1:04–1:56 챗봇 자동 예약
+ [64,()=>{scene('④ 챗봇 자동 예약');side('메인',false);homeView(false);$('fab').style.display='block';$('rDetail').innerHTML='';
+   cap('이번엔 직접 고르지 않고 AI에게 말로 부탁해요.','1:04 · ④ AI 상담');point('fab');}],
+ [65.9,()=>{press('fab');$('fab').style.display='none';
    $('L').appendChild(h(`<div class="dock" id="dock"><div class="dh"><span>🤖 AI 상담</span><span style="color:var(--sub);font-weight:400">크게 보기 · 닫기</span></div><div class="chat" id="dchat"><div class="msg b">안녕하세요! 병원·예약에 대해 물어보세요.</div></div><div class="input"><div class="box" id="din"></div><button class="btn" id="dsend">보내기</button></div></div>`));}],
- [65,()=>{cap('조건만 말하면 병원을 찾고 요청서 초안까지 써요.','1:05 · 질문');point('din',.2);typeAnim('din',Q,2.2);}],
- [67.6,()=>{press('dsend');$('din').textContent='';chatAdd('dchat',`<div class="msg u">${Q}</div>`);chatAdd('dchat',`<div class="msg b" id="dots"><span class="dots"><i></i><i></i><i></i></span></div>`);}],
- [71,()=>{$('dots').remove();chatAdd('dchat',`<div class="msg b">조건에 맞는 병원으로 상담 요청서 초안을 만들었어요. <span class="chip ai">AI 생성</span><div class="draft" style="margin-top:6px"><b>상담 요청서 초안</b>
-   <div class="row"><span>병원</span><span>예시 피부과의원 (가상)</span></div><div class="row"><span>진료과</span><span>피부과</span></div><div class="row"><span>희망 시간</span><span>12/19 (토) 10:00</span></div>
+ [68.7,()=>{cap('조건만 말하면 병원을 찾고 요청서 초안까지 써요.','1:08 · 질문');point('din',.2);typeAnim('din',Q,2.2);}],
+ [71.2,()=>{press('dsend');$('din').textContent='';chatAdd('dchat',`<div class="msg u">${Q}</div>`);chatAdd('dchat',`<div class="msg b" id="dots"><span class="dots"><i></i><i></i><i></i></span></div>`);}],
+ [74.4,()=>{$('dots').remove();chatAdd('dchat',`<div class="msg b">조건에 맞는 병원으로 상담 요청서 초안을 만들었어요. <span class="chip ai">AI 생성</span><div class="draft" style="margin-top:6px"><b>상담 요청서 초안</b>
+   <div class="row"><span>병원</span><span>예시 피부과의원 (가상)</span></div><div class="row"><span>진료과</span><span>피부과</span></div><div class="row"><span>희망 시간</span><span>12/12 (토) 10:00</span></div>
    <div style="margin-top:6px"><button class="btn ai" id="watch">화면에서 같이 보기</button></div><div style="font-size:10px;color:var(--sub);margin-top:3px">예약 화면에서 확인하고 동의한 뒤 보내 주세요 (AI는 보내지 않아요)</div></div></div>`);}],
- [76,()=>{cap('‘화면에서 같이 보기’를 누르면…','1:16');point('watch');}],
- [79,()=>{press('watch');$('watch').textContent='화면을 채우는 중…';$('watch').disabled=true;}],
- [80,()=>{$('dock').remove();side('상담/예약',false);
+ [79.1,()=>{cap('‘화면에서 같이 보기’를 누르면…','1:19');point('watch');}],
+ [82,()=>{press('watch');$('watch').textContent='화면을 채우는 중…';$('watch').disabled=true;}],
+ [82.9,()=>{$('dock').remove();side('상담/예약',false);
    $('Lmain').innerHTML=`<div class="agent" id="agent">🤖 <b>AI 에이전트</b> 대화 내용으로 예약 화면을 채우는 중이에요<div class="steps" id="steps"><span>병원</span><span>날짜</span><span>시간</span><span>진료과</span><span>상담 언어</span><span>국적</span><span>상담 내용</span></div></div>`+bookForm('form2');
-   cap('AI가 대화 내용으로 예약 화면을 직접 채워요. 무엇을 채웠는지 다 보여요.','1:20 · AI 에이전트');}],
- [82,()=>{fill('f_h','예시 피부과의원 (가상)',1);step(0);}],
- [84.5,()=>{fill('f_d','12/19 (토)',1);step(1);}],
- [87,()=>{fill('f_t','10:00',1);step(2);}],
- [89.5,()=>{fill('f_dp','피부과',1);step(3);}],
- [92,()=>{fill('f_l','中文 (繁體)',1);step(4);}],
- [94.5,()=>{fill('f_n','대만',1);step(5);}],
- [97,()=>{fill('f_m','다음 주 토요일 오전 상담 희망 · 중국어',1);step(6);}],
- [99.5,()=>{document.querySelectorAll('.f.cur').forEach(x=>x.classList.remove('cur'));$('agent').innerHTML='✅ 다 채웠어요. 예약 화면에서 확인하고 동의한 뒤 보내 주세요';}],
- [100.5,()=>{cap('AI는 보내지 않아요. 확인하고 보내는 건 린이에요.','1:40 · 동의 · 보내기');check('k1');}],
- [102,()=>{check('k2');}],
- [103.5,()=>{press('send');$('L').appendChild(h(`<div class="toast" id="t3">요청을 보냈어요 · 병원 확인 대기</div>`));}],
- [104.5,()=>{cap('병원에 바로 도착해요.','1:44 · 👉 오른쪽');arrow('R');$('rBadge').style.display='inline';
-   const tb=$('rq');tb.insertBefore(h(rqRow('r2','12/19 (토) 10:00',1)),tb.firstChild);}],
- [108,()=>{arrow(false);$('t3')&&$('t3').remove();press('r2');cap('병원은 사람이 쓴 요청서와 똑같이 받아요.','1:48 · 챗봇이 채운 요청');
-   $('rDetail').innerHTML=`<div class="panel"><div class="row"><span>환자</span><span>린 · 대만 · 中文</span></div><div class="row"><span>요청</span><span>피부과 · 토요일 오전 상담 희망</span></div><div class="row"><span>희망 일시</span><span>12/19 (토) 10:00</span></div>
+   cap('AI가 대화 내용으로 예약 화면을 직접 채워요. 무엇을 채웠는지 다 보여요.','1:22 · AI 에이전트');}],
+ [84.8,()=>{fill('f_h','예시 피부과의원 (가상)',1);step(0);}],
+ [87.2,()=>{fill('f_d','12/12 (토)',1);step(1);}],
+ [89.5,()=>{fill('f_t','10:00',1);step(2);}],
+ [91.9,()=>{fill('f_dp','피부과',1);step(3);}],
+ [94.3,()=>{fill('f_l','中文 (繁體)',1);step(4);}],
+ [96.6,()=>{fill('f_n','대만',1);step(5);}],
+ [99,()=>{fill('f_m','다음 주 토요일 오전 상담 희망 · 중국어',1);step(6);}],
+ [101.3,()=>{document.querySelectorAll('.f.cur').forEach(x=>x.classList.remove('cur'));$('agent').innerHTML='✅ 다 채웠어요. 예약 화면에서 확인하고 동의한 뒤 보내 주세요';}],
+ [102.3,()=>{cap('AI는 보내지 않아요. 확인하고 보내는 건 린이에요.','1:41 · 동의 · 보내기');check('k1');}],
+ [103.7,()=>{check('k2');}],
+ [105.1,()=>{press('send');$('L').appendChild(h(`<div class="toast" id="t3">요청을 보냈어요 · 병원 확인 대기</div>`));}],
+ [106.1,()=>{cap('병원에 바로 도착해요.','1:45 · 👉 오른쪽');arrow('R');$('rBadge').style.display='inline';
+   $('rq').insertAdjacentHTML('afterbegin',rqRow('r2','12/12 (토) 10:00',1));}],
+ [109.4,()=>{arrow(false);$('t3')&&$('t3').remove();press('r2');cap('병원은 사람이 쓴 요청서와 똑같이 받아요.','1:49 · 챗봇이 채운 요청');
+   $('rDetail').innerHTML=`<div class="panel"><div class="row"><span>환자</span><span>린 · 대만 · 中文</span></div><div class="row"><span>요청</span><span>피부과 · 토요일 오전 상담 희망</span></div><div class="row"><span>희망 일시</span><span>12/12 (토) 10:00</span></div>
    <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px"><button class="btn ghost">시간 제안</button><button class="btn ghost">거절</button><button class="btn ok">확정</button></div></div>`;}],
- [115,()=>{$('cap').innerHTML='';scene('');$('end').style.display='flex';}],
+ [116,()=>{$('cap').innerHTML='';scene('');$('end').style.display='flex';}],
 ];
 function tick(ts){
   if(last===null)last=ts;
