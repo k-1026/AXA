@@ -30,10 +30,7 @@ export const TRT: Record<string, string> = {
 export const CANCEL_REASON: Record<string, string> = {
   schedule: '일정 변경', cost: '비용', interpreter: '통역', transport: '교통', other_hospital: '다른 병원 선택', other: '기타', none: '미응답',
 };
-// 11/30 B·C 묶음 라벨: 상세 버튼 · 방문 전 질문 주제(+ 개선 제안) · 만족도 칩
-export const BUTTON: Record<string, string> = {
-  reserve: '예약하기', consult: '상담하기', call: '전화', homepage: '홈페이지', instagram: '인스타그램', email: '이메일',
-};
+// 11/30 B·C 묶음 라벨: 방문 전 질문 주제(+ 개선 제안) · 만족도 칩
 export const TOPIC: Record<string, { name: string; fix: string }> = {
   interpreter: { name: '통역·언어', fix: '상세페이지에 응대 가능 언어 표시' },
   payment: { name: '결제 수단', fix: '카드·해외 결제 가능 여부 안내' },

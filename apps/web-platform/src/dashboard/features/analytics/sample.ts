@@ -1,5 +1,4 @@
 // 프로토타입용 가상 병원과 운영 예시 데이터. 실제 병원·실제 환자 데이터가 아님 → 화면에 "예시" 배지
-import type { DeptKey } from './types';
 
 export const SAMPLE_DISTRICT = '수성구';
 
@@ -19,59 +18,6 @@ export const SETUP_ITEMS: SetupItem[] = [
 ];
 
 // ── 운영 후 예시 ──
-export const CHANNELS = [
-  { name: '메디대구 지도·목록', visits: 610, consults: 41, bookings: 16 },
-  { name: '인스타그램 링크', visits: 380, consults: 29, bookings: 5 },
-  { name: '블로그 링크', visits: 150, consults: 9, bookings: 6 },
-  { name: '유치업체 A 링크', visits: 100, consults: 7, bookings: 4 },
-];
-
-// 합계는 위 CHANNELS와 같게 (상담 86 · 예약 31). 일본어 추가 (11/30)
-export const LANGUAGES = [
-  { name: '중국어(번체)', consults: 28, bookings: 12 },
-  { name: '영어', consults: 20, bookings: 8 },
-  { name: '중국어(간체)', consults: 16, bookings: 5 },
-  { name: '베트남어', consults: 11, bookings: 1 },
-  { name: '일본어', consults: 8, bookings: 3 },
-  { name: '한국어', consults: 3, bookings: 2 },
-];
-
-export const TREATMENTS: Record<DeptKey, { name: string; views: number; consults: number }[]> = {
-  dermatology: [
-    { name: '피코 토닝', views: 420, consults: 26 },
-    { name: '리프팅 (HIFU)', views: 360, consults: 9 },
-    { name: '보톡스', views: 240, consults: 21 },
-    { name: '여드름 흉터', views: 150, consults: 12 },
-  ],
-  internal: [
-    { name: '건강검진', views: 380, consults: 28 },
-    { name: '위·대장 내시경', views: 300, consults: 8 },
-    { name: '예방접종', views: 170, consults: 15 },
-    { name: '초음파 검사', views: 140, consults: 11 },
-  ],
-  ophthalmology: [
-    { name: '라식·라섹', views: 450, consults: 25 },
-    { name: '스마일 라식', views: 330, consults: 7 },
-    { name: '백내장 (다초점)', views: 190, consults: 14 },
-    { name: '드림렌즈', views: 90, consults: 6 },
-  ],
-};
-
-export const BUTTONS = [
-  { name: '상담하기', n: 214 },
-  { name: '길찾기', n: 168 },
-  { name: '전화', n: 95 },
-  { name: '찜', n: 88 },
-  { name: '홈페이지', n: 61 },
-];
-
-export const PRE_VISIT_QUESTIONS = [
-  { name: '통역이 되나요?', n: 19, fix: '상세페이지에 응대 언어 표시' },
-  { name: '카드·위챗페이 결제', n: 14, fix: '결제 수단 안내 추가' },
-  { name: '위치·주차', n: 11, fix: '지하철역 기준 길 안내' },
-  { name: '예상 비용', n: 10, fix: '항목별 가격 범위 등록' },
-];
-
 export const FIRST_REPLY = { medianMin: 160, prevMedianMin: 210, within1h: 38, outsideHours: 27 };
 
 export const CANCEL_REASONS = [

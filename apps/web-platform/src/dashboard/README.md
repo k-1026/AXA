@@ -4,7 +4,7 @@
 
 | 주소 | 화면 | 예전 위치 |
 |---|---|---|
-| http://localhost:5173/dashboard | **메인 대시보드** (탭 4개: 홈·유입·관심·상담·예약·사후관리, 지금은 예시 데이터) | `apps/web-hospital` → 예전 `/dashboard/analytics` |
+| http://localhost:5173/dashboard | **메인 대시보드** (탭: 홈·상담·예약·사후관리·진료·결제 확인·마이 병원) | `apps/web-hospital` → 예전 `/dashboard/analytics` |
 | http://localhost:5173/dashboard/legacy | 옛 대시보드 **보관용** (상담 답장·예약 확정·사후관리 채팅·결제 확인·요금·병원 설정, 백엔드 연결). 메뉴에 없고 주소로만 열림 | `dashboard/대시보드.html` → 예전 `/dashboard` |
 
 - 예전 주소 `/dashboard/analytics#탭`은 `/dashboard#탭`으로 넘어감
