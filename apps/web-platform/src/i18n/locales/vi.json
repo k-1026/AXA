@@ -12,7 +12,7 @@
       "proposed": "{{hospital}} đã đề xuất thời gian khác.",
       "visited": "Lần khám tại {{hospital}} đã được ghi nhận hoàn tất. Bạn có thể trò chuyện sau điều trị.",
       "no_show": "Lịch hẹn tại {{hospital}} được ghi nhận là không đến.",
-      "expired": "Các ngày mong muốn trong yêu cầu gửi {{hospital}} đều đã qua.",
+      "expired": "Yêu cầu gửi {{hospital}} đã hết hạn (không có phản hồi trong 2 ngày hoặc các ngày mong muốn đều đã qua).",
       "paid": "{{hospital}} đã xác nhận thanh toán của bạn."
     },
     "reply": "{{hospital}} đã gửi {{count}} phản hồi tư vấn.",
@@ -627,7 +627,7 @@
     "accept": "Chấp nhận thời gian này",
     "proposedTime": "Thời gian đề xuất",
     "acceptMsg": "Tôi đã chấp nhận thời gian bệnh viện đề xuất ({{when}}).",
-    "expiredNote": "Tất cả ngày mong muốn đã qua nên yêu cầu này đã hết hạn.",
+    "expiredNote": "Yêu cầu này đã hết hạn vì không có phản hồi trong 2 ngày hoặc các ngày mong muốn đều đã qua.",
     "noShowNote": "Bệnh viện đã đánh dấu lịch hẹn này là không đến. Nếu muốn khám, vui lòng gửi yêu cầu đặt lịch mới."
   },
   "aftercare": {

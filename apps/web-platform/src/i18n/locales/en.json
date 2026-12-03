@@ -12,7 +12,7 @@
       "proposed": "{{hospital}} proposed another time.",
       "visited": "Your visit to {{hospital}} is marked complete. You can now use follow-up chat.",
       "no_show": "Your booking at {{hospital}} was marked as not visited.",
-      "expired": "All preferred dates for your request to {{hospital}} have passed.",
+      "expired": "Your request to {{hospital}} has expired (no answer within 2 days, or all preferred dates have passed).",
       "paid": "{{hospital}} confirmed your payment."
     },
     "reply": "{{hospital}} sent {{count}} consultation reply(s).",
@@ -627,7 +627,7 @@
     "accept": "Accept this time",
     "proposedTime": "Proposed time",
     "acceptMsg": "I accepted the time the hospital proposed ({{when}}).",
-    "expiredNote": "All preferred dates have passed, so this request has expired.",
+    "expiredNote": "This request expired because there was no answer within 2 days or all preferred dates have passed.",
     "noShowNote": "The clinic marked this booking as not attended. To visit, please send a new booking request."
   },
   "aftercare": {
