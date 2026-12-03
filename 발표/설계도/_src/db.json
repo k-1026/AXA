@@ -1440,68 +1440,6 @@
    }
   ]
  },
- "promo_links": {
-  "unique": [
-   [
-    "code"
-   ]
-  ],
-  "check": [],
-  "cols": [
-   {
-    "name": "id",
-    "type": "BIGINT",
-    "pk": true,
-    "null": false,
-    "fk": [],
-    "ondelete": []
-   },
-   {
-    "name": "tenant_id",
-    "type": "UUID",
-    "pk": false,
-    "null": false,
-    "fk": [
-     "tenants.id"
-    ],
-    "ondelete": [
-     "CASCADE"
-    ]
-   },
-   {
-    "name": "name",
-    "type": "VARCHAR(30)",
-    "pk": false,
-    "null": false,
-    "fk": [],
-    "ondelete": []
-   },
-   {
-    "name": "code",
-    "type": "VARCHAR(12)",
-    "pk": false,
-    "null": false,
-    "fk": [],
-    "ondelete": []
-   },
-   {
-    "name": "created_at",
-    "type": "TIMESTAMP WITH TIME ZONE",
-    "pk": false,
-    "null": false,
-    "fk": [],
-    "ondelete": []
-   },
-   {
-    "name": "disabled_at",
-    "type": "TIMESTAMP WITH TIME ZONE",
-    "pk": false,
-    "null": true,
-    "fk": [],
-    "ondelete": []
-   }
-  ]
- },
  "staff_users": {
   "unique": [
    [

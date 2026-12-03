@@ -1633,53 +1633,6 @@
   ]
  },
  {
-  "name": "promo_links",
-  "cols": [
-   {
-    "name": "id",
-    "type": "int8",
-    "pk": true,
-    "req": true,
-    "uq": false
-   },
-   {
-    "name": "tenant_id",
-    "type": "uuid",
-    "pk": false,
-    "req": true,
-    "uq": false
-   },
-   {
-    "name": "name",
-    "type": "varchar",
-    "pk": false,
-    "req": true,
-    "uq": false
-   },
-   {
-    "name": "code",
-    "type": "varchar",
-    "pk": false,
-    "req": true,
-    "uq": true
-   },
-   {
-    "name": "created_at",
-    "type": "timestamptz",
-    "pk": false,
-    "req": true,
-    "uq": false
-   },
-   {
-    "name": "disabled_at",
-    "type": "timestamptz",
-    "pk": false,
-    "req": false,
-    "uq": false
-   }
-  ]
- },
- {
   "name": "manual_bookings",
   "cols": [
    {

@@ -15,7 +15,7 @@ SRC = pathlib.Path(__file__).resolve().parent
 OUT = SRC.parent
 DB = json.loads((SRC / "db.json").read_text(encoding="utf-8"))
 API = {(a["method"], a["path"]): a for a in json.loads((SRC / "api.json").read_text(encoding="utf-8")) if a["path"] != "/"}
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = next((c for c in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe") if pathlib.Path(c).exists()), "google-chrome")
 BASE, DATE = "bd39405", "2026-12-03"
 
 CSS = """
@@ -145,7 +145,7 @@ def cover():
     p.zone(400, 224 + y, 600, 484)
     p.text(400, 237 + y, 600, "메디대구 플랫폼", "h c")
     p.box(420, 274 + y, 272, 130, "환자 웹", "병원 지도·정보 · 가격 가이드<br>챗봇 · 상담/예약<br>사후관리 · 마이페이지", "blue c")
-    p.box(708, 274 + y, 272, 130, "병원 대시보드", "요청함·캘린더 · 유입 분석<br>사후관리 · 진료·결제 확인<br>마이 병원", "green c")
+    p.box(708, 274 + y, 272, 130, "병원 대시보드", "요청함·캘린더 · 통계<br>사후관리 · 진료·결제 확인<br>마이 병원", "green c")
     p.box(420, 448 + y, 560, 62, "서버 (API)", "로그인 · 동의 · 예약 상태 · 알림 · 권한 확인", "c")
     p.box(420, 554 + y, 272, 134, "AI", "챗봇: 도구로 찾아서 답함<br>병원 쪽: 번역 · 답장 초안 · 대화 요약", "vio c")
     p.box(708, 554 + y, 272, 134, "데이터베이스", "병원 정보 · 계정과 동의<br>예약과 이력 · 대화", "c")
@@ -188,7 +188,7 @@ def arch():
     p.box(422, 592, 424, 58, "Vercel Cron", "매일 오전 10시: 환율 갱신 · 오래된 대화와 파일 삭제", "c")
     # 오른쪽
     p.zone(1000, 104, 352, 250); p.text(1000, 114, 352, "Supabase", "h c")
-    p.box(1016, 146, 320, 58, "PostgreSQL", "테이블 29개 · 알림 말고는 서버만 접근", "c"); p.box(1016, 214, 320, 58, "Realtime", "새 알림을 화면에 바로 전달", "c"); p.box(1016, 282, 320, 58, "Storage (비공개)", "사후관리 사진·영상, 파일당 50MB", "c")
+    p.box(1016, 146, 320, 58, "PostgreSQL", f"테이블 {len(DB)}개 · 알림 말고는 서버만 접근", "c"); p.box(1016, 214, 320, 58, "Realtime", "새 알림을 화면에 바로 전달", "c"); p.box(1016, 282, 320, 58, "Storage (비공개)", "사후관리 사진·영상, 파일당 50MB", "c")
     p.zone(1000, 374, 352, 290); p.text(1000, 384, 352, "외부 서비스", "h c")
     p.box(1016, 416, 320, 112, "LLM 3곳 (앞에서부터)", "OpenRouter: DeepSeek V4.1 Flash<br>NVIDIA NIM: Nemotron 3.5<br>Google: Gemini 3.5 Flash", "vio c")
     p.box(1016, 538, 155, 54, "한국은행 ECOS", "환율", "c"); p.box(1181, 538, 155, 54, "웹 푸시 서비스", "브라우저 회사", "c")
@@ -262,10 +262,10 @@ def ia():
     for i, (t, u, d, l) in enumerate(menus):
         p.box(62 + i * 160, 232, 152, 138, t + (lock if l else ""), f"<code>{u}</code><br>{d}", "blue c")
     p.text(64, 384, 1270, "모든 화면 공통: 위쪽에 언어(6개)·통화 선택, 알림, 로그인 · 아래쪽에 약관과 법령 안내 · 오른쪽 아래 [AI 상담] 버튼으로 챗봇 창 열기<br><code>/login</code> 로그인·회원가입 (환자 / 병원 관계자) · <code>/legal/…</code> 약관 · 그 밖의 주소는 \"찾을 수 없음\" 화면", "", "font-size:14.5px;line-height:1.55;color:#3a4a63")
-    p.zone(48, 462, 1304, 218); p.text(64, 472, 900, "병원 대시보드 <code>/dashboard</code> <span style='font-size:14px;font-weight:500;color:#4a5b75'>병원 직원 로그인 · 위쪽 탭 6개</span>", "h")
-    tabs = [("홈", "오늘 할 일 4칸<br>기간 성과 그래프<br>요청 → 체결 → 방문<br>전체 이용자 중 비율"), ("유입·관심", "환자에게 보이는 페이지<br>채널별 홍보 링크<br>언어별 상담·예약<br>누른 버튼"), ("상담·예약", "예약 현황 4칸<br>예약 캘린더<br>상담 채팅<br>AI 답장 초안"), ("사후관리", "처리 현황 6칸<br>사후관리 채팅<br>AI 요약<br>반복 키워드"), ("진료·결제 확인", "결제 금액 입력<br>이번 달 수수료<br>월별 매출 추이"), ("마이 병원", "병원 정보·진료시간<br>응대 언어<br>회원 등급 요청<br>사후관리 켜기")]
+    p.zone(48, 462, 1304, 218); p.text(64, 472, 900, "병원 대시보드 <code>/dashboard</code> <span style='font-size:14px;font-weight:500;color:#4a5b75'>병원 직원 로그인 · 위쪽 탭 5개</span>", "h")
+    tabs = [("홈", "오늘 할 일 4칸<br>기간 성과 그래프<br>요청 → 체결 → 방문<br>전체 이용자 중 비율"), ("상담·예약", "예약 현황 4칸<br>예약 캘린더<br>상담 채팅<br>AI 답장 초안"), ("사후관리", "처리 현황 6칸<br>사후관리 채팅<br>AI 요약<br>반복 키워드"), ("진료·결제 확인", "결제 금액 입력<br>이번 달 수수료<br>월별 매출 추이"), ("마이 병원", "병원 정보·진료시간<br>응대 언어<br>회원 등급 요청<br>사후관리 켜기")]
     for i, (t, d) in enumerate(tabs):
-        p.box(62 + i * 214, 508, 206, 156, t, d, "green c")
+        p.box(62 + i * 257, 508, 249, 156, t, d, "green c")
     p.zone(48, 706, 1304, 178); p.text(64, 716, 900, "관리자 페이지 <code>/admin</code> <span style='font-size:14px;font-weight:500;color:#4a5b75'>운영팀 계정만 · 한 화면</span>", "h")
     for i, (t, d) in enumerate([("운영 현황", "새로 가입한 환자 · 병원<br>오늘 접속자"), ("입점 신청", "등록번호 확인<br>승인 · 반려"), ("회원 등급과 수수료", "기본 · 프리미엄 관리<br>월 정산, 상한 확인"), ("변경 기록", "승인·등급 변경 이력<br>메모")]):
         p.box(62 + i * 321, 752, 313, 112, t, d, "c")
@@ -334,17 +334,17 @@ def ui_patient():
 def ui_hospital():
     return shots("2-4", "병원 · 관리자 화면", "병원 직원은 오늘 할 일부터, 운영팀은 승인과 정산을", "실제 앱 화면. 병원·환자·금액은 모두 가상 데이터", [
         ("병원-홈", "대시보드 홈", "/dashboard", "오늘 할 일 4칸, 기간 성과, 요청 → 체결 → 방문", "칸을 누르면 해당 탭으로 이동. 기간을 바꾸면 직전 같은 기간과 비교", "GET /tenant/analytics/summary · series"),
-        ("병원-상담예약", "상담·예약", "탭 3", "대기·제안·확정 수, 예약 캘린더, 상담 채팅", "날짜를 누르면 확정·제안·거절 처리와 수기 예약 추가. 답장은 AI 초안을 고쳐서 직접 보냄", "POST /tenant/booking-requests/{id}/{action}"),
-        ("병원-사후관리", "사후관리", "탭 4", "처리 현황, 환자 채팅, 반복 키워드, 기다린 시간 색", "대화를 열면 열람 기록이 남음. [AI 요약]으로 긴 대화를 한 줄로 정리", "GET · POST /tenant/aftercare/{id}/…"),
-        ("병원-결제확인", "진료·결제 확인", "탭 5", "결제 확인 진료비, 수수료, 입력 대기, 월별 매출", "방문 완료 건에 금액과 결제 수단을 넣으면 등급 요율로 수수료를 계산", "POST …/{id}/paid"),
-        ("병원-마이병원", "마이 병원", "탭 6", "연락처, 응대·통역 언어, 진료시간, 회원 등급", "언어를 저장하면 환자 화면에 나옴. 연락처·진료시간 수정은 아직 그 브라우저에만 저장됨", "PATCH /tenant/me"),
+        ("병원-상담예약", "상담·예약", "탭 2", "대기·제안·확정 수, 예약 캘린더, 상담 채팅", "날짜를 누르면 확정·제안·거절 처리와 수기 예약 추가. 답장은 AI 초안을 고쳐서 직접 보냄", "POST /tenant/booking-requests/{id}/{action}"),
+        ("병원-사후관리", "사후관리", "탭 3", "처리 현황, 환자 채팅, 반복 키워드, 기다린 시간 색", "대화를 열면 열람 기록이 남음. [AI 요약]으로 긴 대화를 한 줄로 정리", "GET · POST /tenant/aftercare/{id}/…"),
+        ("병원-결제확인", "진료·결제 확인", "탭 4", "결제 확인 진료비, 수수료, 입력 대기, 월별 매출", "방문 완료 건에 금액과 결제 수단을 넣으면 등급 요율로 수수료를 계산", "POST …/{id}/paid"),
+        ("병원-마이병원", "마이 병원", "탭 5", "연락처, 응대·통역 언어, 진료시간, 회원 등급", "언어를 저장하면 환자 화면에 나옴. 연락처·진료시간 수정은 아직 그 브라우저에만 저장됨", "PATCH /tenant/me"),
         ("관리자", "관리자", "/admin", "새 회원·접속자, 입점 신청, 병원별 수수료와 상한", "[관리]에서 등급·기간·정지를 바꾸면 변경 기록이 남음. 수수료와 회원비를 더해 상한을 넘는지 보여 줌", "GET · PATCH /admin/tenants")])
 
 
 # ------------------------------------------------------------------ 3. DB 설계서
 def erd():
     n, m = len(DB), sum(len(t["cols"]) for t in DB.values())
-    p = Page("3-1", "ERD", f"테이블 {n}개. 상자에는 중요한 컬럼만 적음 (전체 {m}개 컬럼은 3-3과 부록 A)", "근거: backend/src/modules/*/models.py (Alembic 0022까지)")
+    p = Page("3-1", "ERD", f"테이블 {n}개. 상자에는 중요한 컬럼만 적음 (전체 {m}개 컬럼은 3-3과 부록 A)", "근거: backend/src/modules/*/models.py (Alembic 0023까지)")
     W, GX = 184, 40
     X = [48 + i * (W + GX) for i in range(6)]
     Y = [94, 240, 402, 600, 762]
@@ -373,7 +373,6 @@ def erd():
     e(1, 4, "hospital_departments", ["PK hospital_id (FK)", "PK dept_code (FK)"], "")
     e(2, 4, "staff_users", ["PK id", "FK tenant_id", "email (유일)", "role"], "green")
     e(3, 4, "manual_bookings", ["PK id", "FK tenant_id", "slot · status"], "green")
-    e(4, 4, "promo_links", ["PK id", "FK tenant_id", "code (유일)"], "green")
     e(1, 5, "departments", ["PK code", "hira_code"], "")
     e(2, 5, "admin_logs", ["PK id", "FK tenant_id", "action · detail"], "")
     e(3, 5, "audit_logs", ["PK id", "FK tenant_id", "actor · action · ref"], "green")
@@ -401,7 +400,7 @@ def erd():
     y = L("hospital_departments")[1]; p.rel([(X[3] + W, y), (X[4], y)]); p.rel(H(R("hospitals", .25), g(3), L("hospital_hours")))
     p.rel([(X[5], E["departments"][1] + 38), (X[4] + W, E["departments"][1] + 38)])
     y = L("staff_users", .4)[1]; p.rel([(X[3] + W, y), (X[4], y)])
-    a = R("tenants", .62); lane = g(3, .68); p.rel(H(a, lane, L("manual_bookings"))); p.rel(H(a, lane, L("promo_links")))
+    a = R("tenants", .62); lane = g(3, .68); p.rel(H(a, lane, L("manual_bookings")))
     yy = Y[3] - 18; p.rel([a, (lane, a[1]), (lane, yy), (g(4), yy), (g(4), L("admin_logs")[1]), L("admin_logs")]); p.rel([a, (lane, a[1]), (lane, yy), (g(4), yy), (g(4), L("audit_logs")[1]), L("audit_logs")])
     b = L("staff_users", .85); p.rel([b, (g(3, .3), b[1]), (g(3, .3), R("aftercare_messages")[1]), R("aftercare_messages")])
     ym = Y[4] - 16; p.rel([b, (g(3, .3), b[1]), (g(3, .3), ym), (X[2] + W / 2, ym), D("replies")])
@@ -502,7 +501,7 @@ def api_list():
     p.text(48, 96, 600, "내부 연계: 화면 → 서버", "h")
     who = lambda rows: " · ".join(sorted({API[(m, u)]["auth"] for m, u, _, _ in rows} - {"-"}, key=["환자", "직원", "관리자", "내부 키"].index) + (["로그인 없이"] if any(API[(m, u)]["auth"] == "-" for m, u, _, _ in rows) else []))
     use = {"인증": "가입, 로그인, 로그아웃", "내 정보": "내 정보, 체류 형태, 탈퇴", "병원 정보·환율": "병원 목록·상세, 언어, 환율, 방문 기록", "챗봇": "질문과 답, 지난 대화", "예약 (환자)": "요청, 수락, 취소, 질문, 만족도", "사후관리 (환자)": "채팅, 사진·영상 올리기", "알림": "알림 목록, 실시간, 웹 푸시",
-           "예약 (병원)": "요청 처리, 답장, AI 초안, 수기 예약", "사후관리 (병원)": "채팅, 처리 상태, AI 요약", "병원 통계": "기간 성과, 유입, 매출", "병원 설정·기록": "계정, 등급, 홍보 링크, 열람 기록", "관리자": "입점 승인, 등급, 정산, 기록", "시스템": "상태 확인, 정기 작업"}
+           "예약 (병원)": "요청 처리, 답장, AI 초안, 수기 예약", "사후관리 (병원)": "채팅, 처리 상태, AI 요약", "병원 통계": "기간 성과, 예약·사후관리 지표, 매출", "병원 설정·기록": "계정, 등급, 열람 기록", "관리자": "입점 승인, 등급, 정산, 기록", "시스템": "상태 확인, 정기 작업"}
     p.text(48, 126, 600, T([[g, str(len(r)), who(r), use[g]] for g, _, r in APIS] + [["합계", str(len(API)), "", ""]], ["묶음", "개수", "누가 부르나", "하는 일"], "tb", (130, 40, 160)), "")
     p.text(676, 96, 676, "외부 연계: 서버·브라우저 → 외부 서비스", "h")
     p.text(676, 126, 676, T([
@@ -652,7 +651,7 @@ toc = [("1. 시스템 아키텍처 설계서", "구성도 · 기술 스택 · �
 main[0].html[main[0].toc] = '<div class="abs" style="left:48px;top:732px;width:820px">' + T([[a, b, c + "쪽"] for a, b, c in toc], cls="tb", w=(240,)) + "</div>"
 html = (f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>메디대구 설계도</title><style>{CSS}</style></head><body>'
         + "\n".join(p.render(i + 1, len(pages)) for i, p in enumerate(pages)) + "</body></html>")
-src = OUT / "메디대구-설계도.html"
+src = OUT / "메디대구-설계도-수정.html"
 src.write_text(html, encoding="utf-8")
-subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={OUT / '메디대구-설계도.pdf'}", src.as_uri()], check=True, capture_output=True)
+subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={OUT / '메디대구-설계도-수정.pdf'}", src.as_uri()], check=True, capture_output=True)
 print("ok", len(pages), "쪽", OUT)

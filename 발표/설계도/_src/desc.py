@@ -60,7 +60,6 @@ TABLES = {
         "id": "번호", "kind": "request · status · question · aftercare", "status": "환자가 바꾼 상태"}),
     "manual_bookings": ("수기 예약", "전화·방문 접수. 수수료와 무관", {
         "id": "예약 번호", "slot": "예약 시간 (UTC)", "name": "호칭 (실명 대신)", "treatment": "진료 내용", "memo": "메모", "status": "confirmed · visited · no_show · cancelled"}),
-    "promo_links": ("홍보 링크", "지금은 링크 저장까지만", {"id": "번호", "name": "링크 이름", "code": "링크 코드", "disabled_at": "끈 때"}),
     "audit_logs": ("열람 기록", "직원이 무엇을 봤는지 (내용 제외)", {"id": "번호", "actor": "직원 번호", "action": "한 일 (예: booking.view)", "ref": "대상 (종류:번호)"}),
     "admin_logs": ("관리자 변경 기록", "승인·등급 변경·메모", {"id": "번호", "action": "approve · reject · update · memo", "detail": "바뀐 값 또는 메모"}),
     "exchange_rates": ("환율", "하루 1번 갱신", {
@@ -108,13 +107,13 @@ APIS = [
         ("GET", "/tenant/aftercare", "대화 목록", "대화 목록"), ("GET", "/tenant/aftercare/{thread_id}", "대화 보기", "대화 1건"), ("PATCH", "/tenant/aftercare/{thread_id}", "처리 상태·키워드 바꾸기", "대화 1건"),
         ("POST", "/tenant/aftercare/{thread_id}/messages", "답장 보내기", "대화 1건"), ("POST", "/tenant/aftercare/{thread_id}/summary", "AI 요약·키워드", "대화 1건")]),
     ("병원 통계", "tenant", [
-        ("GET", "/tenant/analytics/summary", "기간 성과 요약", "지표"), ("GET", "/tenant/analytics/series", "그래프용 기간별 숫자", "구간별 지표"), ("GET", "/tenant/analytics/inflow", "언어·진료항목별 관심", "지표"),
+        ("GET", "/tenant/analytics/summary", "기간 성과 요약", "지표"), ("GET", "/tenant/analytics/series", "그래프용 기간별 숫자", "구간별 지표"), ("GET", "/tenant/analytics/inflow", "언어·방문 전 질문 집계 (지난달 한마디)", "지표"),
         ("GET", "/tenant/analytics/booking", "첫 답변 시간·취소 사유", "지표"), ("GET", "/tenant/analytics/aftercare", "키워드·첫 답변 시간", "지표"),
         ("GET", "/tenant/analytics/revenue", "월별 결제 확인 금액", "월별 금액"), ("GET", "/tenant/analytics/share", "전체 이용자 중 우리 병원 비율", "비율")]),
     ("병원 설정·기록", "tenant", [
         ("GET", "/tenant/me", "우리 병원 계정 보기", "병원 계정"), ("PATCH", "/tenant/me", "사후관리·응대 언어 설정", "병원 계정"), ("POST", "/tenant/me/plan-request", "회원 등급 변경 요청", "병원 계정"),
-        ("DELETE", "/tenant/me/plan-request", "등급 변경 요청 취소", "병원 계정"), ("GET", "/tenant/promo-links", "홍보 링크 목록", "링크 목록"), ("POST", "/tenant/promo-links", "홍보 링크 만들기", "링크 1건"),
-        ("POST", "/tenant/promo-links/{link_id}/disable", "홍보 링크 끄기", "링크 1건"), ("GET", "/tenant/audit-logs", "열람 기록 보기", "기록 목록")]),
+        ("DELETE", "/tenant/me/plan-request", "등급 변경 요청 취소", "병원 계정"), 
+        ("GET", "/tenant/audit-logs", "열람 기록 보기", "기록 목록")]),
     ("관리자", "admin", [
         ("GET", "/admin/summary", "새 회원·접속자 수", "숫자 3개"), ("GET", "/admin/tenants", "입점 병원·월 정산 목록", "병원 목록"), ("POST", "/admin/tenants/{tenant_id}/approve", "입점 승인", "병원 1곳"),
         ("POST", "/admin/tenants/{tenant_id}/reject", "입점 반려", "병원 1곳"), ("PATCH", "/admin/tenants/{tenant_id}", "등급·기간·상태 바꾸기", "병원 1곳"),

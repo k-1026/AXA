@@ -766,32 +766,6 @@
  },
  {
   "method": "GET",
-  "path": "/tenant/promo-links",
-  "auth": "직원",
-  "body": [],
-  "query": [],
-  "status": "200"
- },
- {
-  "method": "POST",
-  "path": "/tenant/promo-links",
-  "auth": "직원",
-  "body": [
-   "name*"
-  ],
-  "query": [],
-  "status": "201"
- },
- {
-  "method": "POST",
-  "path": "/tenant/promo-links/{link_id}/disable",
-  "auth": "직원",
-  "body": [],
-  "query": [],
-  "status": "200"
- },
- {
-  "method": "GET",
   "path": "/tenant/manual-bookings",
   "auth": "직원",
   "body": [],
