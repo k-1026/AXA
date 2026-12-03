@@ -28,6 +28,13 @@ def test_settings(monkeypatch):
     from modules.auth import attempts
 
     attempts.reset_all()  # 로그인 시도 기록은 모듈 전역 → 테스트마다 비움
+    # 방문 완료·노쇼는 예약한 날부터 (12/2). 다른 기능 테스트는 미래 예약을 바로 방문 완료하므로 기본은 "먼 미래 오늘"
+    # 날짜 규칙을 보는 테스트(test_booking_visit_date.py)만 오늘을 정해서 바꿈
+    from datetime import date
+
+    from modules.booking import service as booking_service
+
+    monkeypatch.setattr(booking_service, "_today_kst", lambda: date(2099, 1, 1))
     yield
     get_settings.cache_clear()
     get_engine.cache_clear()

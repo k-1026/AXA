@@ -1,6 +1,7 @@
 // "마이 병원" 탭: 환자 병원 상세 페이지에 나가는 병원 정보를 병원이 직접 고치기 + 회원 등급 바꾸기
 // - 병원 정보: 공공데이터(/data/hospitals.json) 값을 기본으로, 고친 값은 features/hospital/overrides.ts 에 저장
 //   (지금은 이 브라우저에만 → 같은 브라우저의 환자 화면 /hospitals/:id 에 반영. 백엔드 API가 생기면 그 파일만 교체)
+// - 응대·통역 언어만 서버에 저장 (12/2, PATCH /tenant/me) → 모든 환자 화면의 병원 상세·언어 필터·챗봇에 반영
 // - 회원 등급: membership.ts (진료·결제 확인 탭의 수수료율이 이 값을 따름)
 import { useEffect, useState } from 'react';
 import type { TabProps } from './props';
@@ -9,7 +10,9 @@ import { readStaffToken } from '../../../../features/staff/staffSession';
 import { clearOverride, saveOverride, type HospitalEdit } from '../../../../features/hospital/overrides';
 import type { Hospital } from '../../../../features/hospital/types';
 import { loadHospitalProfile, refreshHospitalProfile, type HospitalProfile } from '../hospitalProfile';
-import { TIERS, saveTier, useTier, type Tier } from '../membership';
+import { TIERS, saveTier, tierFromServer, useTier, type Tier } from '../membership';
+import { call } from '../bookingShared';
+import { FIELD_EVENT, SAVED_EVENT, takePendingField } from '../insight';
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 const TIMES = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`); // 06:00~22:00
@@ -21,16 +24,18 @@ const RANGE = /^\d{2}:\d{2}~\d{2}:\d{2}$/;
 type Form = {
   addr: string; tel: string; email: string; url: string; instagram: string;
   hours: ([string, string] | null)[]; lunchWeek: string; lunchSat: string; rcvWeek: string; rcvSat: string; holidayClosed: boolean;
-  parking: string; parkingFee: '' | 'yes' | 'no'; parkingNote: string; languages: string[];
+  parking: string; parkingFee: '' | 'yes' | 'no'; parkingNote: string; languages: string[]; interpret: string[];
 };
 
-const toForm = (h: Hospital): Form => ({
+const toForm = (h: Hospital, p?: HospitalProfile): Form => ({
   addr: h.addr ?? '', tel: h.tel ?? '', email: h.email ?? '', url: h.url ?? '', instagram: h.instagram ?? '',
   hours: Array.from({ length: 7 }, (_, i) => h.hours?.[i] ?? null),
   lunchWeek: h.lunchWeek ?? '', lunchSat: h.lunchSat ?? '', rcvWeek: h.rcvWeek ?? '', rcvSat: h.rcvSat ?? '',
   holidayClosed: h.holiday === 'closed',
   parking: h.parking != null ? String(h.parking) : '', parkingFee: h.parkingFee == null ? '' : h.parkingFee ? 'yes' : 'no',
-  parkingNote: h.parkingNote ?? '', languages: h.languages ?? ['ko'],
+  parkingNote: h.parkingNote ?? '',
+  // 직접 응대·통역 지원 언어는 서버 값 (없으면 예전에 이 브라우저에 저장한 값 → 한국어)
+  languages: p?.directLanguages ?? h.languages ?? ['ko'], interpret: p?.interpretLanguages ?? [],
 });
 
 function check(f: Form): string {
@@ -40,7 +45,7 @@ function check(f: Form): string {
   for (const [k, v] of [['평일 점심시간', f.lunchWeek], ['토요일 점심시간', f.lunchSat]] as const) if (v && !RANGE.test(v)) return `${k}은 "13:00~14:00"처럼 써 주세요`;
   if (f.hours.some((x) => x && x[0] >= x[1])) return '진료 시작 시간이 끝나는 시간보다 늦은 요일이 있어요';
   if (f.parking && !(Number(f.parking) >= 0)) return '주차 대수는 숫자로 써 주세요';
-  if (!f.languages.length) return '진료·상담 언어를 하나 이상 골라 주세요';
+  if (!f.languages.length) return '직접 응대 언어를 하나 이상 골라 주세요';
   return '';
 }
 
@@ -49,7 +54,7 @@ const toEdit = (f: Form): HospitalEdit => ({
   hours: f.hours, lunchWeek: f.lunchWeek.trim(), lunchSat: f.lunchSat.trim(), rcvWeek: f.rcvWeek.trim(), rcvSat: f.rcvSat.trim(),
   sunday: f.hours[6] ? '' : 'closed', holiday: f.holidayClosed ? 'closed' : '',
   parking: f.parking === '' ? undefined : Number(f.parking), parkingFee: f.parkingFee === '' ? undefined : f.parkingFee === 'yes',
-  parkingNote: f.parkingNote.trim(), languages: f.languages,
+  parkingNote: f.parkingNote.trim(),
 });
 
 export default function MyHospitalTab(_: TabProps) {
@@ -61,22 +66,57 @@ export default function MyHospitalTab(_: TabProps) {
   const load = () => {
     loadHospitalProfile(readStaffToken()).then((p) => {
       setProfile(p);
-      if (p?.hospital) { setForm(toForm(p.hospital)); setState('ok'); } else setState('none');
+      if (p?.hospital) { setForm(toForm(p.hospital, p)); setState('ok'); } else setState('none');
     });
   };
   useEffect(load, []);
 
+  // 지난달 한마디의 바로가기 (insight.ts goToField): 칸 묶음으로 스크롤 + 첫 입력에 포커스 + 잠깐 강조
+  const loaded = !!form;
+  useEffect(() => {
+    if (!loaded) return;
+    const focus = () => {
+      const f = takePendingField();
+      const box = f && document.getElementById(`mh-${f}`);
+      if (!box) return;
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      box.querySelector<HTMLElement>('input, select')?.focus({ preventScroll: true });
+      box.classList.add('is-target');
+      window.setTimeout(() => box.classList.remove('is-target'), 1800);
+    };
+    focus();
+    window.addEventListener(FIELD_EVENT, focus);
+    return () => window.removeEventListener(FIELD_EVENT, focus);
+  }, [loaded]);
+
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f));
   const setDay = (i: number, v: [string, string] | null) => setForm((f) => (f ? { ...f, hours: f.hours.map((x, j) => (j === i ? v : x)) } : f));
 
-  const save = () => {
+  // 한 언어는 직접 응대·통역 지원 중 한쪽에만
+  const toggleLang = (k: 'languages' | 'interpret', code: string, on: boolean) => setForm((f) => {
+    if (!f) return f;
+    const other = k === 'languages' ? 'interpret' : 'languages';
+    return { ...f, [k]: on ? [...f[k], code] : f[k].filter((x) => x !== code), [other]: on ? f[other].filter((x) => x !== code) : f[other] };
+  });
+
+  const save = async () => {
     if (!form || !profile?.hospital) return;
     const err = check(form);
     if (err) return setMsg({ ok: false, text: err });
     saveOverride(profile.hospital.id, toEdit(form));
+    // 응대·통역 언어는 서버에 (모든 환자 화면·챗봇에 반영)
+    let langsSaved = true;
+    try {
+      await call('/tenant/me', { method: 'PATCH', body: JSON.stringify({ direct_languages: form.languages, interpret_languages: form.interpret }) });
+    } catch {
+      langsSaved = false;
+    }
     refreshHospitalProfile();
-    setMsg({ ok: true, text: '저장했어요. 환자 병원 상세 페이지에 바로 반영돼요 (지금은 이 브라우저에서만 — 백엔드 연결 전)' });
+    setMsg(langsSaved
+      ? { ok: true, text: '저장했어요. 응대·통역 언어는 모든 환자 화면과 챗봇에 반영돼요. 그 밖의 칸은 지금은 이 브라우저에서만 보여요' }
+      : { ok: false, text: '응대·통역 언어를 서버에 저장하지 못했어요. 잠시 뒤 다시 저장해 주세요 (그 밖의 칸은 이 브라우저에 저장됨)' });
     load();
+    window.dispatchEvent(new Event(SAVED_EVENT));
   };
   const reset = () => {
     if (!profile?.hospital || !window.confirm('병원이 고친 정보를 모두 지우고 공공데이터 원래 값으로 돌릴까요?')) return;
@@ -84,6 +124,7 @@ export default function MyHospitalTab(_: TabProps) {
     refreshHospitalProfile();
     setMsg({ ok: true, text: '공공데이터 원래 값으로 돌렸어요' });
     load();
+    window.dispatchEvent(new Event(SAVED_EVENT));
   };
 
   return (
@@ -102,7 +143,7 @@ export default function MyHospitalTab(_: TabProps) {
             <p className="mini">{profile.name} · 공공데이터(심평원) 값을 기본으로 보여 줘요. 고친 칸은 환자 화면에 &ldquo;병원이 직접 수정한 정보 포함&rdquo;으로 표시돼요</p>
 
             <div className="mh-sections">
-              <fieldset className="mh-box">
+              <fieldset className="mh-box" id="mh-contact">
                 <legend>연락처·주소</legend>
                 <div className="form-grid">
                   <label className="span2"><span>주소</span><input value={form.addr} onChange={(e) => set('addr', e.target.value)} maxLength={200} /></label>
@@ -113,21 +154,25 @@ export default function MyHospitalTab(_: TabProps) {
                 </div>
               </fieldset>
 
-              <fieldset className="mh-box">
+              <fieldset className="mh-box" id="mh-languages">
                 <legend>진료·상담 언어</legend>
-                <div className="mh-langs">
-                  {LANGS.map(([code, name]) => (
-                    <label key={code} className={`mh-chip${form.languages.includes(code) ? ' is-on' : ''}`}>
-                      <input type="checkbox" checked={form.languages.includes(code)}
-                        onChange={(e) => set('languages', e.target.checked ? [...form.languages, code] : form.languages.filter((x) => x !== code))} />
-                      {name}
-                    </label>
-                  ))}
-                </div>
-                <p className="mini">직원이 직접 응대할 수 있는 언어만 골라 주세요. 통역 연결은 메모로 따로 안내하면 좋아요</p>
+                {([['languages', '직접 응대 (직원이 그 언어로 바로 대화)'], ['interpret', '통역 지원 (통역사·통역 서비스로 연결)']] as const).map(([k, label]) => (
+                  <div key={k} className="mh-lang-group">
+                    <b className="mini">{label}</b>
+                    <div className="mh-langs">
+                      {LANGS.filter(([code]) => k === 'languages' || code !== 'ko').map(([code, name]) => (
+                        <label key={code} className={`mh-chip${form[k].includes(code) ? ' is-on' : ''}`}>
+                          <input type="checkbox" checked={form[k].includes(code)} onChange={(e) => toggleLang(k, code, e.target.checked)} />
+                          {name}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <p className="mini">저장하면 환자 병원 상세·언어 필터·챗봇에 나와요. 한 언어는 한쪽에만 고를 수 있어요</p>
               </fieldset>
 
-              <fieldset className="mh-box mh-wide">
+              <fieldset className="mh-box mh-wide" id="mh-hours">
                 <legend>진료시간</legend>
                 <div className="mh-hours">
                   {DAYS.map((d, i) => {
@@ -157,7 +202,7 @@ export default function MyHospitalTab(_: TabProps) {
                 <p className="mini">진료시간은 상담 채팅의 대기 시간(진료시간 기준) 계산에도 쓰여요. 환자의 예약 가능 시간 검사(서버)는 백엔드 연결 전이라 아직 원래 값을 써요</p>
               </fieldset>
 
-              <fieldset className="mh-box">
+              <fieldset className="mh-box" id="mh-parking">
                 <legend>주차</legend>
                 <div className="form-grid">
                   <label><span>주차 가능 대수</span><input inputMode="numeric" value={form.parking} onChange={(e) => set('parking', e.target.value.replace(/[^\d]/g, ''))} placeholder="예: 10" /></label>
@@ -187,39 +232,81 @@ export default function MyHospitalTab(_: TabProps) {
   );
 }
 
+// 회원제 (요금안 v4)
+// - 로그인한 병원: 등급은 서버 값. 다른 등급을 고르고 [변경 요청 보내기] → 메디대구 관리자가 수락하면 바뀜 (12/2, POST /tenant/me/plan-request)
+//   요청 중에는 "요청 중" 표시 + [요청 취소], 끝나면 결과(수락·거절)를 한 줄로
+// - 로그인 없는 미리보기: 이 브라우저에서만 바꿔 봄 (예전 그대로)
+type PlanMe = { plan: Tier; plan_request: Tier | null; plan_request_result: 'approved' | 'rejected' | null };
+
 function MembershipCard() {
   const tier = useTier();
+  const fixed = tierFromServer();
+  const [me, setMe] = useState<PlanMe | null>(null);
   const [pick, setPick] = useState<Tier>(tier);
   const [done, setDone] = useState('');
-  useEffect(() => setPick(tier), [tier]);
+  const [busy, setBusy] = useState(false);
+  const now: Tier = fixed && me ? me.plan : tier; // 지금 등급
+  const asked = fixed ? me?.plan_request ?? null : null; // 대기 중인 요청
+  useEffect(() => setPick(asked ?? now), [now, asked]);
+  useEffect(() => {
+    if (!fixed) return;
+    let alive = true;
+    call<PlanMe>('/tenant/me').then((r) => { if (alive) setMe(r); }).catch(() => {});
+    return () => { alive = false; };
+  }, [fixed]);
+
+  const rateLine = (a: Tier, b: Tier) => `수수료율 ${Math.round(TIERS[a].rate * 100)}% → ${Math.round(TIERS[b].rate * 100)}%`;
   const change = () => {
-    if (pick === tier) return;
-    if (!window.confirm(`${TIERS[pick].name}(으)로 바꿀까요?\n수수료율이 ${Math.round(TIERS[tier].rate * 100)}% → ${Math.round(TIERS[pick].rate * 100)}%로 바뀌어요 (진료·결제 확인 탭에 바로 반영)`)) return;
+    if (pick === now) return;
+    if (!window.confirm(`${TIERS[pick].name}(으)로 바꿀까요?
+${rateLine(now, pick)}로 바뀌어요 (진료·결제 확인 탭에 바로 반영)`)) return;
     saveTier(pick);
-    setDone(`${TIERS[pick].name}(으)로 바꿨어요 (이 브라우저에 저장 · 백엔드 연결 전)`);
+    setDone(`${TIERS[pick].name}(으)로 바꿨어요 (이 브라우저에 저장 · 미리보기)`);
+  };
+  const send = async (method: 'POST' | 'DELETE') => {
+    if (method === 'POST' && (pick === now
+      || !window.confirm(`${TIERS[pick].name}(으)로 변경을 요청할까요?
+메디대구 운영팀이 수락하면 ${rateLine(now, pick)}로 바뀌어요. 그때까지는 지금 등급 그대로예요.`))) return;
+    setBusy(true);
+    setDone('');
+    try {
+      const r = await call<PlanMe>('/tenant/me/plan-request', method === 'POST' ? { method, body: JSON.stringify({ plan: pick }) } : { method });
+      setMe(r);
+      setDone(method === 'POST' ? `${TIERS[pick].name}(으)로 변경을 요청했어요. 수락되면 바뀌어요` : '요청을 취소했어요');
+    } catch {
+      setDone('요청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요');
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <section className="card card-wide">
       <header className="card-head">
         <span className="badge badge-setup">설정</span>
         <h3>회원제</h3>
-        <span className="mini">지금: <b>{TIERS[tier].name}</b></span>
+        <span className="mini">지금: <b>{TIERS[now].name}</b>{asked && <> · <b>{TIERS[asked].name}</b>(으)로 변경 요청 중</>}</span>
       </header>
       <div className="mh-plans" role="radiogroup" aria-label="회원 등급">
         {(Object.keys(TIERS) as Tier[]).map((t) => (
           <label key={t} className={`mh-plan${pick === t ? ' is-on' : ''}`}>
-            <input type="radio" name="tier" checked={pick === t} onChange={() => setPick(t)} />
-            <span className="mh-plan-top"><b>{TIERS[t].name}</b>{tier === t && <span className="badge badge-live">사용 중</span>}</span>
+            <input type="radio" name="tier" checked={pick === t} disabled={busy || !!asked} onChange={() => setPick(t)} />
+            <span className="mh-plan-top"><b>{TIERS[t].name}</b>{now === t && <span className="badge badge-live">사용 중</span>}{asked === t && <span className="badge badge-setup">요청 중</span>}</span>
             <span className="mh-plan-rate">수수료 {Math.round(TIERS[t].rate * 100)}%</span>
             <span className="mini">{TIERS[t].desc}</span>
           </label>
         ))}
       </div>
       <p className="mini">기능은 두 등급이 같아요 (상담·예약·사후관리·통계 모두). 방문이 많은 병원(월 4건 이상)은 프리미엄이 유리해요 · 수수료는 고시 상한(의원 30%) 안 · 금액은 가정값</p>
+      {fixed && !asked && !done && me?.plan_request_result && (
+        <p className="mini">{me.plan_request_result === 'approved' ? '지난 등급 변경 요청이 수락됐어요.' : '지난 등급 변경 요청은 수락되지 않았어요. 궁금한 점은 메디대구 운영팀에 문의해 주세요.'}</p>
+      )}
       {done && <p className="dlg-toast" role="status">{done}</p>}
       <div className="day-acts">
-        <button type="button" className="btn mh-save" onClick={change} disabled={pick === tier}>이 등급으로 바꾸기</button>
+        {!fixed ? <button type="button" className="btn mh-save" onClick={change} disabled={pick === now}>이 등급으로 바꾸기</button>
+          : asked ? <button type="button" className="btn-ghost" onClick={() => send('DELETE')} disabled={busy}>요청 취소</button>
+          : <button type="button" className="btn mh-save" onClick={() => send('POST')} disabled={busy || !me || pick === now}>변경 요청 보내기</button>}
       </div>
+      {fixed && <p className="mini">등급은 메디대구에 등록된 값이에요 (정산에 쓰는 값과 같음). 변경은 요청을 보내면 운영팀이 확인한 뒤 바뀌어요.</p>}
     </section>
   );
 }

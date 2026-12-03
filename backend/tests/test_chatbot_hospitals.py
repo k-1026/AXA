@@ -119,6 +119,16 @@ def test_실제_등록_병원은_예약_초안을_만들지_않음(client, db_en
     assert out["status"] == "not_available" and "not a MediDaegu partner" in out["reason"]
 
 
+def test_실제_등록_병원은_예약_가능_시간을_만들지_않음(client, db_engine, files, llm):
+    """11/30 코드 검증: check_availability가 실제 병원 진료시간으로 "상담 가능 시간" 후보를 만들었음 (예약은 가상 입점 병원만, 결정 31)"""
+    seed(db_engine, files)
+    token = _visitor(client)
+    llm.script += [call("check_availability", {"hospital_id": 1, "date_from": "2026-12-04"}), say("Sorry.")]
+    client.post(ASK, headers=auth(token), json={"message": "when can I go to Y1?"})
+    out = _tool_result(llm, "check_availability")
+    assert out["status"] == "not_available" and "slots" not in out and "not a MediDaegu partner" in out["reason"]
+
+
 def test_가상_병원_예약_가능_시간은_진료_시간에서(client, db_engine, llm):
     from sqlalchemy.orm import Session
 

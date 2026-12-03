@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { TabProps } from './props';
 import { Card, Locked, fmt } from '../ui';
-import { useTier } from '../membership';
+import { tierFromServer, useTierState } from '../membership';
 import { Expired, call, errText, kday, reqId, reqTitle, reqWho, todayKst, type DbReq } from '../bookingShared';
 import { useStaffExpired } from '../useStaffExpired';
 import { useAutoRefresh } from '../autoRefresh';
@@ -23,7 +23,8 @@ const mdShort = (d: string) => (d ? `${+d.slice(5, 7)}/${+d.slice(8)}` : '—');
 
 export default function ReceiptTab({ mode }: TabProps) {
   const operating = mode === 'operating';
-  const tier = useTier(); // 회원 등급은 "마이 병원"에서 바꿈
+  // 회원 등급: 로그인한 병원은 서버 값(관리자 정산과 같음), 미리보기는 "마이 병원"에서 바꾼 값. 받기 전에는 수수료를 '…'로 (12/2)
+  const { tier, loaded: tierReady } = useTierState();
   const onExpired = useStaffExpired();
   const auto = useAutoRefresh();
   const [rows, setRows] = useState<DbReq[] | null>(null);
@@ -75,12 +76,12 @@ export default function ReceiptTab({ mode }: TabProps) {
         <header className="card-head">
           <span className="badge badge-live">실제</span>
           <h3>결제 확인 현황</h3>
-          <a className="mini" href="#myhospital">{tierName} 회원 · 수수료 {pct}% (마이 병원에서 변경)</a>
+          <a className="mini" href="#myhospital">{tierName} 회원 · 수수료 {pct}% (마이 병원에서 {tierFromServer() ? '변경 요청' : '변경'})</a>
           {error && <span className="today-err">{error}</span>}
         </header>
         <div className="today-tiles">
           <div className="today-tile is-static"><span className="today-label">이번 달 결제 확인 진료비</span><span className="today-val">{rows ? short(stats.revenue) : '…'}</span><span className="today-go">{stats.count}건 (방문일 기준)</span></div>
-          <div className="today-tile is-static"><span className="today-label">이번 달 수수료</span><span className="today-val">{rows ? won(commission) : '…'}</span><span className="today-go">{tierName} {pct}% · 결제 확인된 진료비 × 요율</span></div>
+          <div className="today-tile is-static"><span className="today-label">이번 달 수수료</span><span className="today-val">{rows && tierReady ? won(commission) : '…'}</span><span className="today-go">{tierName} {pct}% · 결제 확인된 진료비 × 요율</span></div>
           <div className={`today-tile is-static${stats.waiting ? ' is-alert' : ''}`}><span className="today-label">입력 대기</span><span className="today-val">{rows ? `${stats.waiting}건` : '…'}</span><span className="today-go">{stats.waiting ? '방문 완료 → 결제 금액 입력 필요' : '모두 입력함'}</span></div>
           <div className="today-tile is-static"><span className="today-label">결제 확인 (전체)</span><span className="today-val">{rows ? `${stats.all}건` : '…'}</span><span className="today-go">환자 금액 확인·이의 제기는 다음 단계</span></div>
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CloseIcon, MenuIcon, SendIcon } from '../features/chatbot/icons';
@@ -27,7 +27,16 @@ export function AftercarePage() {
   const [draft, setDraft] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
   const [error, setError] = useState('');
+  const [sending, setSending] = useState(false); // 사진 업로드·전송 중 두 번 누르면 같은 글이 두 번 가던 것 (11/30 검증)
   const picker = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  // 입력한 줄 수만큼 높이를 늘림 (상담/예약 화면과 같게 — 최대 높이는 CSS max-height, 넘으면 스크롤, 12/1)
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [draft]);
   useVisualViewport();
 
   // 보내지 않은 첨부의 임시 주소(blob:)는 화면을 떠날 때 풀어 준다 (보낸 첨부는 대화에 남아 있으므로 제외)
@@ -83,13 +92,25 @@ export function AftercarePage() {
     setFiles(files.filter((f) => f.url !== url));
   };
 
+  // Enter = 보내기, Shift+Enter = 줄바꿈 (상담/예약·챗봇과 같게). 한글 조합 중 Enter는 글자 확정이라 보내지 않음
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    e.currentTarget.form?.requestSubmit();
+  };
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!draft.trim() && !files.length) return;
-    if (!(await care.send(draft, files))) return; // 못 보냈으면 글·첨부를 그대로 둠
-    setDraft('');
-    setFiles([]);
-    setError('');
+    if (sending || (!draft.trim() && !files.length)) return;
+    setSending(true);
+    try {
+      if (!(await care.send(draft, files))) return; // 못 보냈으면 글·첨부를 그대로 둠
+      setDraft('');
+      setFiles([]);
+      setError('');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -113,6 +134,7 @@ export function AftercarePage() {
               <MenuIcon />
             </button>
             <h1 id="aftercare-title">{t('nav.aftercare')}</h1>
+            <p>{t('aftercare.what')}</p>
             <p>{t('aftercare.start')}</p>
             <Link to="/mypage/bookings" className="consult-button is-primary">
               {t('consult.manageBookings')}
@@ -175,15 +197,19 @@ export function AftercarePage() {
                     <path d="M8.5 6l1.2-2h4.6l1.2 2" />
                   </svg>
                 </button>
-                <input
+                <textarea
+                  ref={box}
+                  rows={1}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={onKeyDown}
                   placeholder={t('aftercare.placeholder')}
                   aria-label={t('aftercare.placeholder')}
                   enterKeyHint="send"
                   autoComplete="off"
+                  maxLength={4000} // 서버 한도 (aftercare 글 4000자, 11/30 검증)
                 />
-                <button type="submit" className="chat-send" disabled={!draft.trim() && !files.length} aria-label={t('consult.send')}>
+                <button type="submit" className="chat-send" disabled={sending || (!draft.trim() && !files.length)} aria-label={t('consult.send')}>
                   <SendIcon />
                 </button>
               </form>

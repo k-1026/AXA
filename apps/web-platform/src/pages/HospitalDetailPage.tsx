@@ -3,14 +3,14 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CircleMarker, MapContainer, TileLayer } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { TILE_ATTRIBUTION, TILE_URL } from '../features/map/tiles';
+import { TILE_ATTRIBUTION, TILE_URL, TILE_OPTIONS } from '../features/map/tiles';
 import { DEPARTMENT_COLORS } from '../features/hospital/filters';
 import { HospitalPhoto } from '../features/hospital/HospitalPhoto';
 import { instagramHandle, useHospitalName } from '../features/hospital/name';
 import { useHospitals } from '../features/hospital/useHospitals';
 import type { Hospital } from '../features/hospital/types';
 import { HospitalAddress } from '../features/hospital/HospitalAddress';
-import { languageSupportOf, type SupportLang } from '../features/hospital/languageSupport';
+import { languageSupportOf, SUPPORT_LANGS } from '../features/hospital/languageSupport';
 import { useIsResident } from '../components/auth';
 import { recordEvent, recordPageView } from '../features/hospital/pageView';
 
@@ -72,6 +72,13 @@ export function HospitalDetailPage() {
               <li key={d}>{t(`dept.${d}`)}</li>
             ))}
           </ul>
+          {/* 사후관리 지원 병원: 방문 완료 뒤 사후관리에서 이 병원 의료진과 대화 */}
+          {h.aftercare && (
+            <p className="detail-aftercare">
+              <span className="popup-badge is-aftercare">{t('popup.aftercare')}</span>
+              {t('hospital.aftercareNote')}
+            </p>
+          )}
           {resident ? (
             <p className="residency-blocked">
               {t('residency.eligibilityNote')} <Link to="/mypage">{t('residency.editLink')}</Link>
@@ -87,7 +94,14 @@ export function HospitalDetailPage() {
               </Link>
             </div>
           ) : (
-            <p className="detail-consult-note">{t('hospital.notJoined')}</p>
+            <>
+              <p className="detail-consult-note">{t('hospital.notJoined')}</p>
+              {/* 입점 안 한 병원은 여기서 할 수 있는 일이 없어 막다른 화면이었음 → 다음에 갈 곳을 위쪽에 (12/2 사용자 테스트) */}
+              <p className="detail-next">
+                <Link to="/prices">{t('next.prices')} →</Link>
+                <Link to="/chatbot">{t('guide.cta2')} →</Link>
+              </p>
+            </>
           )}
           <dl className="hospital-facts">
             <dt>{t('popup.addr')}</dt>
@@ -112,12 +126,6 @@ export function HospitalDetailPage() {
               <>
                 <dt>{t('hospital.email')}</dt>
                 <dd><a href={`mailto:${h.email}`} onClick={click('email')}>{h.email}</a></dd>
-              </>
-            )}
-            {h.languages && h.languages.length > 0 && (
-              <>
-                <dt>{t('hospital.languages')}</dt>
-                <dd>{h.languages.map((l) => LANG_NAME[l] ?? l).join(' · ')}</dd>
               </>
             )}
             {h.instagram && (
@@ -166,7 +174,7 @@ export function HospitalDetailPage() {
         <section className="detail-card detail-map-card">
           <h2>{t('hospital.location')}</h2>
           <MapContainer center={[h.lat, h.lng]} zoom={16} className="detail-map">
-            <TileLayer attribution={TILE_ATTRIBUTION} url={TILE_URL} />
+            <TileLayer attribution={TILE_ATTRIBUTION} url={TILE_URL} {...TILE_OPTIONS} />
             <CircleMarker
               center={[h.lat, h.lng]}
               radius={9}
@@ -193,7 +201,9 @@ const LANG_NAME: Record<string, string> = {
 function LanguageCard({ hospitalId }: { hospitalId: string }) {
   const { t } = useTranslation();
   const s = languageSupportOf(hospitalId);
-  const names = (ls: SupportLang[]) => (ls.length ? ls.map((l) => t(`filter.langs.${l}`)).join(', ') : t('filter.langNoneShort'));
+  // 필터에 있는 언어는 화면 언어로, 그 밖(병원이 입력한 간체·번체·몽골어·태국어)은 그 언어 이름 그대로
+  const name = (l: string) => ((SUPPORT_LANGS as readonly string[]).includes(l) ? t(`filter.langs.${l}`) : LANG_NAME[l] ?? l);
+  const names = (ls: string[]) => (ls.length ? ls.map(name).join(', ') : t('filter.langNoneShort'));
   return (
     <section className="detail-card">
       <h2>

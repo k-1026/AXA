@@ -18,11 +18,14 @@ from core.security import PatientPrincipal, current_patient, patient_uuid
 from modules.agent import translate
 from modules.booking import service
 from modules.booking.models import BookingEvent, Reply
-from modules.booking.schemas_patient import BookingCreate, CancelIn, PatientBookingOut, QuestionIn, QuestionOut, ReplyOut
+from modules.booking.schemas_patient import (
+    BookingCreate, CancelIn, PatientBookingOut, QuestionIn, QuestionOut, ReplyOut, SatisfactionIn,
+)
 from modules.consent import service as consent_service
 from modules.hospital import service as hospital_service
 from modules.patient import service as patient_service
 from modules.question import service as question_service
+from modules.satisfaction import service as satisfaction_service
 from modules.tenant.models import Tenant
 
 router = APIRouter(tags=["booking"])
@@ -32,11 +35,12 @@ Me = Annotated[PatientPrincipal, Depends(current_patient)]
 
 
 def _required_consents(body: BookingCreate) -> list[str]:
-    """privacy(병원에 전달) 항상 · 건강정보가 있으면 health · 글을 번역(해외 LLM)할 때 overseas_transfer."""
+    """privacy(병원에 전달) 항상 · 건강정보가 있으면 health · 글을 번역(해외 LLM)할 때 overseas_transfer.
+    상담 언어가 한국어면 번역하지 않으므로 overseas_transfer는 묻지 않음 (11/30)."""
     kinds = ["privacy"]
     if body.health_info:
         kinds.append("health")
-    if body.message or body.health_info:
+    if (body.message or body.health_info) and translate.needed(body.lang):
         kinds.append("overseas_transfer")
     return kinds
 
@@ -49,6 +53,7 @@ def _out(db: Session, req) -> PatientBookingOut:
     out.replies = [ReplyOut(text_ko=r.text_ko, text_translated=r.text_translated, sent_at=r.sent_at) for r in replies]
     out.questions = [QuestionOut.model_validate(q, from_attributes=True)
                      for q in question_service.for_requests(db, [req.id])[req.id]]
+    out.satisfaction_done = req.id in satisfaction_service.done_ids(db, [req.id])
     if req.status == "rejected":  # 거절 사유 (contracts 2절, booking_events.reason)
         out.reject_reason = db.scalar(
             select(BookingEvent.reason).where(BookingEvent.request_id == req.id, BookingEvent.to_status == "rejected")
@@ -92,10 +97,12 @@ def create(hospital_id: int, body: BookingCreate, db: Db, me: Me):
             health_info=body.health_info,
             patient_timezone=body.patient_timezone,
         ),
+        commit=False,  # 요청서·병원 알림·동의를 아래에서 한 번에 저장 (하나라도 실패하면 아무것도 안 남음, 11/30)
     )
     for c in body.consents:  # 이 요청서에 대한 동의로 기록 (consents.booking_request_id)
         consent_service.record(db, patient_id, c.kind, c.version, body.lang, request_id=req.id)
     db.commit()
+    db.refresh(req)
     if body.message:  # 병원 직원용 한국어 번역 (동의를 기록한 뒤, 실패하면 원문만 — 결정 25)
         ko = translate.for_request(db, req.id, body.message, "ko", tenant.id)
         if ko:
@@ -128,4 +135,11 @@ def cancel(request_id: uuid.UUID, body: CancelIn, db: Db, me: Me):
 def ask_question(request_id: uuid.UUID, body: QuestionIn, db: Db, me: Me):
     """방문 전 병원에 질문 (결정 32). pending·proposed·confirmed에서만 → 아니면 409. 답은 병원 상담 답장으로."""
     question_service.ask(db, patient_uuid(me), request_id, body.text)
+    return _out(db, service.get_for_patient(db, patient_uuid(me), request_id))
+
+
+@router.post("/me/booking-requests/{request_id}/satisfaction", response_model=PatientBookingOut, status_code=201)
+def rate(request_id: uuid.UUID, body: SatisfactionIn, db: Db, me: Me):
+    """방문 뒤 만족도 (11/30): 내 요청서 · visited·paid · 1번만 (두 번째 409 satisfaction.exists). 병원 내부용 — 응답엔 냈는지만."""
+    satisfaction_service.submit(db, patient_uuid(me), request_id, body.score, body.tags)
     return _out(db, service.get_for_patient(db, patient_uuid(me), request_id))

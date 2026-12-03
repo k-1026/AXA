@@ -18,7 +18,7 @@ cd apps/web-platform && npm install && npm run dev   # http://localhost:5173/das
 
 - 직원 토큰이 있을 때만 열림 (없으면 로그인 화면의 "병원 관계자"로). 환자 사이트에서 병원 관계자 로그인하면 토큰이 이 탭(sessionStorage)에 저장되고 `/dashboard`로 이동. 백엔드 `CORS_ORIGINS`는 5173만 있으면 됨
 - 통계 상세 위쪽 버튼: **초기 (데이터 없음)** ↔ **운영 후 (예시)**, 진료과 전환
-- 탭 4개: 홈 `#home` · 유입·관심 `#inflow` · 상담·예약 `#booking` · 사후관리 `#aftercare`
+- 탭: 홈 `#home` · 상담·예약 `#booking` · 사후관리 `#aftercare` · 진료·결제 확인 `#receipt` · 마이 병원 `#myhospital` (유입·관심 `#inflow` 탭은 2026-12-03 화면에서 삭제)
 - 카드 종류: `설정`(병원 입력) · `공공`(공공데이터) · `예시`(→ 이 문서의 API로 교체) · `집계 전`(데이터 부족 시)
 
 ## 1. 지표 → 데이터 출처
@@ -40,17 +40,9 @@ cd apps/web-platform && npm install && npm run dev   # http://localhost:5173/das
 | 등록 유치의료기관·등록번호 | `tenants.등록번호` | `tenants` | ✅ |
 | 대구 외국인환자·방문자 추이 | 공공 통계 | `public/data/dashboard-public.json` | 📄 |
 
-### 1-2. 유입·관심
+### 1-2. 유입·관심 (삭제)
 
-| 카드 | 계산 | 출처 | 상태 |
-|---|---|---|---|
-| 채널별 홍보 링크 | 병원이 만든 링크 목록 | `promo_links` | 🆕 |
-| 경로별 방문 → 상담 → 예약 | `page_events.channel`별 방문, 같은 방문 세션에서 이어진 요청·확정 | `page_events`, `booking_requests.channel` | 🆕 |
-| 언어별 상담·예약 | `booking_requests.요청 언어`별 요청·확정 수 | `booking_requests` | ✅ |
-| 진료항목별 조회 → 상담 | 상세 화면 시술 카드 조회(`page_events.type='treatment_view'`) vs 요청서 진료항목 | `page_events`, `booking_requests` | 🆕 요청서에 `treatment` 칸 |
-| 상세페이지에서 누른 버튼 | `page_events.type='click'`, `target` 별 | `page_events` | 🆕 |
-| 자주 묻는 방문 전 질문 | 요청서·답장 주제 태그 집계 | `booking_requests.topic_tags` | 🆕 (처음엔 직원이 태그 선택) |
-| 공공 카드 (국적·진료과·성장 여지·거주 외국인·구별 방문자·자주 찾는 시술) | 공공 통계 | `dashboard-public.json` | 📄 |
+2026-12-03 화면에서 삭제. `/tenant/analytics/inflow`는 '지난달 한마디'(상담·예약·마이 병원 탭)가 계속 씀. 홍보 링크(`promo_links`) 화면은 없어짐.
 
 ### 1-3. 상담·예약
 
@@ -116,9 +108,9 @@ confirmed ──(병원) 미방문 처리────▶ no_show
 |---|---|---|
 | `GET /tenant/analytics/summary?from=&to=` | `{ kpi: [...], today: {...} }` | `KPI`, `TODAY` |
 | `GET /tenant/analytics/series?from=&to=` (11/27) | `{ size, buckets: [{ from, to, now, prev }] }` — 그래프 구간을 한 번에 | 홈 "기간 성과" 그래프 |
-| `GET /tenant/analytics/inflow?from=&to=` | `{ channels, languages, treatments, buttons, preVisitTopics }` | `CHANNELS`, `LANGUAGES`, `TREATMENTS`, `BUTTONS`, `PRE_VISIT_QUESTIONS` |
-| `GET /tenant/analytics/booking?from=&to=` | `{ funnel, firstReply, cancelReasons, repeatChanges, preferredDays }` | `FUNNEL`, `FIRST_REPLY`, `CANCEL_REASONS`, `REPEAT_CHANGES`, `PREFERRED_DAYS` |
-| `GET /tenant/analytics/aftercare?from=&to=` | `{ status, keywords, sampleCase, improvements, satisfaction }` | `AFTERCARE_*`, `IMPROVEMENTS`, `SATISFACTION` |
+| `GET /tenant/analytics/inflow?from=&to=` ✅ 11/30 (`channels`만 추후) | `{ channels, languages, treatments, buttons, preVisitTopics }` — `languages`·`treatments`(상담·관심)·`buttons`·`preVisitTopics` 있음, `channels`(경로별)는 유입 경로 기록 때 | `CHANNELS`, `LANGUAGES`, `TREATMENTS`, `BUTTONS`, `PRE_VISIT_QUESTIONS` |
+| `GET /tenant/analytics/booking?from=&to=` ✅ 11/30 | `{ firstReply, cancelReasons, rejectReasons, repeatChanges, preferredDays }` (`funnel`은 summary에 있음) | `FUNNEL`, `FIRST_REPLY`, `CANCEL_REASONS`, `REPEAT_CHANGES`, `PREFERRED_DAYS` |
+| `GET /tenant/analytics/aftercare?from=&to=` ✅ 11/30 일부 | `{ keywords, firstReply, satisfaction }` — 처리 현황은 `GET /tenant/aftercare`, 대표 사례·개선 기록은 뒤 묶음. 11/30 추가: `revenue?months=` (월별 매출) · `share?dept=` (플랫폼 비중, 비율만) | `AFTERCARE_*`, `IMPROVEMENTS`, `SATISFACTION` |
 
 응답 예시 (`summary`). 다른 응답도 `sample.ts`의 같은 이름 상수와 **칸 이름·모양을 똑같이** 맞춤
 
@@ -147,7 +139,8 @@ confirmed ──(병원) 미방문 처리────▶ no_show
 | `GET /tenant/setup-status` | 7개 항목 채움 여부 `[{ key, done, source }]` (`hours`·`homepage`는 공공 데이터에서 불러옴 표시) |
 | `GET·PUT /tenant/settings` | 통역 언어, 상담 가능 시간, FAQ, 가격 안내, 방문 후 안내문 |
 | `GET·PUT /tenant/availability` | (기존) 예약 가능 요일·시간 |
-| `GET·POST·DELETE /tenant/promo-links` | 홍보 링크 만들기·끄기 |
+| `GET·POST /tenant/promo-links` · `POST /tenant/promo-links/{id}/disable` ✅ 11/30 | 홍보 링크 만들기·끄기 (저장만 — 링크별 집계는 추후) |
+| `GET·POST·PATCH·DELETE /tenant/manual-bookings` ✅ 11/30 | 수기 예약 (병원별, 전에는 브라우저에만) |
 | `POST /tenant/booking-requests/{id}/visited` · `/no-show` | 방문 완료·미방문 처리 (2-3) |
 | `GET /tenant/aftercare` · `PATCH /tenant/aftercare/{id}` | 사후관리 문의 목록, 상태·태그 변경 |
 
@@ -155,10 +148,10 @@ confirmed ──(병원) 미방문 처리────▶ no_show
 
 | 메서드·경로 | 로그인 | 하는 일 | 주의 |
 |---|---|---|---|
-| `POST /events` | X | `{ hospitalId, type, target?, channel?, lang, visitorKey }` 기록 | 요청 횟수 제한, 응답 기다리지 않음 (`sendBeacon`) |
+| `POST /events` → **`POST /hospitals/page-views`** ✅ 11/30 | X | `{ hospital, visitor_key, lang, type, target }` 기록 (`channel`은 추후) | 응답 기다리지 않음 (`keepalive`) |
 | `GET /hospitals/{id}` | X | (기존) + `settings` 중 공개 항목 (통역 언어, FAQ, 가격 안내, 등록 유치의료기관 여부) | 회원 등급으로 노출·정렬 차이 X |
 | `POST /me/booking-requests/{id}/cancel` | O | (기존) + `reason` 받음 | 사유는 선택 |
-| `POST /me/booking-requests/{id}/satisfaction` | O | `visited` 후 1회 | 공개 X |
+| `POST /me/booking-requests/{id}/satisfaction` ✅ 11/30 | O | `visited`·`paid` 후 1회, 별점 + 칩 | 공개 X (응답엔 `satisfaction_done`만) |
 
 ### 3-4. 공공 카드
 

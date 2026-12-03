@@ -4,14 +4,15 @@
   A의 `router_patient.py`가 부른다 (docs/backend-contracts.md 5절)
 - 병원 쪽 함수(`staff_*`)는 `router_tenant.py`(B)가 부른다. tenant_id로만 조회 → 남의 병원 요청은 404
 - 모든 상태 변경은 `booking_events`에 1건씩 남긴다 (지우지 않음)
-- TODO(A 함수 생기면): 상태 변경마다 `notification.service.notify()` 호출, 생성 시 `consent.service.require()`
+- 상태 변경마다 알림(`notification.notify`·`notify_staff`)을 같은 commit에. 생성 때 동의는 `router_patient`가
+  `create_request(commit=False)` 뒤 기록하고 한 번에 commit (11/30)
 """
 
 import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from core.db import utcnow
@@ -37,6 +38,9 @@ TRANSITIONS: dict[tuple[str, str], str] = {
     ("proposed", "patient_accept"): "confirmed",
     ("pending", "patient_cancel"): "cancelled",
     ("proposed", "patient_cancel"): "cancelled",  # 제안 거절 = 취소 (B 결정 2026-11-17)
+    # 시스템: 희망 날짜(제안 시간)가 모두 지남 (계약 2절, 11/30 코드 검증 — 그런 코드가 없었음)
+    ("pending", "expire"): "expired",
+    ("proposed", "expire"): "expired",
 }
 STAFF_ACTIONS = ("confirm", "reject", "propose", "visited", "no_show", "paid")
 
@@ -104,8 +108,30 @@ ACTIVE = ("pending", "proposed", "confirmed")
 KST = ZoneInfo("Asia/Seoul")
 
 
+def _today_kst():
+    """오늘 한국 날짜 (방문 완료·노쇼 날짜 확인용, 테스트에서 바꿔 끼움)"""
+    return utcnow().astimezone(KST).date()
+
+
 def _utc(d: datetime) -> datetime:
     return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
+
+
+def _is_past(r: BookingRequest, now: datetime) -> bool:
+    """잡고 있는 시간(희망 시간·제안 시간)이 모두 지났는지. 시간이 없으면 지나지 않은 것으로 봄."""
+    held = _held_slots(r)
+    return bool(held) and max(held) <= _utc(now)
+
+
+def expire_due(db: Session, now: datetime | None = None) -> int:
+    """희망 날짜(제안 시간)가 모두 지난 대기·제안 요청을 expired로 (시스템, 환자에게 알림). 바꾼 수.
+    매시간 /maintenance/reminders에서 부름 (.github/workflows/reminders.yml)."""
+    now = now or utcnow()
+    due = [r for r in db.scalars(select(BookingRequest).where(BookingRequest.status.in_(("pending", "proposed")))).all()
+           if _is_past(r, now)]
+    for r in due:
+        _move(db, r, "expire", "system", None)
+    return len(due)
 
 
 def _held_slots(r: BookingRequest) -> list[datetime]:
@@ -151,15 +177,23 @@ def _check_patient_slots(
                                 "slot": near.isoformat().replace("+00:00", "Z"), "buffer_minutes": 60})
 
 
-def create_request(db: Session, patient_id: uuid.UUID, tenant_id: uuid.UUID, data: dict) -> BookingRequest:
+def create_request(
+    db: Session, patient_id: uuid.UUID, tenant_id: uuid.UUID, data: dict, *, commit: bool = True
+) -> BookingRequest:
     """요청서 생성. 상태는 항상 pending. 등록 유치의료기관(requests_enabled)만 받음.
-    같은 병원에 처리 전 요청이 있어도 날짜가 다르면 받는다 (11/26 결정 — 예전 booking.duplicate 대신 시간 규칙)."""
+    같은 병원에 처리 전 요청이 있어도 날짜가 다르면 받는다 (11/26 결정 — 예전 booking.duplicate 대신 시간 규칙).
+
+    commit=False면 저장(commit)은 부르는 쪽이 함 → 동의 기록처럼 요청서 id가 필요한 것을 **같은 처리 안에서** 같이 저장
+    (환자 예약 API, 11/30: 전에는 요청서·병원 알림을 먼저 commit해서 동의 기록이 실패하면 동의 없는 요청서가 병원에 보였음)."""
     tenant = db.get(Tenant, tenant_id)
     if tenant is None or not tenant.requests_enabled:
         raise _not_found()
-    # 처리 전 요청 수 제한 (예전 '같은 병원 처리 전 1건'은 풀음, e9f282c)
-    open_count = len(list(db.scalars(select(BookingRequest.id).where(
-        BookingRequest.patient_id == patient_id, BookingRequest.status.in_(("pending", "proposed"))))))
+    # 처리 전 요청 수 제한 (예전 '같은 병원 처리 전 1건'은 풀음, e9f282c). 행을 다 가져오지 않고 DB에서 셈 (11/30)
+    # 희망 날짜가 모두 지난 요청은 세지 않음 (매시간 expired로 바뀌기 전에도, 11/30 코드 검증)
+    open_rows = db.scalars(select(BookingRequest).where(
+        BookingRequest.patient_id == patient_id, BookingRequest.status.in_(("pending", "proposed")))).all()
+    now = utcnow()
+    open_count = sum(1 for r in open_rows if not _is_past(r, now))
     if open_count >= MAX_OPEN:
         raise AppError(409, "booking.too_many", f"처리 전 요청은 {MAX_OPEN}건까지 보낼 수 있습니다", {"max": MAX_OPEN})
     slots = [datetime.fromisoformat(str(s).replace("Z", "+00:00")) for s in data.get("preferred_slots") or []]
@@ -172,8 +206,9 @@ def create_request(db: Session, patient_id: uuid.UUID, tenant_id: uuid.UUID, dat
     db.flush()
     db.add(BookingEvent(request_id=req.id, from_status=None, to_status="pending", actor_type="patient", actor_id=str(patient_id)))
     notification.notify_staff(db, tenant_id, "request", req.id)  # 병원 대시보드에 바로 (같은 commit)
-    db.commit()
-    db.refresh(req)
+    if commit:
+        db.commit()
+        db.refresh(req)
     return req
 
 
@@ -196,6 +231,9 @@ def get_for_patient(db: Session, patient_id: uuid.UUID, request_id: uuid.UUID) -
 
 def patient_accept(db: Session, patient_id: uuid.UUID, request_id: uuid.UUID) -> BookingRequest:
     req = get_for_patient(db, patient_id, request_id)
+    if req.status == "proposed" and _is_past(req, utcnow()):  # 지난 제안 시간으로 확정되지 않게 (11/30 코드 검증)
+        raise AppError(409, "booking.invalid_transition", "제안한 시간이 이미 지났습니다",
+                       {"from": req.status, "action": "patient_accept", "reason": "past"})
     if req.status == "proposed" and req.confirmed_slot is not None:
         # 병원이 제안한 시간이 이미 확정된 다른 예약과 겹치면 수락 불가 (확인 대기 요청끼리는 막지 않음)
         _check_patient_slots(db, patient_id, req.tenant_id, [req.confirmed_slot], exclude=req.id, statuses=("confirmed",))
@@ -260,10 +298,21 @@ def staff_act(
     elif amount is not None or method is not None:
         raise AppError(422, "validation", "결제 금액은 결제 확인에만 넣을 수 있습니다", {"errors": [{"loc": ["amount"], "type": "extra"}]})
     req = staff_get(db, tenant_id, request_id)
+    if action in ("visited", "no_show") and req.status == "confirmed" and req.confirmed_slot is not None:
+        # 방문 완료·노쇼는 예약한 날(한국 날짜)부터 (12/2 점검: 12/9 예약을 12/2에 방문 완료 → 결제·별점까지 됐음)
+        # 같은 날이면 예약 시각 전이어도 됨 (일찍 온 환자)
+        day = _utc(req.confirmed_slot).astimezone(KST).date()
+        if _today_kst() < day:
+            raise AppError(409, "booking.invalid_transition", "예약한 날부터 처리할 수 있어요",
+                           {"from": req.status, "action": action, "reason": "too_early", "date": day.isoformat()})
     if action == "paid" and req.status == "visited":
         req.paid_amount, req.paid_method = amount, method
     if action == "propose" and slot is not None:
         _check_open(db, req.hospital_id, slot)
+    if action == "confirm" and slot is not None and req.status == "pending" and _utc(slot) not in _held_slots(req):
+        # 확정은 환자가 고른 희망 시간 중 하나만 (다른 시간은 "다른 시간 제안"으로, 11/30 검증 — 전에는 아무 시각·지난 시각도 확정됨)
+        raise AppError(422, "validation", "확정은 환자가 고른 희망 시간 중에서만 할 수 있습니다",
+                       {"errors": [{"loc": ["slot"], "type": "not_preferred"}]})
     if action in ("confirm", "propose") and req.patient_id is not None:
         # 병원이 정하려는 시간이 그 환자의 다른 확정 예약과 1시간 이내면 다른 시간을 고르게 함
         when = slot or req.confirmed_slot or next(iter(_held_slots(req)), None)
@@ -300,7 +349,8 @@ def _check_open(db: Session, hospital_id: int, slot: datetime, loc: list | None 
 # 번역(text_translated)은 ai/llm 연결 전이라 비움 → 환자 화면은 원문(한국어)
 
 
-def staff_reply(db: Session, tenant_id: uuid.UUID, staff_id: str, request_id: uuid.UUID, text: str) -> Reply:
+def staff_reply(db: Session, tenant_id: uuid.UUID, staff_id: str, request_id: uuid.UUID, text: str,
+                ai_draft: bool = False) -> Reply:
     req = staff_get(db, tenant_id, request_id)  # 다른 병원 요청은 404
     if not text.strip():
         raise AppError(422, "validation", "내용을 입력하세요", {"errors": [{"loc": ["text"], "type": "missing"}]})
@@ -313,7 +363,7 @@ def staff_reply(db: Session, tenant_id: uuid.UUID, staff_id: str, request_id: uu
         kind="free",
         text_ko=text.strip(),
         text_translated=translate.for_request(db, req.id, text, req.lang, tenant_id),  # 환자 언어로, 동의 없거나 실패면 None (결정 25)
-        ai_draft=False,
+        ai_draft=ai_draft,  # AI 초안에서 시작한 글 (직원이 확인 창에서 보냄 = 승인, 12/1)
         approved_by=approver.id if approver and approver.tenant_id == tenant_id else None,
         sent_at=utcnow(),
     )

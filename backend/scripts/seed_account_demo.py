@@ -125,7 +125,7 @@ def main() -> None:
         slot = kst(d(-8), 11)
         r = add_booking(db, p, tenants[9001], "visited", c, slot, "laser_toning", "레이저 토닝 상담 받고 싶어요. 몇 번 받아야 하나요?",
                         [("confirmed", c + timedelta(hours=3), "staff"), ("visited", slot + timedelta(hours=1), "staff")])
-        add_thread(db, r, tenants[9001], staff[9001], "in_progress", ["redness"], [
+        add_thread(db, r, tenants[9001], staff[9001], "in_progress", ["붉은기"], [
             ("patient", "시술 다음 날인데 볼 쪽이 아직 조금 붉어요. 괜찮은 건가요?", kst(d(-7), 9, 20)),
             ("staff", "시술 후 1~3일 정도 붉은 기는 흔합니다. 진정 크림을 바르시고 뜨거운 사우나는 피해 주세요.", kst(d(-7), 10, 5)),
             ("patient", "감사합니다. 많이 가라앉았어요. 2회차는 언제쯤 받으면 될까요?", kst(d(-2), 20, 40)),
@@ -136,7 +136,7 @@ def main() -> None:
         slot = kst(d(-24), 15)
         r = add_booking(db, p, tenants[9002], "visited", c, slot, "acne_scar", "여드름 흉터 치료 문의드립니다.",
                         [("confirmed", c + timedelta(hours=5), "staff"), ("visited", slot + timedelta(hours=1), "staff")])
-        add_thread(db, r, tenants[9002], staff[9002], "resolved", ["scab"], [
+        add_thread(db, r, tenants[9002], staff[9002], "resolved", ["딱지"], [
             ("patient", "딱지가 생겼는데 떼어도 되나요?", kst(d(-22), 11)),
             ("staff", "자연스럽게 떨어질 때까지 두세요. 억지로 떼면 자국이 남을 수 있습니다.", kst(d(-22), 13, 30)),
             ("patient", "네, 알겠습니다. 이제 다 떨어졌어요!", kst(d(-17), 18)),

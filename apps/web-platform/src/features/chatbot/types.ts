@@ -30,6 +30,8 @@ export interface ChatMessage {
   ai?: boolean; // "AI 생성" 표시 (인공지능기본법 제31조). 응급 고정 문구는 false
   medicalNotice?: boolean; // "의료 상담이 아닙니다" 고지
   pending?: boolean; // 답을 기다리는 중
+  step?: string; // 기다리는 동안 서버가 알려 준 진행 단계 (chat.progress.*, 12/1)
+  draft?: string; // 기다리는 동안 받은 답 글 조각을 이은 것 (최종 글은 text, 12/1)
   failed?: boolean; // 서버 오류로 답을 못 받음
   elapsedMs?: number; // 질문 → 답(또는 오류)까지 걸린 시간. 테스트용 표시 (개발 서버·VITE_SHOW_CHAT_TIMING=true에서만 보임)
 }

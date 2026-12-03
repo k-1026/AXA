@@ -1,0 +1,70 @@
+/* 관리자 페이지 (/admin). 화면 틀은 dashboard/analytics.css(.hd)를 그대로 쓰고, 이 화면만의 모양만 여기에 — 모두 .hd.adm 아래로만 */
+.hd.adm .adm-tag { background: var(--text); }
+.hd.adm .top .btn-ghost + .btn-ghost { margin-left: -8px; }
+.hd.adm .adm-error { background: #fde8e0; color: var(--bad); border-radius: 10px; padding: 10px 14px; font-weight: 600; }
+.hd.adm .adm-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.hd.adm .adm-mini { padding: 14px 16px; gap: 6px; }
+.hd.adm .adm-num { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.hd.adm .adm-num small { font-size: .85rem; color: var(--text-muted); font-weight: 600; margin-left: 4px; }
+.hd.adm .adm-sub { font-size: .8rem; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.hd.adm .adm-sub .up { color: var(--good); font-weight: 700; }
+.hd.adm .adm-sub .down { color: var(--bad); font-weight: 700; }
+.hd.adm .adm-stack { display: flex; flex-direction: column; gap: 16px; }
+.hd.adm .adm-empty { margin: 4px 0; color: var(--text-muted); font-size: .9rem; }
+.hd.adm .muted { color: var(--text-muted); font-size: .78rem; }
+.hd.adm .bad { color: var(--bad); }
+.hd.adm .note { font-size: .74rem; color: var(--text-muted); }
+
+.hd.adm .adm-scroll { overflow-x: auto; }
+.hd.adm table.adm-t { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.hd.adm table.adm-t th { text-align: left; font-size: .75rem; color: var(--text-muted); font-weight: 700; padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.hd.adm table.adm-t td { padding: 10px 8px; border-bottom: 1px solid var(--surface-muted); vertical-align: middle; }
+.hd.adm table.adm-t .r { text-align: right; font-variant-numeric: tabular-nums; }
+.hd.adm table.adm-t tr.open td { background: #f8faff; }
+.hd.adm .adm-detail > td { background: #f8faff; padding: 0 8px 14px; border-bottom: 1px solid var(--border); }
+.hd.adm .adm-mini-t { font-size: .78rem; }
+.hd.adm .adm-mini-t td, .hd.adm .adm-mini-t th { padding: 4px 6px; }
+
+.hd.adm .adm-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 5px 10px; font-size: .8rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.hd.adm .adm-btn:disabled { opacity: .5; cursor: default; }
+.hd.adm .adm-btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+.hd.adm .adm-btn.warn { color: var(--bad); }
+.hd.adm .adm-save { align-self: flex-end; }
+.hd.adm .adm-left { align-self: flex-start; }
+.hd.adm .adm-inline { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.hd.adm .adm-s { border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; font-size: .8rem; background: #fff; color: var(--text); }
+
+.hd.adm .pill { display: inline-block; font-size: .72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin: 1px 2px 1px 0; white-space: nowrap; }
+.hd.adm .pill.prem { background: #efe7ff; color: #5b34c7; }
+.hd.adm .pill.basic { background: var(--surface-muted); color: var(--text-muted); }
+.hd.adm .pill.ok { background: #e3f5ea; color: var(--good); }
+.hd.adm .pill.wait { background: var(--example-soft); color: var(--example); }
+.hd.adm .pill.stop { background: #fde8e0; color: var(--bad); }
+
+.hd.adm .adm-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.hd.adm .kpi-val.bad { color: var(--bad); }
+.hd.adm .adm-filters { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.hd.adm .chip { border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-size: .8rem; font-weight: 700; color: var(--text-muted); background: var(--surface); cursor: pointer; }
+.hd.adm .chip.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-soft); }
+.hd.adm .adm-search { margin-left: auto; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: .82rem; width: 220px; max-width: 100%; color: var(--text); background: #fff; }
+.hd.adm .adm-bar { height: 6px; background: var(--surface-muted); border-radius: 999px; overflow: hidden; width: 80px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+.hd.adm .adm-bar > i { display: block; height: 100%; background: var(--good); }
+.hd.adm .adm-bar.hot > i { background: var(--bad); }
+
+.hd.adm .adm-detail-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 14px; }
+.hd.adm .adm-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: .82rem; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hd.adm .adm-box h4 { margin: 0; font-size: .85rem; }
+.hd.adm .adm-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hd.adm .adm-memo { justify-content: stretch; margin-top: 4px; }
+.hd.adm .adm-memo .adm-search { margin: 0; flex: 1; width: auto; }
+
+@media (max-width: 900px) {
+  .hd.adm .adm-kpis, .hd.adm .adm-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd.adm .adm-detail-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .hd.adm .adm-kpis, .hd.adm .adm-summary { grid-template-columns: 1fr; }
+  .hd.adm .adm-search { margin-left: 0; width: 100%; }
+}
+/* 병원이 보낸 등급 변경 요청 (12/2): 등급 칸 아래 "→ 프리미엄 요청 [수락][거절]" */
+.hd.adm .adm-plan-req { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; font-size: .8rem; font-weight: 700; white-space: nowrap; }

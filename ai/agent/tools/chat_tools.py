@@ -64,6 +64,24 @@ DISTRICT_HELP = ("대구의 구·군. 한국어 이름으로 넣는다: " + ", "
                  for ko, names in DISTRICT_ALIASES.items()) + ". 사용자가 다른 언어로 말해도 위 표로 바꾼다")
 
 
+# 진료과 이름 별칭 (영어·코드·한자 간체·번체·일본어). 도구 설명은 "한국어 진료과명"이지만 모델이 중국어 대화에서 皮膚科를 그대로
+# 넘겨 가상 병원 요청서가 "온라인 요청 불가"로 나간 사례 (12/2 네모트론 점검) → 코드에서 한국어 이름으로 바꾼다
+DEPT_ALIASES = {
+    "피부과": ["dermatology", "derm", "skin", "皮膚科", "皮肤科"],
+    "성형외과": ["plastic", "plastic surgery", "cosmetic surgery", "整形外科", "整型外科", "整容外科", "美容外科", "形成外科"],
+    "내과": ["internal", "internal medicine", "內科", "内科"],
+    "안과": ["ophthalmology", "eye", "eye clinic", "眼科"],
+}
+_DEPT_LOOKUP = {a.lower(): ko for ko, names in DEPT_ALIASES.items() for a in [ko, *names]}
+
+
+def _dept_name(value):
+    """진료과 별칭 → 한국어 이름. 모르는 값(치과·한방 등)은 받은 그대로."""
+    if not isinstance(value, str):
+        return value
+    return _DEPT_LOOKUP.get(" ".join(value.split()).lower(), value.strip())
+
+
 def _district(args: JSON) -> JSON:
     """district 별칭(영어·한자)을 한국어 이름으로. 모르는 값이면 다시 고르게 오류."""
     d = args.get("district")
@@ -105,6 +123,7 @@ def _hospital_card(h: dict) -> JSON:
         "tel": h["tel"],
         # 번역 가능 병원 표시 (plan 12-1 #5): 직원 직접 응대 언어와 AI 번역 채팅을 구분
         "staff_languages": h["staff_languages"],
+        "interpreter_languages": h.get("interpreter_languages", []),  # 통역으로 지원 (병원 입력)
         "ai_translation_chat": h["ai_translation_chat"],
     }
 
@@ -193,8 +212,36 @@ def search_hospitals(args: JSON, ctx: ToolContext) -> JSON:
     return res
 
 
+def _name_key(s: str) -> str:
+    """병원 이름 비교용: 띄어쓰기·대소문자 무시."""
+    return "".join(str(s or "").lower().split())
+
+
+def name_matches(query: str, *names: str | None) -> bool:
+    """사용자가 말한 이름이 병원 이름에 들어 있거나, 병원 이름이 사용자 말에 들어 있으면 같은 병원으로 본다.
+    ("경대연합내과" ↔ "365경대연합내과의원"). 2글자 미만은 너무 많이 걸려서 안 봄."""
+    q = _name_key(query)
+    if len(q) < 2:
+        return False
+    return any(q in n or (len(n) >= 4 and n in q) for n in map(_name_key, names) if n)
+
+
+NAME_SEARCH_NOTE = ("Matched by hospital name. Give the user what they asked about this hospital (phone is in tel; call "
+                    "get_hospital with hospital_id for hours and address). If get_hospital says "
+                    "can_request_consultation is false, the hospital has not joined MediDaegu: still give the "
+                    "information, and say bookings go directly to the hospital by phone. Do not offer to book it.")
+NAME_NOT_FOUND_NOTE = ("No hospital with that name in the MediDaegu hospital data (it lists Daegu hospitals registered "
+                       "to treat foreign patients). Say so, don't guess its phone or hours, and offer to search by "
+                       "department or area instead.")
+
+
 def _search_hospitals(args: JSON, ctx: ToolContext) -> JSON:
-    dept = args["department"]
+    name = " ".join(str(args.get("name") or "").split())[:60] or None
+    if not args.get("department"):
+        if not name:
+            raise ToolError("department(진료과)나 name(병원 이름) 중 하나는 있어야 합니다")
+        return _search_by_name(name, args, ctx)
+    dept = _dept_name(args["department"])
     if ctx.hospitals is not None:  # 실제 병원 DB
         code = DEPT_CODES.get(dept)
         note = NEUTRAL_NOTE + (" " + LANGUAGE_UNKNOWN_NOTE if args.get("language") else "")
@@ -203,10 +250,14 @@ def _search_hospitals(args: JSON, ctx: ToolContext) -> JSON:
                                                          f"{', '.join(DEPT_CODES)}."}
         found = ctx.hospitals.search(
             dept_code=code, district=args.get("district"), registered_only=args.get("registered_only", True),
-            open_on=args.get("open_on"), limit=args.get("limit", 10),
+            open_on=args.get("open_on"), limit=args.get("limit", 10), name=name,
         )
+        if name:
+            note = f"{note} {NAME_SEARCH_NOTE if found['hospitals'] else NAME_NOT_FOUND_NOTE}"
         return {**found, "note": note}
     rows = [h for h in fd.HOSPITALS if dept in h["departments"]]
+    if name:
+        rows = [h for h in rows if name_matches(name, h["name_ko"], h["name_en"])]
     if args.get("district"):
         rows = [h for h in rows if h["district"] == args["district"]]
     if args.get("registered_only", True):
@@ -221,6 +272,19 @@ def _search_hospitals(args: JSON, ctx: ToolContext) -> JSON:
     return {"count": len(rows), "hospitals": [_hospital_card(h) for h in rows[:limit]], "note": NEUTRAL_NOTE}
 
 
+def _search_by_name(name: str, args: JSON, ctx: ToolContext) -> JSON:
+    """병원 이름만으로 찾기 (12/2): 전에는 진료과가 있어야만 찾을 수 있어, 이름을 말하면 "데이터에 없다"고 답했음.
+    이름으로 물은 병원은 등록 여부로 거르지 않음 — 공개 범위(등록 병원만, 결정 21)는 병원 서비스가 지킴."""
+    limit = args.get("limit", 10)
+    if ctx.hospitals is not None:
+        found = ctx.hospitals.search(dept_code=None, district=args.get("district"), registered_only=False,
+                                     open_on=args.get("open_on"), limit=limit, name=name)
+    else:
+        rows = [h for h in fd.HOSPITALS if name_matches(name, h["name_ko"], h["name_en"])]
+        found = {"count": len(rows), "hospitals": [_hospital_card(h) for h in rows[:limit]]}
+    return {**found, "note": NAME_SEARCH_NOTE if found["hospitals"] else NAME_NOT_FOUND_NOTE}
+
+
 def recommend_hospitals(args: JSON, ctx: ToolContext) -> JSON:
     args = _district(args)
     # 소개·알선은 건강보험 미가입·국내 비거주 외국인에게만 허용 (의료법 제27조 제3항 제2호, 시행규칙 제19조의2)
@@ -230,7 +294,7 @@ def recommend_hospitals(args: JSON, ctx: ToolContext) -> JSON:
     if ctx.residency == "resident":
         return {"status": "not_available",
                 "reason": "Hospital suggestions are for short-term visitors. Use search_hospitals to show the neutral list instead."}
-    dept = args["department"]
+    dept = _dept_name(args["department"])
     if _uses_db(ctx):  # 실제 서버: 메디대구 입점 가상 병원만 (결정 31)
         code = DEPT_CODES.get(dept)
         rows = ctx.hospitals.demo_candidates(code, args.get("district")) if code else []
@@ -319,6 +383,18 @@ def retrieve_docs(args: JSON, ctx: ToolContext) -> JSON:
 
 def check_availability(args: JSON, ctx: ToolContext) -> JSON:
     h = _booking_hospital(ctx, args["hospital_id"])
+    # 시간 후보는 메디대구로 요청을 보낼 수 있을 때만 (prepare_booking_request와 같은 조건, 11/30 코드 검증 —
+    # 전에는 실제 병원·국내 거주자에게도 진료시간으로 "상담 가능 시간"을 만들었음. 예약은 가상 입점 병원만, 결정 31)
+    if ctx.residency == "resident":
+        return {"status": "not_available",
+                "reason": "Consultation requests through MediDaegu are for short-term visitors. Please contact the hospital directly.",
+                "hospital_tel": daegu_tel(h["tel"])}
+    if not h.get("accepts_requests", True):
+        return {"status": "not_available",
+                "reason": "This hospital is not a MediDaegu partner hospital, so we can't offer consultation times here. "
+                          "Don't make up times. Use recommend_hospitals to suggest MediDaegu partner hospitals (demo), "
+                          "or share the hospital's phone.",
+                "hospital_tel": daegu_tel(h["tel"])}
     start = _parse_date(args["date_from"], "date_from")
     end = _parse_date(args.get("date_to") or args["date_from"], "date_to")
     if end < start:
@@ -330,6 +406,64 @@ def check_availability(args: JSON, ctx: ToolContext) -> JSON:
         slots = {d: t for d, t in fd.AVAILABILITY.get(h["id"], {}).items() if start <= date.fromisoformat(d) <= end}
     return {"hospital_id": h["id"], "slots": slots,
             "note": "Times are candidates only. The hospital confirms the booking."}
+
+
+def _slot_problem(s: str, h: dict, ctx: ToolContext) -> str | None:
+    """희망 일시 하나가 요청서에 못 들어가는 이유 (없으면 None). 초안 검사와 예약 폼 미리 채우기가 같이 씀 (12/2 —
+    전에는 폼에 채울 때 형식만 봐서 휴진일·지난 날짜가 폼에 들어가고 보내기에서 422가 났음)"""
+    try:
+        slot = parse_local_slot(s)
+    except ValueError:
+        return f"희망 일시는 'YYYY-MM-DD HH:MM' 형식이어야 합니다: {s}"
+    # 제출 때 백엔드와 같은 기준(오늘 0시 UTC)으로 지난 일시를 미리 거른다 → 제출 단계 422를 줄임
+    now = datetime.combine(ctx.today, time(), tzinfo=timezone.utc) if ctx.today else None
+    if now and slot <= now:
+        return f"이미 지난 일시입니다: {s} (오늘 {ctx.today.isoformat()})"
+    if not _uses_db(ctx):
+        return None
+    # 진료시간 밖이면 서버가 422로 막으므로 초안 단계에서 미리 알림 (11/24 — 21시 요청)
+    # hours: 값 = "HH:MM-HH:MM", None = 휴진, 키 없음 = 모름(막지 않음 — 서버 _check_open과 같은 기준)
+    hours = h.get("hours") if isinstance(h.get("hours"), dict) else {}
+    day_key = WEEKDAYS[slot.weekday()]
+    span = hours.get(day_key)
+    hhmm = s.strip()[-5:]
+    if day_key in hours and span is None:
+        return (f"The hospital is closed on that day: {s}. Ask the user for another day "
+                f"(hours: {h['hours']}). Use check_availability for candidate times.")
+    if span and not (span.split("-")[0] <= hhmm < span.split("-")[1]):
+        return (f"{hhmm} is outside the hospital's hours that day ({span}): {s}. Ask the user for a time "
+                "within the hours. Use check_availability for candidate times.")
+    # 점심시간 (서버 _check_open과 같은 기준). lunch: 요일 → "HH:MM-HH:MM", 없으면 점심 정보 없음 (11/26)
+    lunch = (h.get("lunch") or {}).get(day_key) if isinstance(h.get("lunch"), dict) else None
+    if lunch and lunch.split("-")[0] <= hhmm < lunch.split("-")[1]:
+        return (f"{hhmm} is during the hospital's lunch break that day ({lunch}): {s}. Ask the user for "
+                "another time. Use check_availability for candidate times.")
+    return None
+
+
+def _known_booking_values(args: JSON, department: str | None, h: dict, ctx: ToolContext) -> tuple[JSON, list[str]]:
+    """예약 폼에 미리 채울 값 (12/1) + 뺀 희망 일시의 이유. 형식이 맞는 것만 — 국적이 이상하면 빈칸으로 두고 환자가 폼에서 고름.
+    희망 일시는 초안과 같은 검사(_slot_problem)를 통과한 것만: 지난 날짜·휴진일·진료시간 밖·점심시간은 뺌 (12/2).
+    비자 도움은 넣지 않음: 폼에서 환자가 직접 고름 (모델이 지어 넣던 칸, 2026-11-24)"""
+    known: JSON = {}
+    if department in DEPT_CODES:
+        known["department_code"] = DEPT_CODES[department]
+    slots, dropped = [], []
+    for s in [x.strip() for x in (args.get("preferred_slots") or []) if isinstance(x, str)][:3]:
+        if problem := _slot_problem(s, h, ctx):
+            dropped.append(problem)
+        else:
+            slots.append(s)
+    if slots:
+        known["preferred_slots"] = slots
+    if isinstance(args.get("language"), str) and args["language"].strip():
+        known["language"] = args["language"].strip()
+    nat = str(args.get("nationality") or "").strip().upper()
+    if re.fullmatch(r"[A-Z]{2}", nat) and nat != "KR":
+        known["nationality"] = nat
+    if isinstance(args.get("inquiry"), str) and args["inquiry"].strip():
+        known["inquiry"] = args["inquiry"].strip()[:500]
+    return known, dropped
 
 
 def prepare_booking_request(args: JSON, ctx: ToolContext) -> JSON:
@@ -352,7 +486,7 @@ def prepare_booking_request(args: JSON, ctx: ToolContext) -> JSON:
                           "Use recommend_hospitals to suggest MediDaegu partner hospitals (demo), or share the hospital's phone.",
                 "hospital_tel": daegu_tel(h["tel"])}
     # 백엔드 BookingCreate(docs/backend-contracts.md 6절)가 요구하는 칸. 연락 방법은 계정 이메일로 고정
-    department = args.get("department") or (h["departments"][0] if len(h["departments"]) == 1 else None)
+    department = _dept_name(args.get("department")) or (h["departments"][0] if len(h["departments"]) == 1 else None)
     if department and department not in DEPT_CODES:
         return {"status": "not_available",
                 "reason": f"Online consultation requests are currently available for {', '.join(DEPT_CODES)} only. "
@@ -365,7 +499,15 @@ def prepare_booking_request(args: JSON, ctx: ToolContext) -> JSON:
     missing = [k for k in ("department", "preferred_slots", "language", "nationality", "visa_needed", "inquiry")
                if (department if k == "department" else args.get(k)) in (None, "", [])]
     if missing:
-        out = {"status": "needs_info", "missing": missing, "hospital_departments": h["departments"]}
+        known, dropped = _known_booking_values(args, department, h, ctx)
+        if dropped and "preferred_slots" not in known and "preferred_slots" not in missing:
+            missing.insert(1 if "department" in missing else 0, "preferred_slots")  # 쓸 수 있는 일시가 없으면 빈칸으로
+        out = {"status": "needs_info", "missing": missing, "hospital_departments": h["departments"],
+               # 화면 예약 폼(booking_form 카드, 12/1)에 미리 채울 값: 사용자가 말한 것만, 형식이 맞는 것만. 빈칸은 환자가 폼에서
+               "hospital_id": h["id"], "hospital_name_en": h["name_en"], "known": known}
+        if dropped:
+            # 폼에 넣지 않은 일시: 사용자에게 이유를 말하고 폼에서 다른 날짜·시간을 고르게 안내
+            out["slots_not_filled"] = dropped
         if "visa_needed" in missing:
             out["note"] = ("Ask the user whether they want the hospital's help with visa paperwork and wait for their answer. "
                            "Then pass visa_needed with visa_statement copied from their own words. Never assume it.")
@@ -375,32 +517,9 @@ def prepare_booking_request(args: JSON, ctx: ToolContext) -> JSON:
     slots = args["preferred_slots"]
     if not 1 <= len(slots) <= 3:
         raise ToolError("preferred_slots는 1~3개여야 합니다")
-    # 제출 때 백엔드와 같은 기준(오늘 0시 UTC)으로 지난 일시를 미리 거른다 → 제출 단계 422를 줄임
-    now = datetime.combine(ctx.today, time(), tzinfo=timezone.utc) if ctx.today else None
     for s in slots:
-        try:
-            slot = parse_local_slot(s)
-        except ValueError as e:
-            raise ToolError(f"희망 일시는 'YYYY-MM-DD HH:MM' 형식이어야 합니다: {s}") from e
-        if now and slot <= now:
-            raise ToolError(f"이미 지난 일시입니다: {s} (오늘 {ctx.today.isoformat()})")
-        if _uses_db(ctx):  # 진료시간 밖이면 서버가 422로 막으므로 초안 단계에서 미리 알림 (11/24 — 21시 요청)
-            # hours: 값 = "HH:MM-HH:MM", None = 휴진, 키 없음 = 모름(막지 않음 — 서버 _check_open과 같은 기준)
-            hours = h.get("hours") if isinstance(h.get("hours"), dict) else {}
-            day_key = WEEKDAYS[slot.weekday()]
-            span = hours.get(day_key)
-            hhmm = s.strip()[-5:]
-            if day_key in hours and span is None:
-                raise ToolError(f"The hospital is closed on that day: {s}. Ask the user for another day "
-                                f"(hours: {h['hours']}). Use check_availability for candidate times.")
-            if span and not (span.split("-")[0] <= hhmm < span.split("-")[1]):
-                raise ToolError(f"{hhmm} is outside the hospital's hours that day ({span}): {s}. Ask the user for a time "
-                                "within the hours. Use check_availability for candidate times.")
-            # 점심시간 (서버 _check_open과 같은 기준). lunch: 요일 → "HH:MM-HH:MM", 없으면 점심 정보 없음 (11/26)
-            lunch = (h.get("lunch") or {}).get(day_key) if isinstance(h.get("lunch"), dict) else None
-            if lunch and lunch.split("-")[0] <= hhmm < lunch.split("-")[1]:
-                raise ToolError(f"{hhmm} is during the hospital's lunch break that day ({lunch}): {s}. Ask the user for "
-                                "another time. Use check_availability for candidate times.")
+        if problem := _slot_problem(s, h, ctx):
+            raise ToolError(problem)
     # 국적은 초안에 저장돼 매 턴 "신뢰" 맥락에 들어가므로 자유 문장을 받지 않는다 (프롬프트 주입 경로 차단)
     nationality = str(args["nationality"]).strip().upper()
     if not re.fullmatch(r"[A-Z]{2}", nationality):
@@ -548,15 +667,18 @@ def build_registry() -> ToolRegistry:
     r.register(Tool(
         "search_hospitals",
         "대구 병원을 조건으로 검색해 **여러 곳을 이름순**으로 돌려준다 (추천·순위 아님 — 추천 요청은 recommend_hospitals). "
-        "기본은 외국인환자 유치의료기관 등록 병원만. language를 주면 그 언어로 응대하는 직원이 있는 병원만 (AI 번역 채팅은 기준 아님).",
+        "기본은 외국인환자 유치의료기관 등록 병원만. language를 주면 그 언어로 응대하는 직원이 있는 병원만 (AI 번역 채팅은 기준 아님). "
+        "사용자가 **특정 병원을 이름으로** 물으면 name에 그 이름을 넣는다 (department 없이 name만 줘도 됨). "
+        "department와 name 중 하나는 꼭 준다.",
         {"type": "object", "properties": {
             "department": {"type": "string", "description": "한국어 진료과명. 예: 피부과, 성형외과, 치과, 내과, 가정의학과, 정형외과, 한방"},
+            "name": {"type": "string", "description": "병원 이름(일부만도 됨, 한국어·영어). 사용자가 말한 그대로. 예: 경대연합내과"},
             "district": {"type": "string", "description": DISTRICT_HELP},
             "language": {"type": "string", "enum": LANGS, "description": "사용자 언어 코드"},
             "open_on": {"type": "string", "enum": WEEKDAYS, "description": "그 요일에 진료하는 곳만"},
             "registered_only": {"type": "boolean", "description": "기본 true"},
             "limit": {"type": "integer", "minimum": 1, "maximum": 10}},
-         "required": ["department"]},
+         "required": []},
         search_hospitals, "병원찾기"))
     r.register(Tool(
         "recommend_hospitals",

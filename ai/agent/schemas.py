@@ -28,6 +28,7 @@ class HospitalBrief(_Model):
     departments: list[str]
     is_registered_facility: bool
     staff_languages: list[str]  # 직원이 직접 응대하는 언어
+    interpreter_languages: list[str] = []  # 통역으로 지원하는 언어 (병원이 입력한 값, 직접 응대와 다름 — 12/2)
     ai_translation_chat: bool  # 플랫폼 AI 번역 채팅 지원 (staff_languages와 다른 것)
 
 
@@ -99,6 +100,16 @@ class BookingDraftData(_Model):
     request: dict[str, Any]  # BookingCreate 모양, 희망 일시는 UTC (docs/backend-contracts.md 6절)
     consents_required: list[str]  # privacy / health / overseas_transfer — 체크박스로 보여 줄 목록
     note: str
+
+
+class BookingFormData(_Model):
+    """예약 폼 카드 (12/1): 요청서에 빈칸이 있을 때. 프론트는 예약 화면(/reserve/{병원})을 열어 known을 미리 채우고
+    missing 칸에서 멈춘다 → 환자가 직접 채우고 동의·보내기 (human in the loop). 제출은 예약 화면의 요청서 API"""
+
+    hospital_id: int
+    hospital_name_en: str | None = None
+    known: dict[str, Any]  # department_code, preferred_slots('YYYY-MM-DD HH:MM' 한국 시간), language, nationality, inquiry
+    missing: list[str]
 
 
 class BookingBrief(_Model):
@@ -186,6 +197,11 @@ class BookingDraftCard(_Model):
     data: BookingDraftData
 
 
+class BookingFormCard(_Model):
+    type: Literal["booking_form"]
+    data: BookingFormData
+
+
 class BookingListCard(_Model):
     type: Literal["booking_list"]
     data: BookingListData
@@ -204,7 +220,7 @@ class HospitalQuestionCard(_Model):
 Card = Annotated[
     Union[
         HospitalListCard, HospitalSuggestionsCard, HospitalDetailCard, PriceListCard, PriceGuideCard, SourcesCard,
-        TimeSlotsCard, BookingDraftCard, BookingListCard, AftercareThreadCard, HospitalQuestionCard,
+        TimeSlotsCard, BookingDraftCard, BookingFormCard, BookingListCard, AftercareThreadCard, HospitalQuestionCard,
     ],
     Field(discriminator="type"),
 ]

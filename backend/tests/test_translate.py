@@ -89,6 +89,23 @@ def test_번역이_실패해도_보내기는_된다(client, db, monkeypatch):
     assert msgs[0].text_original == "臉還是紅的" and msgs[0].text_translated is None
 
 
+def test_상담_언어가_한국어면_번역하지_않음(db, llm):
+    # 상담 언어 ko = 환자·병원 모두 한국어 → 동의가 있어도 LLM을 부르지 않음, 다시 번역 대상도 아님 (11/30 사용자 결정)
+    p, t = _patient(db), _tenant(db)
+    r = _req(db, p, t)
+    r.lang = "ko"
+    db.commit()
+    _consent(db, p, r)
+    reply = booking.staff_reply(db, t.id, str(uuid.uuid4()), r.id, "내일 오세요")
+    thread = aftercare.patient_open(db, p.id, r.id, "see you tomorrow")
+    staff = demo_staff(db, t.id)
+    aftercare.tenant_reply(db, t.id, str(staff.id), thread.id, "사진을 보내 주세요")
+    _, _, msgs = aftercare.tenant_messages(db, t.id, thread.id)
+    assert reply.text_translated is None and [m.text_translated for m in msgs] == [None, None]
+    assert translate.retry_missing(db, t.id) == {"translated": 0, "failed": 0, "left": 0}
+    assert llm.calls == []
+
+
 def test_사진만_한국어끼리는_번역하지_않음(llm):
     assert translate.translate("📷", "ko") is None
     assert translate.translate("hello", "xx") is None
@@ -167,6 +184,51 @@ def test_빠진_번역은_나중에_다시_번역_동의_있는_것만(client, d
     flags = {x["id"]: x["translation_allowed"] for x in lst}
     assert flags[str(r.id)] is True and flags[str(r2.id)] is False
     assert client.post("/api/v1/tenant/translations/retry").status_code == 401
+
+
+def _failing_reply(db, monkeypatch):
+    """번역이 계속 실패하는 병원 답장 1개 + 시계 (now[0]을 바꾸면 retry_missing이 보는 시각이 바뀜)."""
+    from core.db import utcnow
+
+    fake = FakeLLM(fail=True)
+    monkeypatch.setattr(translate, "_llm", lambda: fake)
+    p, t = _patient(db), _tenant(db)
+    r = _req(db, p, t, visited=False)
+    _consent(db, p, r)
+    booking.staff_reply(db, t.id, str(uuid.uuid4()), r.id, "내일 오세요")  # 보낼 때 실패 (그 자리 재시도까지)
+    fake.calls.clear()
+    now = [utcnow()]
+    monkeypatch.setattr(translate, "utcnow", lambda: now[0])
+    return fake, t, now
+
+
+def test_다시_번역은_글마다_3번까지_10분_간격으로(client, db, monkeypatch, no_wait):
+    # 계속 실패하는 글이 대시보드(1분마다)·1시간 작업에서 LLM을 끝없이 부르지 않게 (11/30)
+    from modules.agent.models import TranslationAttempt
+
+    fake, t, now = _failing_reply(db, monkeypatch)
+    nothing = {"translated": 0, "failed": 0, "left": 0}
+    assert translate.retry_missing(db, t.id)["failed"] == 1
+    assert translate.retry_missing(db, t.id) == nothing  # 10분 안이면 건너뜀
+    for _ in range(translate.MAX_RETRIES - 1):
+        now[0] += translate.RETRY_GAP
+        assert translate.retry_missing(db, t.id)["failed"] == 1
+    now[0] += translate.RETRY_GAP
+    assert translate.retry_missing(db, t.id) == nothing  # 3번 실패 → 더 안 함
+    assert len(fake.calls) == translate.MAX_RETRIES * translate.ATTEMPTS
+    assert db.query(TranslationAttempt).one().attempts == translate.MAX_RETRIES
+
+
+def test_다시_번역에_성공하면_시도_기록을_지운다(client, db, monkeypatch, no_wait):
+    from modules.agent.models import TranslationAttempt
+
+    fake, t, now = _failing_reply(db, monkeypatch)
+    assert translate.retry_missing(db, t.id)["failed"] == 1
+    assert db.query(TranslationAttempt).count() == 1
+    fake.fail = False
+    now[0] += translate.RETRY_GAP
+    assert translate.retry_missing(db, t.id)["translated"] == 1
+    assert db.query(TranslationAttempt).count() == 0
 
 
 def test_정리_작업은_비밀값이_있어야(client, monkeypatch):

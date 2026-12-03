@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BotIcon, CopyIcon, ThumbIcon } from './icons';
+import { withFade } from '../../components/fade';
 import { AnswerText, ChatCards } from './ChatCards';
 import { kstDay, longDate, msgTime } from './time';
 import { useLocalized } from '../../lib/common';
@@ -67,7 +68,7 @@ export function ChatMessages({ conversation, onChip, onRetry }: Props) {
   // 새 메시지가 오면 맨 아래로
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
-  }, [conversation.id, msgs.length, msgs[msgs.length - 1]?.pending]); // AI 답이 "준비 중"을 대신할 때도
+  }, [conversation.id, msgs.length, msgs[msgs.length - 1]?.pending, Math.floor((msgs[msgs.length - 1]?.draft?.length ?? 0) / 40)]); // AI 답이 "준비 중"을 대신할 때도 · 답 글이 흘러 들어와 길어질 때도 (40자마다)
 
   const isLastBot = (m: ChatMessage) => m === msgs[msgs.length - 1];
 
@@ -103,9 +104,13 @@ export function ChatMessages({ conversation, onChip, onRetry }: Props) {
               )}
               <div className="chat-msg-body">
                 <div className={m.failed ? 'chat-bubble is-failed' : 'chat-bubble'}>
-                  {m.pending ? (
-                    <p className="chat-pending">
-                      {t('chat.api.thinking')}
+                  {m.pending && m.draft ? (
+                    <div className="chat-streaming">
+                      <AnswerText text={m.draft} />
+                    </div>
+                  ) : m.pending ? (
+                    <p className="chat-pending" aria-live="polite">
+                      {m.step && m.step !== 'thinking' ? t(`chat.progress.${m.step}`, { defaultValue: t('chat.api.thinking') }) : t('chat.api.thinking')}
                       {SHOW_TIMING && <> <PendingTimer since={m.at} /></>}
                     </p>
                   ) : m.ai !== undefined && m.role === 'bot' ? (
@@ -131,7 +136,7 @@ export function ChatMessages({ conversation, onChip, onRetry }: Props) {
                           type="button"
                           // 지난 질문의 버튼은 링크만 계속 쓸 수 있다
                           disabled={c.action.kind !== 'link' && !isLastBot(m)}
-                          onClick={() => (c.action.kind === 'link' ? navigate(c.action.to) : onChip(c))}
+                          onClick={() => (c.action.kind === 'link' ? ((to: string) => withFade(() => navigate(to)))(c.action.to) : onChip(c))}
                         >
                           {text(c.label)}
                         </button>

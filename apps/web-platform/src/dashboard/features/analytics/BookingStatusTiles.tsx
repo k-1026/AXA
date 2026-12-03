@@ -40,6 +40,7 @@ export default function BookingStatusTiles({ rev = 0, onExpired }: { rev?: numbe
         if (!alive) return;
         const [mon, sun] = thisWeekKst();
         const inWeek = (r: Req) => { if (!r.confirmed_slot) return false; const d = kday(new Date(r.confirmed_slot)); return d >= mon && d <= sun; };
+        setError(false); // 한 번 실패한 뒤 다시 되면 오류 표시를 지움 (11/30 검증)
         setCounts({ pending: pending.length, proposed: proposed.length, thisWeek: done.flat().filter(inWeek).length });
       })
       .catch((e: Error) => {

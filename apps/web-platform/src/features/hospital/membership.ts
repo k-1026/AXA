@@ -8,6 +8,12 @@ export const PREMIUM_HOSPITAL_IDS: ReadonlySet<string> = new Set(['DEMO-9001', '
 
 export type Membership = 'premium' | 'partner' | null;
 
+// 사후관리 가능 = 병원이 사후관리를 켠 입점 병원. 값은 hospitals.json의 aftercare
+// (data/processed/demo/demo_hospitals.json → build-hospitals.mjs, DB 시연 데이터 seed_demo_shared.py와 같은 값)
+export function hasAftercare(h: Hospital): boolean {
+  return h.aftercare === true;
+}
+
 export function membershipOf(h: Hospital): Membership {
   if (!h.demo) return null;
   return PREMIUM_HOSPITAL_IDS.has(h.id) ? 'premium' : 'partner';

@@ -8,6 +8,7 @@ import { CalendarIcon, InfoIcon } from '../features/mypage/icons';
 import { useHospitals } from '../features/hospital/useHospitals';
 import { ConsultSidebar } from '../features/consult/ConsultSidebar';
 import { ConsultMessages } from '../features/consult/ConsultMessages';
+import { ConsultList } from '../features/consult/ConsultList';
 import { BookingForm } from '../features/consult/BookingForm';
 import { HospitalThumb } from '../features/consult/HospitalThumb';
 import { ClipboardIcon } from '../features/consult/icons';
@@ -72,7 +73,8 @@ export function ConsultPage() {
     return () => document.removeEventListener('keydown', onKey);
   }, [drawer]);
 
-  const active = consult.active;
+  // 첫 화면은 상담 목록, 병원을 고르면 그 대화 (12/2 사용자 테스트: 들어가자마자 최근 대화가 떠서 당황)
+  const active = consult.picked ? consult.active : null;
   // "담당자 응답 가능" 표시는 데모에서만. 실제 회원 상담은 아직 병원이 답하는 기능이 연결되지 않았다
   const demo = consult.mode === 'demo';
 
@@ -124,7 +126,9 @@ export function ConsultPage() {
       <div className="chat-scrim" onClick={() => setDrawer(false)} aria-hidden="true" />
 
       <section className="chat-main" aria-labelledby="consult-title">
-        {!active ? (
+        {!active && consult.threads.length > 0 ? (
+          <ConsultList threads={consult.threads} onSelect={(id) => { consult.select(id); setForm(false); }} />
+        ) : !active ? (
           <div className="consult-start">
             <button type="button" className="chat-icon-button chat-menu-button" onClick={() => setDrawer(true)} aria-label={t('consult.openMenu')}>
               <MenuIcon />
@@ -137,7 +141,7 @@ export function ConsultPage() {
           </div>
         ) : (
           <>
-            <div className="chat-title consult-title">
+            <div className="chat-title consult-title has-back">
               <button
                 type="button"
                 className="chat-icon-button chat-menu-button"
@@ -146,6 +150,9 @@ export function ConsultPage() {
                 aria-expanded={drawer}
               >
                 <MenuIcon />
+              </button>
+              <button type="button" className="consult-back" onClick={() => { consult.back(); setForm(false); }}>
+                ← {t('consult.backToList')}
               </button>
               <HospitalThumb photo={active.photo} size="lg" />
               <div>
@@ -219,7 +226,7 @@ export function ConsultPage() {
                   aria-label={t('consult.placeholder')}
                   enterKeyHint="send"
                   autoComplete="off"
-                  maxLength={2000} // 서버 질문 길이 한도
+                  maxLength={1000} // 서버 질문 길이 한도 (QuestionIn 1000자 — 2000이면 1001자부터 이유 없이 실패, 11/30 검증)
                   disabled={!consult.canSend}
                 />
                 <button type="submit" className="chat-send" disabled={!draft.trim() || sending || !consult.canSend} aria-label={t('consult.send')}>

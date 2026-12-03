@@ -1,21 +1,35 @@
-"""병원 계정 API (B). 대시보드 머리말·사후관리 지원 스위치."""
+"""병원 계정 API (B). 대시보드 머리말·사후관리 지원 스위치·회원 등급 변경 요청(12/2)·응대·통역 언어(12/2)."""
 
 import uuid
-from typing import Annotated
+from datetime import date
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from core.db import get_db
 from core.errors import AppError
 from core.security import StaffPrincipal, current_staff
-from modules.tenant.models import Tenant
+from modules.admin import service as admin_service  # 등급 규칙·기록은 관리자 모듈에 (요청은 병원, 수락은 관리자)
+from modules.hospital.models import Hospital
+from modules.tenant.models import LANG_CODES, Tenant
 
 router = APIRouter(prefix="/tenant", tags=["tenant"])
 
 Db = Annotated[Session, Depends(get_db)]
 Staff = Annotated[StaffPrincipal, Depends(current_staff)]
+LangCode = Literal[LANG_CODES]  # type: ignore[valid-type]
+
+
+def _split(v: str | None) -> list[str] | None:
+    """저장 값(쉼표로 이은 코드) → 목록. None = 아직 입력 안 함."""
+    return None if v is None else [x for x in v.split(",") if x]
+
+
+def _join(codes: list[str]) -> str:
+    return ",".join(c for c in LANG_CODES if c in codes)  # 중복 없이, 정해진 순서로
 
 
 class TenantOut(BaseModel):
@@ -27,10 +41,47 @@ class TenantOut(BaseModel):
     registration_no: str | None
     requests_enabled: bool
     aftercare_enabled: bool
+    # 관리자 페이지 (11/30): 승인 대기면 대시보드에 안내, 등급은 '마이 병원'에 표시
+    status: str
+    reject_reason: str | None
+    plan: str
+    premium_end: date | None
+    # 등급 변경 요청 (12/2): 대기 중인 희망 등급 · 가장 최근 요청의 결과(approved·rejected, 대기 중이면 None)
+    plan_request: str | None = None
+    plan_request_result: str | None = None
+    # 응대·통역 언어 (12/2): None = 아직 입력 안 함
+    direct_languages: list[str] | None = None
+    interpret_languages: list[str] | None = None
+
+    @field_validator("direct_languages", "interpret_languages", mode="before")
+    @classmethod
+    def _langs(cls, v):
+        return _split(v) if isinstance(v, str) else v
 
 
 class TenantUpdate(BaseModel):
     aftercare_enabled: bool | None = None
+    # 보낸 칸만 바꿈. 목록에 없는 코드는 422
+    direct_languages: list[LangCode] | None = None
+    interpret_languages: list[LangCode] | None = None
+
+
+class LanguageSupportOut(BaseModel):
+    hospital_id: int
+    ykiho: str  # 환자 화면(병원 목록 JSON)의 병원 id
+    direct: list[str]
+    interpret: list[str]
+
+
+class PlanRequestIn(BaseModel):
+    plan: Literal["basic", "premium"]
+
+
+def _out(db: Session, tenant: Tenant) -> TenantOut:
+    out = TenantOut.model_validate(tenant)
+    out.plan_request = admin_service.pending_plan(tenant)
+    out.plan_request_result = None if out.plan_request else admin_service.last_plan_decision(db, tenant.id)
+    return out
 
 
 def get_tenant(db: Session, staff: StaffPrincipal) -> Tenant:
@@ -45,7 +96,7 @@ def get_tenant(db: Session, staff: StaffPrincipal) -> Tenant:
 
 @router.get("/me", response_model=TenantOut)
 def get_me(db: Db, staff: Staff):
-    return get_tenant(db, staff)
+    return _out(db, get_tenant(db, staff))
 
 
 @router.patch("/me", response_model=TenantOut)
@@ -55,6 +106,42 @@ def update_me(data: TenantUpdate, db: Db, staff: Staff):
     tenant = get_tenant(db, staff)
     if data.aftercare_enabled is not None:
         tenant.aftercare_enabled = data.aftercare_enabled
+    # 응대·통역 언어 (12/2): 환자 병원 상세·언어 필터·챗봇이 이 값을 씀. 같은 언어가 둘 다에 있으면 직접 응대로만
+    if data.direct_languages is not None:
+        tenant.direct_languages = _join(data.direct_languages)
+    if data.interpret_languages is not None:
+        tenant.interpret_languages = _join(data.interpret_languages)
+    if tenant.direct_languages and tenant.interpret_languages:
+        direct = tenant.direct_languages.split(",")
+        tenant.interpret_languages = _join([c for c in tenant.interpret_languages.split(",") if c not in direct])
     db.commit()
     db.refresh(tenant)
-    return tenant
+    return _out(db, tenant)
+
+
+def language_support(db: Session) -> list[LanguageSupportOut]:
+    """병원이 입력한 응대·통역 언어 (승인된 입점 병원 중 하나라도 입력한 곳). 챗봇(`chatbot/hospitals.py`)도 이 함수를 씀."""
+    rows = db.execute(select(Tenant, Hospital.ykiho).join(Hospital, Hospital.id == Tenant.hospital_id).where(
+        Tenant.status == "approved", Tenant.direct_languages.is_not(None) | Tenant.interpret_languages.is_not(None))
+        .order_by(Tenant.hospital_id))
+    return [LanguageSupportOut(hospital_id=t.hospital_id, ykiho=ykiho, direct=_split(t.direct_languages) or [],
+                               interpret=_split(t.interpret_languages) or []) for t, ykiho in rows]
+
+
+@router.get("/language-support", response_model=list[LanguageSupportOut])
+def get_language_support(db: Db):
+    """로그인 없이 (12/2). 환자 화면의 병원 상세 '진료·상담 언어' 카드와 언어 필터용. 병원이 직접 입력한 값만 — 입력하지 않은 병원은 목록에 없음."""
+    return language_support(db)
+
+
+@router.post("/me/plan-request", response_model=TenantOut)
+def request_plan(data: PlanRequestIn, db: Db, staff: Staff):
+    """회원 등급 변경을 요청 (12/2). 등급은 바로 바뀌지 않고, 관리자가 수락하면 바뀜 (`plan_request` = 대기 중인 희망 등급).
+    지금 등급과 같으면 422. 이미 요청이 있으면 희망 등급만 바꿈."""
+    return _out(db, admin_service.request_plan(db, get_tenant(db, staff), data.plan))
+
+
+@router.delete("/me/plan-request", response_model=TenantOut)
+def cancel_plan_request(db: Db, staff: Staff):
+    """보낸 등급 변경 요청을 거둠. 요청이 없어도 200."""
+    return _out(db, admin_service.cancel_plan_request(db, get_tenant(db, staff)))

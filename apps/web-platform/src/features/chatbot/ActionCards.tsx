@@ -51,7 +51,7 @@ export function BookingDraftActions({ data }: { data: Draft }) {
   }
   return (
     <>
-      <fieldset>
+      <fieldset className="chat-card-consents">
         <legend>{t('chat.card.consents')}</legend>
         {data.consents_required.map((k) => (
           <label key={k}>

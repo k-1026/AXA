@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { ArrowUpRightIcon } from './icons';
 import { useLocalized } from '../../lib/common';
 import type { ScheduleItem } from './sampleData';
@@ -25,13 +26,19 @@ export function ScheduleEntry({ item, onRemove }: { item: ScheduleItem; onRemove
       <div className="mp-entry-body">
         <p className="mp-entry-title">
           {label(item.title)}
-          {tag && <span className={`mp-tag ${item.kind === 'hospital' ? 'tag-blue' : 'tag-green'}`}>{t(tag)}</span>}
+          {item.bookingStatus && <span className={`mp-tag ${item.bookingStatus === 'confirmed' ? 'tag-blue' : 'tag-wait'}`}>{t(`consult.status.${item.bookingStatus}`)}</span>}
+          {tag && !item.bookingStatus && <span className={`mp-tag ${item.kind === 'hospital' ? 'tag-blue' : 'tag-green'}`}>{t(tag)}</span>}
           {onRemove && (
             <button type="button" className="mp-entry-remove" onClick={onRemove}>
               {t('mypage.schedule.remove')}
             </button>
           )}
         </p>
+        {item.bookingStatus && (
+          <p className="mp-entry-place">
+            <Link to="/mypage/bookings">{t('mypage.schedule.toBookings')}</Link>
+          </p>
+        )}
         {(item.place.length > 0 || item.mapQuery) && (
           <p className="mp-entry-place">
             {item.place.map((x) => label(x)).join(' · ')}

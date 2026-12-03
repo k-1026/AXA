@@ -5,7 +5,6 @@ import { ScheduleCard } from '../features/mypage/ScheduleCard';
 import { ChecklistCard } from '../features/mypage/ChecklistCard';
 import { AccountBar } from '../features/mypage/AccountBar';
 import { PushToggle } from '../features/notifications/PushToggle';
-import { LegalLinks } from '../features/legal/LegalLinks';
 import { CalendarCheckIcon, CalendarIcon, ClockIcon, HospitalHeartIcon } from '../features/mypage/icons';
 import { useConsultThreads } from '../features/consult/useConsultThreads';
 import { displayStatus, type DisplayStatus } from '../features/consult/types';
@@ -58,7 +57,6 @@ export function MyPage() {
 
       <PushToggle variant="card" />
       <AccountBar />
-      <LegalLinks />
     </div>
   );
 }

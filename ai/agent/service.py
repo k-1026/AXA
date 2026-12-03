@@ -25,13 +25,14 @@ from typing import Any, Callable
 
 from pydantic import ValidationError
 
-from ai.agent.core.orchestrator import ChatLLM, ChatReply, ConversationState, Orchestrator
+from ai.agent.core.orchestrator import ChatLLM, ChatReply, ConversationState, Orchestrator, ProgressFn
 from ai.agent.schemas import CARD_ADAPTER, UI_LANGUAGES, ChatResponse
 from ai.agent.session_store import JSON, SessionStore, StoredMessage, StoredSession
 from ai.agent.tools.booking_store import BookingGateway  # noqa: F401  (이전 경로 ai.agent.service.BookingGateway 유지)
 from ai.agent.tools.chat_tools import build_registry
 from ai.agent.tools.registry import ToolRegistry
 from ai.llm import safety
+from ai.llm.client import TextFn
 from ai.llm.retry import LLMError
 
 log = logging.getLogger(__name__)
@@ -181,7 +182,10 @@ class ChatService:
         )
 
     # ------------------------------------------------------------------ 대화
-    def ask(self, patient: PatientInfo, session_id: str | None, message: str, language: str) -> ChatResponse:
+    def ask(self, patient: PatientInfo, session_id: str | None, message: str, language: str,
+            on_progress: ProgressFn | None = None, on_text: TextFn | None = None) -> ChatResponse:
+        """on_progress: 진행 상태 알림 (도구 이름·"translate"), on_text: 답 글 조각 (None = 지우기).
+        스트리밍 API(`/chatbot/ask/stream`)만 넘긴다. 최종 글은 돌려주는 ChatResponse.text가 기준"""
         message = (message or "").strip()
         if not message:
             raise ChatServiceError(422, "validation", "메시지가 비어 있습니다")
@@ -222,7 +226,8 @@ class ChatService:
             history=history, booking_draft=draft, timezone=patient.timezone,
         )
         try:
-            reply: ChatReply = self.orchestrator.handle(state, message, extra_context=build_context(saved | {"draft": draft}, submitted))
+            reply: ChatReply = self.orchestrator.handle(state, message, extra_context=build_context(saved | {"draft": draft}, submitted),
+                                                         on_progress=on_progress, on_text=on_text)
         except LLMError as e:
             log.warning("chat LLM failure: %s", type(e).__name__)  # 제공자 오류 원문은 로그에도 남기지 않는다(입력이 섞일 수 있음)
             raise ChatServiceError(503, "chatbot.unavailable", "지금은 챗봇을 사용할 수 없습니다. 잠시 뒤 다시 시도해 주세요") from e
@@ -247,7 +252,9 @@ class ChatService:
         if session is None:
             title = "[emergency message]" if reply.blocked else safety.mask_pii(message)[0][:60]
             session = self.sessions.create(patient.patient_id, language, title, new_state)
-        refused = reply.blocked or bool(reply.safety_categories)
+        # refused = 고정 문구 턴(응급 차단·지원 안 하는 언어 안내). 화면은 이 값으로 "AI 생성" 표시를 뺌 —
+        # 가드(진단·비자 등)에 걸려도 답은 LLM이 쓴 글이라 AI 생성으로 둠 (11/30 코드 검증)
+        refused = reply.blocked or not reply.ai_generated
         now = self._clock()
         self.sessions.append(
             session.id,

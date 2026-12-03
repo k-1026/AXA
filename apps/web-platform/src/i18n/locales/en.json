@@ -54,6 +54,8 @@
     "guide": "Guidebook"
   },
   "map": {
+    "aftercareOnly": "Aftercare",
+    "aftercareHint": "Show only clinics where you can message the medical team after your visit",
     "title": "Daegu hospital map",
     "count": "Showing {{count}}",
     "loading": "Loading hospital data…",
@@ -62,7 +64,8 @@
     "searchLabel": "Search by hospital name",
     "searchClear": "Clear search",
     "searchEmpty": "No matching hospitals",
-    "searchMore": "Showing 8 of {{count}}. Press Enter to show all on the map"
+    "searchMore": "Showing 8 of {{count}}. Press Enter to show all on the map",
+    "recenter": "Back to Daegu"
   },
   "dept": {
     "label": "Department filter",
@@ -76,9 +79,10 @@
     "notReady": "Data coming soon"
   },
   "popup": {
+    "aftercare": "Aftercare",
     "partner": "MediDaegu partner",
     "premium": "Premium",
-    "premiumTip": "A premium hospital selected by MediDaegu",
+    "premiumTip": "This clinic is a paid MediDaegu member.",
     "type": "Type",
     "addr": "Address",
     "tel": "Phone",
@@ -138,6 +142,7 @@
     "holiday": "Holidays"
   },
   "hospital": {
+    "aftercareNote": "After your visit, you can message this clinic's medical team from Aftercare.",
     "homepage": "Website",
     "instagram": "Instagram",
     "email": "Email",
@@ -210,6 +215,17 @@
       "edit": "Edit",
       "add": "Add plan",
       "directions": "Directions",
+      "toBookings": "My bookings",
+      "filter": {
+        "label": "Show",
+        "upcoming": "Upcoming",
+        "past": "Past",
+        "all": "All"
+      },
+      "empty": {
+        "upcoming": "No upcoming plans.",
+        "past": "No past plans."
+      },
       "tag": {
         "userAdded": "Added by you",
         "experience": "Experience",
@@ -292,7 +308,7 @@
       "treatment": "Treatment",
       "rate": "Rate your visit",
       "rateTitle": "How was your visit?",
-      "rateStar": "{{n}} stars",
+      "rateStar": "{{n}} out of 5 stars",
       "rateGood": "What did you like?",
       "rateBad": "What could be better?",
       "rateOptional": "(optional)",
@@ -346,7 +362,8 @@
       "validation": "Please check what you entered.",
       "network": "Cannot reach the server. Please try again shortly.",
       "unknown": "Something went wrong. Please try again shortly."
-    }
+    },
+    "checking": "Checking your sign-in…"
   },
   "chat": {
     "title": "Medi Chatbot",
@@ -438,6 +455,7 @@
       "submitLater": "Demo stage: sending opens once the booking request API is connected.",
       "registered": "Registered for foreign patients",
       "staffLangs": "Staff speak: {{langs}}",
+      "interpLangs": "Interpreter: {{langs}}",
       "aiTranslation": "AI translation chat",
       "listNote": "Listed in name order. This is not a recommendation or ranking.",
       "suggestBasis": "Suggested only by how well each clinic matches the conditions you gave (language support, opening day, available time). This is not a judgment of medical quality, skill or results. All are registered foreign-patient facilities. MediDaegu is a registered patient facilitator and may receive a referral fee from hospitals; the fee does not affect the order.",
@@ -471,7 +489,22 @@
     "loadFailed": "Couldn't load this conversation.",
     "retry": "Try again",
     "deleteFailed": "Couldn't delete the conversation. Please try again shortly.",
-    "dismiss": "Close"
+    "dismiss": "Close",
+    "progress": {
+      "suggest_department": "Finding the right department…",
+      "search_hospitals": "Searching for hospitals…",
+      "recommend_hospitals": "Matching hospitals to your needs…",
+      "get_hospital": "Checking hospital details…",
+      "get_prices": "Checking prices…",
+      "retrieve_docs": "Looking up guides…",
+      "check_availability": "Checking available times…",
+      "prepare_booking_request": "Preparing your consultation request…",
+      "record_residency": "Noting your stay details…",
+      "get_my_bookings": "Checking your bookings…",
+      "open_aftercare_thread": "Opening an aftercare chat…",
+      "draft_hospital_question": "Drafting your question for the hospital…",
+      "translate": "Translating the answer…"
+    }
   },
   "consult": {
     "threads": "Hospital chats",
@@ -548,7 +581,10 @@
     "visitedNote": "Visit completed. You can talk with the medical staff in Aftercare.",
     "paidNote": "The hospital confirmed your payment. You can talk with the medical team in aftercare.",
     "needBooking": "Send a booking request first to message the hospital staff",
-    "sendFailed": "Couldn't send. Please try again in a moment."
+    "sendFailed": "Couldn't send. Please try again in a moment.",
+    "listTitle": "My chats and bookings",
+    "listHint": "Tap a hospital to see the chat and booking details.",
+    "backToList": "List"
   },
   "bookings": {
     "backToChats": "Back to chats",
@@ -615,7 +651,8 @@
     "errCount": "You can send up to {{max}} files at once.",
     "errClosed": "This hospital doesn't take aftercare messages on MediDaegu. Please contact the hospital directly.",
     "errSend": "Couldn't send. Please try again in a moment.",
-    "aftercareButton": "Aftercare"
+    "aftercareButton": "Aftercare",
+    "what": "What is aftercare? A chat with the medical staff of that hospital about your recovery or questions after treatment."
   },
   "notFoundPage": {
     "title": "Page not found",
@@ -641,7 +678,10 @@
     "toConsult": "Consult this hospital",
     "dept": "Department",
     "language": "Consultation language",
-    "needAll": "Choose the department, consultation language and nationality, and tick both boxes above to send the request."
+    "needAll": "Choose the department, consultation language and nationality, and tick both boxes above to send the request.",
+    "visa": "Visa paperwork help",
+    "visaNo": "Not needed",
+    "visaYes": "Needed"
   },
   "booking": {
     "nationality": "Nationality",
@@ -657,7 +697,8 @@
       "login": "Please log in.",
       "timeConflict": "This overlaps another booking. You can't request within 1 hour before or after a booking you already have (including pending ones). Please pick another time.",
       "sameDay": "You already have a booking (or request) at this hospital on that day. To change the time, edit it in My bookings.",
-      "tooMany": "You have 5 requests waiting for a reply. Wait for the hospitals to answer or cancel ones you don't need, then try again."
+      "tooMany": "You have 5 requests waiting for a reply. Wait for the hospitals to answer or cancel ones you don't need, then try again.",
+      "changeCancelled": "Your previous request was cancelled, but the new time could not be requested. Please book again with another time."
     },
     "choose": "Please choose",
     "treatment": "Treatment of interest (optional)",
@@ -758,10 +799,10 @@
         "title": "What MediDaegu does",
         "link": "Browse clinics",
         "items": [
-          "See Daegu clinic information in 6 languages (Korean, English, Simplified and Traditional Chinese, Vietnamese, Japanese).",
-          "When you request a consultation or booking, the clinic reviews and confirms it itself.",
-          "After your visit, you can send aftercare messages to that clinic’s medical staff.",
-          "Change the screen language and price currency (KRW, etc.) at the top right."
+          "See Daegu clinic information in 6 languages.",
+          "Send a consultation or booking request — the clinic confirms it directly.",
+          "Change language and currency (KRW etc.) in the menu at the top right.",
+          "The site opens in your phone’s language, and your choice is kept for next time."
         ],
         "eyebrow": "Find, ask and book in one place"
       },
@@ -769,10 +810,9 @@
         "title": "Getting started: sign up",
         "link": "Log in / Sign up",
         "items": [
-          "Clinic information and the price guide are open to everyone, no login needed.",
-          "The chatbot, Consultation / Booking, Aftercare and My page need a login.",
-          "When you sign up, answer 3 questions about your stay (alien registration, domestic residence report, National Health Insurance).",
-          "By law, only foreigners visiting Korea for a short stay for treatment can request consultations or bookings. Foreigners living in Korea can view clinic information only."
+          "Clinic information and prices are open without login.",
+          "The chatbot, booking and aftercare need an account. Answer 3 questions about your stay when you sign up.",
+          "By law, only foreigners visiting Korea briefly for treatment can request consultations or bookings."
         ],
         "eyebrow": "1 minute to sign up, 3 questions"
       },
@@ -780,10 +820,9 @@
         "title": "Finding a clinic",
         "link": "View clinics",
         "items": [
-          "On the main map, tap a colored dot (one color per department) to open the clinic’s details.",
-          "In Hospitals, filter by department, district and staff language.",
-          "Languages are shown as “direct communication” or “interpreter support”.",
-          "Prices in the price guide are for reference only. Always confirm the actual cost with the clinic during your consultation."
+          "Tap a colored dot on the map to open clinic information.",
+          "Filter by department, area and language.",
+          "Prices are for reference only. Check the real cost with the clinic."
         ],
         "eyebrow": "Choose by department, area and language"
       },
@@ -791,9 +830,8 @@
         "title": "AI chatbot Mr. Gwon",
         "link": "Open the chatbot",
         "items": [
-          "Tell it the treatment and area you want — it finds clinics and helps you fill in a booking request.",
-          "It does not make medical judgments, such as reading symptoms or saying whether a procedure is safe for you. Ask the doctor at your consultation.",
-          "AI answers can be wrong. Check the date, time and details before you send a request."
+          "Tell it the treatment and area you want, and it finds clinics.",
+          "It gives no medical advice. AI answers can be wrong — check before you send."
         ],
         "eyebrow": "Just ask — it finds clinics for you"
       },
@@ -801,10 +839,9 @@
         "title": "Consultation and booking requests",
         "link": "Go to Consultation / Booking",
         "items": [
-          "On a clinic’s page, tap [Book] to pick a date and time, or [Contact this hospital] to start a 1:1 chat.",
-          "After you send a request it shows “Waiting for confirmation”; the clinic confirms it or suggests another time.",
-          "You can change or cancel a request yourself until the clinic confirms it.",
-          "Requests must be at least 60 minutes apart from your other bookings, 1 per clinic per day, and up to 5 waiting requests at a time."
+          "On a clinic’s page, tap [Book] or [Contact this hospital].",
+          "You can change or cancel until the clinic confirms.",
+          "60 min between bookings · 1 per clinic per day · up to 5 waiting requests"
         ],
         "eyebrow": "The clinic confirms it directly"
       },
@@ -812,10 +849,10 @@
         "title": "Before your visit",
         "link": "View my bookings",
         "items": [
-          "When a clinic replies or changes a status, you’ll see it on the bell icon and the menu badge.",
-          "For confirmed bookings, reminders are sent 48 hours, 24 hours and 2 hours before your visit.",
-          "If you can’t make it, please cancel in advance so another patient can use that time.",
-          "Clinic addresses also show the original Korean. Show it to your taxi driver as is."
+          "At a Korean clinic: check in (show your passport) → consultation and treatment → pay at the desk → if you get a prescription, pick up medicine at a nearby pharmacy.",
+          "We notify you of clinic replies and 48, 24 and 2 hours before your visit.",
+          "If you can’t make it, please cancel in advance.",
+          "Show the Korean address to your taxi driver."
         ],
         "eyebrow": "Reminders so you don’t miss it"
       },
@@ -823,9 +860,9 @@
         "title": "After your visit",
         "link": "Go to Aftercare",
         "items": [
-          "Once the clinic marks your visit as completed, you can chat with its medical staff in Aftercare.",
-          "The clinic is added to Visit log in My page automatically, and you can write down how it went. Only you can see it.",
-          "Your saved clinics and bookings are also gathered in My page."
+          "Aftercare is a chat with the medical staff of that hospital about your recovery or questions after treatment. You can send photos too.",
+          "When the clinic marks “Visit completed”, you can message its medical staff.",
+          "Visit notes, saved clinics and bookings are all in My page."
         ],
         "eyebrow": "Care continues after your visit"
       },
@@ -833,9 +870,9 @@
         "title": "Emergencies and safety",
         "link": "Medical law notice",
         "items": [
-          "In an emergency — chest pain, trouble breathing, heavy bleeding — call 119 right away.",
-          "If symptoms get worse after a procedure, call the clinic directly instead of waiting for an aftercare reply.",
-          "MediDaegu does not give medical advice and does not recommend specific clinics."
+          "Chest pain, trouble breathing or heavy bleeding — call 119 right away.",
+          "If symptoms get worse after a procedure, call the clinic directly.",
+          "MediDaegu gives no medical advice and recommends no clinic."
         ],
         "eyebrow": "In an emergency, call 119 first"
       }
@@ -843,7 +880,50 @@
     "eyebrow": "For first-time visitors",
     "cta": "Find a clinic",
     "cta2": "Ask the chatbot",
-    "closeTitle": "Start your care in Daegu today"
+    "demo": {
+      "example": "Example",
+      "hospital": "Sample Dermatology Clinic",
+      "about": {
+        "find": "Find",
+        "ask": "Ask",
+        "book": "Book"
+      },
+      "start": {
+        "q1": "Alien registration",
+        "q2": "Residence report",
+        "q3": "Health insurance",
+        "no": "No",
+        "done": "Signed up"
+      },
+      "find": {
+        "dept": "Dermatology",
+        "lang": "English spoken"
+      },
+      "chatbot": {
+        "user": "Find a dermatologist in Jung-gu",
+        "name": "Mr. Gwon",
+        "bot": "How about this clinic?"
+      },
+      "booking": {
+        "sent": "Sent",
+        "pending": "Pending",
+        "confirmed": "Confirmed"
+      },
+      "before": {
+        "toast": "Your visit is tomorrow 14:00"
+      },
+      "after": {
+        "visited": "Visit completed",
+        "doctor": "Medical staff",
+        "msg": "How is the treated area?"
+      },
+      "safety": {
+        "hint": "Emergency? Call 119 first"
+      }
+    },
+    "prev": "Previous",
+    "next": "Next",
+    "cta3": "Read the guidebook"
   },
   "treatment": {
     "laser_toning": "Laser toning",
@@ -864,5 +944,65 @@
     "price": "Cost information",
     "facility": "Facilities",
     "aftercare": "Aftercare"
+  },
+  "home": {
+    "intro": "Check Daegu hospital information in your own language — from AI chat to booking and aftercare, all in one place."
+  },
+  "dock": {
+    "open": "AI chat",
+    "title": "AI chat",
+    "close": "Close",
+    "expand": "Full screen",
+    "login": "Log in to ask the AI chatbot about hospitals and bookings.",
+    "shrink": "Back to panel"
+  },
+  "replay": {
+    "watch": "Watch on screen",
+    "playing": "Filling in the screen…",
+    "agent": "AI agent",
+    "playingNow": "Filling in the booking screen from our chat",
+    "waiting": "All filled in. Check the booking screen, tick the consents and send it",
+    "stop": "Stop",
+    "manual": "Choose myself",
+    "moreSlots": "Your other preferred times ({{slots}}) are included in the request",
+    "reservePlaying": "The AI is filling in this request from your chat. The values are the saved draft",
+    "reserveWaiting": "The AI filled this in from your chat. Check it, change anything you need, tick the consents and send it",
+    "step": {
+      "hospital": "Hospital",
+      "date": "Date",
+      "time": "Time",
+      "dept": "Department",
+      "language": "Language",
+      "nationality": "Nationality",
+      "visa": "Visa help",
+      "note": "Details",
+      "you": "Rest: you"
+    },
+    "openForm": "Fill in on the booking screen",
+    "sendOnPage": "Check the details on the booking screen, tick the consents and send it there (the AI never sends it)",
+    "formTitle": "Booking form",
+    "formMissing": "To fill in yourself:",
+    "formNoPage": "This hospital does not take bookings on screen. Please contact the hospital directly",
+    "waitingMissing": "What you told me is filled in. Please pick the purple empty fields on the booking screen yourself",
+    "reserveMissing": "The AI only filled in what you said. Please pick the purple fields yourself:",
+    "clearAi": "Clear AI marks",
+    "consentHere": "When everything is filled in, tick the consents here and send it yourself (the AI never sends it)",
+    "pick": {
+      "title": "Pick the remaining items",
+      "go": "Review and send on the booking page",
+      "need": "Pick every item to continue",
+      "note": "What to ask (optional)",
+      "noTimes": "No times left on this day. Please pick another day"
+    },
+    "reservePicked": "Filled in with what you picked. Check it, change anything you need, then agree and send",
+    "sentNote": "Your booking request was sent: {{hospital}} · {{when}}\nWe'll notify you when the hospital confirms or proposes another time. You can follow it in My bookings."
+  },
+  "next": {
+    "prices": "See the price guide",
+    "short": {
+      "hospitals": "Clinics",
+      "chatbot": "Chatbot",
+      "guide": "Guide"
+    }
   }
 }
