@@ -244,7 +244,7 @@ Team AXA 김서영 석유진 이인덕 조인철</span></div></div></section>
 </div>
 <div id="hud"><button id="bPrev" title="이전 (←)">◀</button><span class="num" id="num"></span><button id="bNext" title="다음 (→)">▶</button><button id="bOv" title="전체 보기 (O)">▦</button><button id="bFs" title="전체 화면 (F)">⛶</button></div>
 <div id="bar"></div>
-<div id="hint"><b>→ / Space</b> 다음 · <b>←</b> 이전 · <b>O</b> 전체 보기 · <b>F</b> 전체 화면 · <b>R</b> 다시 재생 · 미스터 권을 눌러 보세요</div>
+<div id="hint"><b>→ / ↓ / Space</b> 다음 · <b>← / ↑</b> 이전 · <b>O</b> 전체 보기 · <b>F</b> 전체 화면 · <b>R</b> 다시 재생 · 미스터 권을 눌러 보세요</div>
 <script>
 (() => {
 const stage = document.getElementById('stage');
@@ -423,8 +423,8 @@ slides.forEach((sec, i) => sec.addEventListener('click', e => {
 /* ---------- input ---------- */
 addEventListener('keydown', e => {
   const k = e.key;
-  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); if (ov) { toggleOv(false); } else next(); }
-  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); if (!ov) prev(); }
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); if (ov) { toggleOv(false); } else next(); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); if (!ov) prev(); }
   else if (k === 'Home') go(0, 1);
   else if (k === 'End') go(N - 1, 1);
   else if (k === 'o' || k === 'O' || k === 'g') toggleOv();
