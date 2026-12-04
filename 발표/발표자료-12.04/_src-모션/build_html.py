@@ -220,7 +220,7 @@ def anim_for(ctx, e, top, left, w, h):
             if left < 860:
                 a, d = "a-left", 0.35 + (top - 288) / 500 * 0.5
             elif left < 930:
-                return "a-pop", 1.0, ["nudge"], attrs
+                return "a-fade", 1.0, extra, attrs  # 개선 5장 화살표는 움직이지 않음 (12/4)
             else:
                 d = 1.2 + max(0, top - 288) / 450 * 1.2 + (left - 932) / 860 * 0.1
                 a = "a-right" if top < 440 else "a-up"
