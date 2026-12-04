@@ -5,7 +5,7 @@
 
 AX Native Bootcamp Local 모듈 · **AXA (데이터 2팀)** · 트랙 AX 데이터·서비스 · 지역 대구
 
-**서비스** https://axa-tqse.vercel.app · **바로 가기** [주요 기능](#2-핵심-기능) · [실행 방법](#8-실행-방법) · [팀원과 역할](#10-팀원과-역할) · [설계도 PDF](https://github.com/k-1026/AXA/blob/research-data/%EB%B0%9C%ED%91%9C/%EC%84%A4%EA%B3%84%EB%8F%84/%EB%A9%94%EB%94%94%EB%8C%80%EA%B5%AC-%EC%84%A4%EA%B3%84%EB%8F%84.pdf)
+**서비스** https://axa-tqse.vercel.app · **바로 가기** [주요 기능](#2-핵심-기능) · [실행 방법](#8-실행-방법) · [팀원과 역할](#10-팀원과-역할) · [설계도 PDF](발표/설계도/메디대구-설계도.pdf)
 
 ---
 
