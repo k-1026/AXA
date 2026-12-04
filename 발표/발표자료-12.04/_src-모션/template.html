@@ -65,7 +65,8 @@ svg{display:block;overflow:visible}
 /* 선(박스 위 · 로고 획 · 화면 끝)에서 나와 제자리에 멈춤: 넘쳐 나왔다 되돌아오는 움직임·기울기 없음 → 사진 잘린 끝이 안 보임 */
 .peek-x{transform:translateX(-118%);transform-origin:0 50%}
 .peek-y{transform:translateY(104%);transform-origin:50% 100%}
-.play .peek-x{animation:peekX 2s cubic-bezier(.4,0,.2,1) var(--pd) forwards}
+/* 표지: 처음엔 로고만, 다음을 한 번 누르면 미스터 권이 빼꼼 (12/4) */
+.play.peeked .peek-x{animation:peekX 2s cubic-bezier(.4,0,.2,1) .1s forwards}
 .logo-wrap{z-index:6}
 .kwon-wrap:has(.peek-x) .cl{left:-20px}
 .peek-x{margin-left:20px}
@@ -270,7 +271,7 @@ function go(n, dir = 1) {
   const prev = slides[cur];
   if (prev) prev.classList.remove('active');
   const sec = slides[n];
-  sec.classList.remove('play', 'done', 'hl-mode');
+  sec.classList.remove('play', 'done', 'hl-mode', 'peeked');
   void sec.offsetWidth;
   const mode = dir < 0 ? 'done' : 'play';
   sec.classList.add('active', mode);
@@ -281,7 +282,12 @@ function go(n, dir = 1) {
   document.getElementById('bar').style.width = ((n + 1) / N * 100) + '%';
   history.replaceState(null, '', '#' + (n + 1));
 }
-const next = () => go(cur + 1, 1), prev = () => go(cur - 1, -1), replay = () => go(cur, 0);
+// 표지에서 첫 '다음'은 미스터 권 빼꼼, 두 번째 '다음'에 2장으로
+const next = () => {
+  const s = slides[cur];
+  if (!ov && s && s.classList.contains('play') && !s.classList.contains('peeked') && s.querySelector('.peek-x')) { s.classList.add('peeked'); return; }
+  go(cur + 1, 1);
+}, prev = () => go(cur - 1, -1), replay = () => go(cur, 0);
 
 /* ---------- overview ---------- */
 function toggleOv(force) {
