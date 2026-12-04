@@ -5,9 +5,11 @@
 
 AX Native Bootcamp Local 모듈 · **AXA (데이터 2팀)** · 트랙 AX 데이터·서비스 · 지역 대구
 
+**서비스** https://axa-tqse.vercel.app · **바로 가기** [주요 기능](#2-핵심-기능) · [실행 방법](#8-실행-방법) · [팀원과 역할](#10-팀원과-역할) · [설계도 PDF](https://github.com/k-1026/AXA/blob/research-data/%EB%B0%9C%ED%91%9C/%EC%84%A4%EA%B3%84%EB%8F%84/%EB%A9%94%EB%94%94%EB%8C%80%EA%B5%AC-%EC%84%A4%EA%B3%84%EB%8F%84.pdf)
+
 ---
 
-## 1. 방향 (2026-11-10 기준)
+## 1. 프로젝트 소개
 
 | 항목 | 내용 |
 |---|---|
@@ -16,15 +18,6 @@ AX Native Bootcamp Local 모듈 · **AXA (데이터 2팀)** · 트랙 AX 데이�
 | 유치업 형태 | **직접 유치사업자 등록** 또는 **등록 유치업체와 제휴** — 두 경로 모두 검토 중 |
 | 전제 | 서비스는 "등록 유치사업자" **가정**으로 설계·시연합니다. 등록해도 남는 규칙(국내 거주 외국인 유치 금지, 의료 판단 금지, 수수료 상한, 민감정보 별도 동의)은 화면에서 지킵니다 |
 | 규제 검토 | 규제샌드박스 적용 가능성(신속확인 우선)과 유치 요건을 함께 검토 |
-
-### 방향이 바뀐 과정
-
-| 시점 | 방향 | 지금은 |
-|---|---|---|
-| 10/28 | 외국인 환자용 다국어 병원 안내 + 가격·진료시간 + 통합 지도 | 정보 웹은 플랫폼의 한 부분으로 유지 |
-| 10/29 | 공공정보 웹 + 병원 예약 요청 도구 (병원 수수료 X) | 상담 예약·병원 대시보드로 발전 |
-| 11/5 | 병원용 B2B 구독 중심 | 대시보드는 입점 병원에 제공 (구독료 따로 없음) |
-| **11/9~10** | **AI 의료관광·환자 유치 플랫폼** (챗봇 원스톱 + 사후관리 + 중개수수료) | **현재 방향** |
 
 ## 2. 핵심 기능
 
@@ -36,8 +29,9 @@ AX Native Bootcamp Local 모듈 · **AXA (데이터 2팀)** · 트랙 AX 데이�
 | **회원가입 구분** | 외국인 환자 / 입점 병원의 가입 절차·이용 권한 구분 | 공통 |
 | **입점 병원 대시보드** | 문의·예약 현황, 언어별 수요, 관심 진료과목, 사후관리 문의 시각화 | 병원 |
 | **마이페이지** | 상담 예약 내역·진행 상태·사후관리 대화 확인 | 환자 |
+| **관리자 페이지** | 병원 입점 승인, 회원 등급·월 수수료 확인, 변경 기록 | 운영팀 |
 
-- 함께 제공: 병원 찾기(지도·필터), 병원 상세(공공데이터 진료시간·출처·확인일), 가격 가이드(공공 비급여 기준 지역 가격 범위), 5개 언어(한·영·베트남어·중국어 간체·번체)
+- 함께 제공: 병원 찾기(지도·필터), 병원 상세(공공데이터 진료시간·출처·확인일), 가격 가이드(공공 비급여 기준 지역 가격 범위), 6개 언어(한국어·영어·일본어·중국어 간체·번체·베트남어)
 - 하지 않는 것: 진단·시술 효과·부작용 판단, 국내 거주 외국인 유치, 병원 대신 예약 확정, 이벤트가·후기·순위
 
 ## 3. 누구를 위한 서비스인가
@@ -55,14 +49,14 @@ AX Native Bootcamp Local 모듈 · **AXA (데이터 2팀)** · 트랙 AX 데이�
 
 | 등급 | 회원비 | 체결 진료 수수료 (결제 확인된 진료비 × 요율, 월 정산) | 쓰는 기능 |
 |---|---|---|---|
-| **기본 회원** | **무료** | **13%** | 병원 정보 관리 · 예약 요청 받기·확정 |
-| **프리미엄 회원** | 연 **₩1,800,000** | **8%** | + AI 요약·번역·답장 초안 · 사후관리 채팅 · 분석 탭 |
+| **기본 회원** | **무료** | **13%** | 모든 기능 (두 등급 같음) |
+| **프리미엄 회원** | 연 **₩1,800,000** | **8%** | 모든 기능 (두 등급 같음) |
 
-- 진료비 월 300만 원(약 3건)을 넘으면 병원엔 프리미엄이 이득 · 보조 수익: 광고 배너 (비의료 일반 광고주)
+- 기능은 두 등급이 똑같고 회원비·수수료율만 다름 · 진료비 월 300만 원(1건 73만 원이면 약 4건)을 넘으면 병원엔 프리미엄이 이득 · 보조 수익: 광고 배너 (비의료 일반 광고주)
 
 - 수수료는 고시 상한 안에서만: 진료비의 의원 30%·병원 20%·상급종합병원 15% 이하
-- 기본 13%는 상한 안. 프리미엄은 월 1건(100만 원)이어도 8% + 15% = 23%라 의원 30% 안 → **환자 0명인 달의 프리미엄 회원비가 상한 계산에 합산되는지는 미확인** → 합산된다고 보고 넘는 만큼 회원비에서 빼는 안전장치를 두고(0건인 달은 회신 전까지 받지 않음), 출시 전 복지부·진흥원 질의로 확인
-- 상세: [bm/요금안-or-검토.md](bm/요금안-or-검토.md) 결정 v4 · [bm/revenue_platform.md](bm/revenue_platform.md) (손익분기: 기본만 월 22건 · 프리미엄만 6곳) · [docs/subscription-plans.md](docs/subscription-plans.md), [valuechain/step0_대상정의.md](valuechain/step0_대상정의.md), [research/company/병원과금-비교.md](research/company/병원과금-비교.md)
+- 기본 13%는 상한 안. 프리미엄은 월 1건(73만 원)이면 8% + 회원비 20.5% = 28.5%라 의원 30% 안 → **환자 0명인 달의 프리미엄 회원비가 상한 계산에 합산되는지는 미확인** → 합산된다고 보고 넘는 만큼 회원비에서 빼는 안전장치를 두고(0건인 달은 회신 전까지 받지 않음), 출시 전 복지부·진흥원 질의로 확인
+- 상세: [bm/요금안-or-검토.md](bm/요금안-or-검토.md) 결정 v4 · [bm/revenue_platform.md](bm/revenue_platform.md) (1건 73만 원 기준 손익분기: 기본만 월 31건 · 프리미엄만 7곳 / 팀 4명 파트타임 인건비 포함 시 41건 · 9곳 — [기준 정리](https://github.com/k-1026/AXA/blob/research-data/bm/%EC%86%90%EC%9D%B5%EB%B6%84%EA%B8%B0-%EA%B8%B0%EC%A4%80-%EC%A0%95%EB%A6%AC-2026-11-30.md)) · [docs/subscription-plans.md](docs/subscription-plans.md), [valuechain/step0_대상정의.md](valuechain/step0_대상정의.md), [research/company/병원과금-비교.md](research/company/병원과금-비교.md)
 
 ## 5. 왜 대구인가
 
@@ -85,7 +79,7 @@ AX Native Bootcamp Local 모듈 · **AXA (데이터 2팀)** · 트랙 AX 데이�
 
 ```
 apps/
-└── web-platform/     환자용 웹 + 입점 병원 대시보드(/dashboard) (React + TS, Vite, 포트 5173 하나) — 챗봇·병원 찾기·상담 예약·마이페이지·사후관리
+└── web-platform/     환자용 웹 + 입점 병원 대시보드(/dashboard) + 관리자 페이지(/admin) (React + TS, Vite, 포트 5173 하나) — 챗봇·병원 찾기·상담 예약·마이페이지·사후관리
 backend/              FastAPI — 인증·병원·예약(booking)·병원 계정(tenant)·사후관리
 ai/
 ├── llm/              LLM 클라이언트 (모든 LLM 호출은 여기로만), safety
@@ -110,18 +104,62 @@ subject/  docs/       기획(plan.md)·규칙(compliance.md)·백엔드 문서
 | `research-data` | 리서치·데이터 |
 | `presentation*` | 발표 자료 |
 
-## 8. 실행
+## 8. 실행 방법
+
+챗봇·예약까지 쓰려면 **백엔드(8000)와 웹(5173)을 둘 다** 켭니다. 필요한 것: [Node.js](https://nodejs.org) 18 이상, [uv](https://docs.astral.sh/uv/) (Python 3.12는 uv가 맞춰 줌). 아래는 **내 컴퓨터의 SQLite와 가상 데이터**로 실행하는 방법입니다. Supabase는 없어도 됩니다.
+
+**1) 처음 한 번: 설치와 가상 데이터** (저장소 맨 위에서)
 
 ```bash
-# 환자 웹
-cd apps/web-platform
-npm install
-npm run dev        # http://localhost:5173
+uv sync
+cp .env.example .env      # JWT_SECRET에 `openssl rand -hex 32` 결과를 넣기 (필수)
+
+uv run python backend/scripts/seed_demo.py                                                 # 로컬 DB 만들기
+uv run --env-file data/dev/dashboard.env python backend/scripts/load_hospitals.py          # 병원 공공데이터 넣기
+uv run --env-file data/dev/dashboard.env python backend/scripts/seed_demo_shared.py        # 가상 병원·시연 계정
 ```
 
-- 백엔드·AI: Python 3.12 + uv (`pyproject.toml`, `uv.lock`). 실행 방법은 [backend/AGENTS.md](backend/AGENTS.md)와 각 폴더 문서 참고
-- 환경변수: `.env.example`을 복사해 `.env` 작성 (**`.env`는 커밋하지 않음**)
-- 시연은 **가상 병원·가상 환자 데이터만** 사용
+- `--env-file data/dev/dashboard.env`를 빼면 `.env`의 `DATABASE_URL`(팀 공용 DB)에 들어가니 꼭 붙이기
+- 시연용 환자·병원 직원 계정과 비밀번호는 `data/dev/demo_accounts.txt`에 만들어짐 (git에 안 올라감)
+
+**2) 백엔드** (터미널 1)
+
+```bash
+uv run --env-file data/dev/dashboard.env python -m uvicorn main:app --app-dir backend/src --port 8000
+```
+
+API 문서: http://localhost:8000/docs
+
+**3) 웹** (터미널 2)
+
+```bash
+cd apps/web-platform
+npm install
+npm run dev
+```
+
+| 화면 | 주소 | 로그인 |
+|---|---|---|
+| 환자 웹 | http://localhost:5173 | 환자 계정 |
+| 병원 대시보드 | http://localhost:5173/dashboard | 병원 직원 계정 |
+| 관리자 페이지 | http://localhost:5173/admin | `.env`의 `ADMIN_EMAIL`·`ADMIN_PASSWORD_HASH`를 채워야 열림 |
+
+- **챗봇·번역·AI 초안**은 `.env`에 LLM 키가 하나 이상 있어야 동작 (`OPENROUTER_API_KEY` · `NEMOTRON_API_KEY` · `GEMINI_API_KEY`). 없어도 나머지 화면은 열림
+- 테스트: `uv run python -m pytest`
+- `.env`는 커밋하지 않음 · 시연은 **가상 병원·가상 환자 데이터만** 사용
+- 그 밖의 백엔드 규칙: [backend/AGENTS.md](backend/AGENTS.md) · 배포: [docs/deploy-vercel.md](docs/deploy-vercel.md)
+- Windows에서 서버가 켜질 때 psycopg(DB 드라이버) 오류가 나면, 같은 터미널에서 `$env:PSYCOPG_IMPL="python"`(PowerShell) 또는 `set PSYCOPG_IMPL=python`(cmd)을 먼저 실행한 뒤 다시 켜기
+
+**Supabase(PostgreSQL)에 연결해 실행할 때** — 1)·2) 대신
+
+`.env`의 `DATABASE_URL`에 Supabase 주소를 넣고, 저장소 맨 위에서 실행합니다. 웹은 3)과 같습니다 (백엔드 주소를 바꾸려면 `apps/web-platform/.env.example`을 `.env.local`로 복사해 `VITE_API_URL` 수정).
+
+```bash
+uv sync                                                  # 처음 한 번
+uv run alembic -c backend/alembic.ini upgrade head       # DB 테이블 (처음·마이그레이션 추가 때)
+uv run python backend/scripts/load_hospitals.py          # 병원 목록 적재 (처음 한 번)
+uv run python -m uvicorn main:app --app-dir backend/src --reload --port 8000
+```
 
 ## 9. 일정
 
@@ -133,15 +171,14 @@ npm run dev        # http://localhost:5173
 | 그 사이 | 진행 발표 계속 |
 | **12/4** | **최종 발표 · 전체 완료** — 시연: 챗봇으로 병원 찾기 → 상담 예약 → 병원 확정 → 방문 후 사후관리 |
 
-## 10. 팀
+## 10. 팀원과 역할
 
-| 역할 | 맡은 일 |
-|---|---|
-| 데이터 | 병원 기본·진료시간·지도, 가격 데이터 |
-| 규제·리서치 | 의료법·의료해외진출법·개인정보, 정책 |
-| AI | 챗봇 오케스트레이터·에이전트·LLM |
-| 프론트 | 환자 웹·병원 대시보드 |
-| 백엔드 A · B | A: 환자 인증·동의·요청서 / B: 예약 상태 흐름·병원 계정·대시보드 API |
+| 팀원 (GitHub) | 역할 | 맡은 일 |
+|---|---|---|
+| [carryplz](https://github.com/carryplz) | 풀스택·AI 개발 리드 | 웹·백엔드·챗봇 개발, 통합·배포 |
+| [seoy187](https://github.com/seoy187) | **프론트엔드 리드** · 사업 분석 | 병원 대시보드·관리자 페이지 등 화면 개발, 운영 기능 개발, 사업 분석·시뮬레이션 |
+| [12seok08-lab](https://github.com/12seok08-lab) | 발표·BM 기획 · 프론트엔드 | 발표·BM 기획, 병원 정보 필터·가격 가이드·메인 화면 등 화면 개발 |
+| [dkdldjswm419-cpu](https://github.com/dkdldjswm419-cpu) | 마케팅·UX 콘텐츠 | 마케팅·UX 콘텐츠, 지도·가이드 개발 |
 
 - 공개 저장소이므로 팀원 실명·개인정보는 올리지 않습니다
 
