@@ -111,7 +111,25 @@ def anim_for(ctx, e, top, left, w, h):
         attrs["data-count"] = "1"
 
     # ---- page specific choreography ----
-    if pi == 1:
+    if pi == "pos":  # 포지셔닝 맵 (12/4 추가, 무엇을 만들었나 다음)
+        k, i = eid[:3], int(eid[3:])
+        if k == "POS":
+            if i == 10: return "a-zoom", 0.3, extra, attrs
+            if i == 11: return "a-pop", 2.0, extra, attrs
+            if i in (12, 13): return "a-fade", 0.6, extra, attrs
+            if i == 14: return "a-growx", 0.6, extra, attrs
+            if i in (15, 16, 17): return "a-fade", 0.8, extra, attrs
+            if 18 <= i <= 22: return "a-pop", 1.1 + (i - 18) * 0.15, extra, attrs
+            if i == 23: return "a-pop", 2.4, extra + ["pulse"], attrs
+            if i == 24: return "a-pop", 2.45, extra, attrs
+            if 25 <= i <= 30: return "a-right", 2.9 + (i - 25) // 2 * 0.3, extra, attrs
+        else:
+            if 11 <= i <= 17: return "a-fade", 0.9, extra, attrs
+            if i == 18: return "a-fade", 2.2, extra, attrs
+            if 19 <= i <= 23: return "a-fade", 1.15 + (i - 19) * 0.15, extra, attrs
+            if i in (24, 25): return "a-up", 2.55, extra, attrs
+            if 26 <= i <= 31: return "a-right", 3.0 + (i - 26) // 2 * 0.3, extra, attrs
+    elif pi == 1:
         if t == "text":
             d = {224: 2.0, 289: 2.25}.get(round(top), 3.2)
     elif pi == 3:
@@ -349,11 +367,17 @@ def render(e, ctx, rel=(0, 0)):
 
 
 NEW_COVER = "PBfk6c60Y387kq1Y"
+POS_PAGE = "PB1pVlz9LPrzdNvL"
+k_page = 0
 slides = []
 for n, p in enumerate(pages, 1):
     if p["id"] == NEW_COVER:
         continue  # HTML에서는 뺌 (미스터 권 표지부터 시작)
-    pi = n - 1
+    if p["id"] == POS_PAGE:
+        pi = "pos"  # 새로 끼운 장: 뒤 장들의 번호(모션 규칙)는 그대로 둠
+    else:
+        k_page += 1
+        pi = k_page
     ctx = Ctx(pi, p)
     bg = p["background"].get("color", {}).get("color", "#ffffff")
     body = []
